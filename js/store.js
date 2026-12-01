@@ -155,6 +155,7 @@ export function addRoutine(state, { name, days, startDate, targetReads }, now = 
     days: Math.max(1, Math.round(days) || 30),
     startDate: startDate || dayKey(now),
     targetReads: Math.min(5, Math.max(1, Math.round(targetReads) || 2)),
+    planBy: "exam",
     archived: false,
     subjects: [],
   };
@@ -170,6 +171,7 @@ export function updateRoutine(state, id, patch) {
   if (patch.startDate) r.startDate = patch.startDate;
   if (patch.targetReads != null) r.targetReads = Math.min(5, Math.max(1, Math.round(patch.targetReads) || r.targetReads));
   if (patch.archived != null) r.archived = !!patch.archived;
+  if (patch.planBy) r.planBy = patch.planBy === "smart" ? "smart" : "exam";
   delete state.today[id]; // plan depends on pace and target
   return r;
 }
@@ -180,6 +182,7 @@ export function duplicateRoutine(state, id, now = Date.now()) {
   const copy = addRoutine(state, {
     name: src.name + " (নতুন রাউন্ড)", days: src.days, startDate: dayKey(now), targetReads: src.targetReads,
   }, now);
+  copy.planBy = src.planBy === "smart" ? "smart" : "exam";
   copy.subjects = JSON.parse(JSON.stringify(src.subjects || []));
   for (const e of routineExams(state, id)) {
     const eid = uid("e-");
@@ -445,7 +448,7 @@ export function ensureToday(state, routine, now = Date.now()) {
   if (!plan || plan.key !== key) {
     const pace = paceInfo(state, routine, now);
     const size = todaySize(pace);
-    plan = { key, ids: pickToday(state, routine, size, [], now) };
+    plan = { key, ids: pickToday(state, routine, size, [], now, true) };
     state.today[routine.id] = plan;
     state.skipped[routine.id] = { key, ids: [] };
   }

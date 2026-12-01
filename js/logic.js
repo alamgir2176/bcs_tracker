@@ -220,7 +220,7 @@ export function rankedTopics(state, routine, now = Date.now()) {
 }
 
 /** Pick today's list: highest priority, with a per-subject cap so one subject doesn't take over. */
-export function pickToday(state, routine, size, excludeIds = [], now = Date.now()) {
+function pickSmart(state, routine, size, excludeIds, now) {
   const rows = rankedTopics(state, routine, now).filter((r) => !excludeIds.includes(r.topic.id));
   const cap = Math.max(2, Math.ceil(size * 0.4));
   const perSubject = {};
@@ -244,7 +244,37 @@ export function pickToday(state, routine, size, excludeIds = [], now = Date.now(
 
 export function todaySize(pace) {
   if (pace.status === "done") return 3; // everything met the target: light rolling revision
-  return Math.min(40, Math.max(3, pace.quota));
+  return Math.min(120, Math.max(3, pace.quota));
+}
+
+
+/**
+ * Exam-wise plan: whole exams, in routine order, until today's quota is met.
+ * 80 days -> about one exam a day; 10 days -> several exams a day. Exams already started come first,
+ * so a half-read exam is finished before a new one opens. whole=false cuts at exactly `size` topics.
+ */
+function pickByExam(state, routine, size, excludeIds, now, whole) {
+  const target = routine.targetReads;
+  const exams = routineExams(state, routine.id).map((e, i) => {
+    const todo = e.topics.filter((t) => !excludeIds.includes(t.id) && readCount(state, t.id) < target);
+    const started = e.topics.some((t) => readCount(state, t.id) > 0);
+    return { e, i, todo, started };
+  }).filter((x) => x.todo.length);
+  exams.sort((a, b) => (b.started - a.started) || (a.i - b.i));
+  const out = [];
+  for (const x of exams) {
+    if (out.length >= size) break;
+    const topics = [...x.todo].sort((a, b) => readCount(state, a.id) - readCount(state, b.id));
+    for (const t of topics) { if (!whole && out.length >= size) break; out.push(t.id); }
+  }
+  return out;
+}
+
+export function pickToday(state, routine, size, excludeIds = [], now = Date.now(), whole = false) {
+  if (routine.planBy === "smart") return pickSmart(state, routine, size, excludeIds, now);
+  const out = pickByExam(state, routine, size, excludeIds, now, whole);
+  // everything met the target: fall back to rolling revision of the weakest topics
+  return out.length ? out : pickSmart(state, routine, size, excludeIds, now);
 }
 
 /** Topics from exams that were taken but never read. */

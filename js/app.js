@@ -218,14 +218,25 @@ function todayCard(r, showName, idx) {
     card.append(h("div", { class: "tiny muted", style: "margin-top:8px" }, `শেষ ৭ দিনের গতিতে শেষ হবে ${fmtDate(pace.projectedKey)}`));
   }
 
+  const byExam = r.planBy !== "smart";
+  if (byExam && plan.ids.length) {
+    const exs = new Set(plan.ids.map((id) => idx.get(id)?.exam.id));
+    card.append(h("div", { class: "tiny muted", style: "margin-top:8px" }, `আজ ${toBn(exs.size)}টা পরীক্ষা · ${toBn(plan.ids.length)}টা টপিক`));
+  }
   const list = h("ul", { class: "rows", style: "margin-top:6px" });
+  let lastExam = null;
   for (const id of plan.ids) {
     const info = idx.get(id);
     if (!info) continue;
+    if (byExam && info.exam.id !== lastExam) {
+      lastExam = info.exam.id;
+      const n = plan.ids.filter((x) => idx.get(x)?.exam.id === lastExam).length;
+      list.append(h("li", { class: "exam-head" }, h("span", null, info.exam.name), h("span", { class: "muted tiny" }, `${subjectName(r, info.exam.subject)} · ${toBn(n)}টা টপিক`)));
+    }
     const sc = L.scoreTopic(ctx, info.exam, info.topic);
     const lr = sc.lastRead;
     const done = lr != null && dayKey(lr) === todayK;
-    list.append(todayRow(r, info, sc, done));
+    list.append(todayRow(r, info, sc, done, byExam));
   }
   card.append(list);
   if (!plan.ids.length) card.append(h("div", { class: "empty" }, "আজকের জন্য কিছু নেই।"));
@@ -240,17 +251,17 @@ function todayCard(r, showName, idx) {
   return card;
 }
 
-function todayRow(r, info, sc, done) {
+function todayRow(r, info, sc, done, byExam) {
   const { exam, topic } = info;
   const target = r.targetReads;
-  const subtitle = `${exam.name} · ${subjectName(r, exam.subject)}`;
+  const subtitle = byExam ? null : `${exam.name} · ${subjectName(r, exam.subject)}`;
   const reasons = sc.reasons.slice(0, 2).map((x) => h("span", { class: "pill" + (x.includes("ভুল") || x.includes("তবু") ? " red" : x === "অপঠিত" ? " yellow" : "") }, x));
   return h("li", { class: "trow" + (done ? " done" : "") },
     h("button", { class: "check" + (done ? " on" : ""), type: "button", "aria-label": done ? "পড়া ফিরিয়ে নিন" : "পড়লাম",
       on: { click: () => commit(() => { if (done) S.undoRead(state, topic.id); else S.markRead(state, topic.id); }) } }, done ? "✓" : ""),
     h("div", { class: "grow" },
       h("div", { class: "tname" }, topic.grp ? h("span", { class: "grp" }, topic.grp) : null, topic.name),
-      h("div", { class: "tsub" }, subtitle),
+      subtitle ? h("div", { class: "tsub" }, subtitle) : null,
       done ? null : h("div", { class: "reasons" }, reasons)),
     h("div", { class: "cnt " + L.topicStatus(sc.count, target), title: `${toBn(sc.count)} বার পড়া` }, toBn(sc.count)),
     done ? null : h("button", { class: "btn ghost tiny", type: "button", on: { click: () => commit(() => S.skipToday(state, r, topic.id)) } }, "বাদ"));
@@ -910,6 +921,9 @@ function routineSettingsCard(r) {
   const days = h("input", { class: "input", type: "number", min: "1", max: "1000", inputMode: "numeric", value: r.days });
   const start = h("input", { class: "input", type: "date", value: r.startDate });
   const target = h("select", { class: "input" }, [1, 2, 3, 4, 5].map((n) => h("option", { value: n, selected: n === r.targetReads }, `${toBn(n)} বার`)));
+  const planBy = h("select", { class: "input" },
+    h("option", { value: "exam", selected: r.planBy !== "smart" }, "পরীক্ষা ধরে (একটা একটা করে পরীক্ষার সব টপিক)"),
+    h("option", { value: "smart", selected: r.planBy === "smart" }, "স্মার্ট (দুর্বল ও ভুল টপিক আগে, মিশিয়ে)"));
   const card = h("div", { class: "card" },
     h("div", { class: "spread" }, h("h2", { style: "margin:0" }, r.name), r.archived ? h("span", { class: "pill" }, "আর্কাইভ") : null),
     h("p", { class: "small muted" }, `${toBn(prog.exams)}টা পরীক্ষা · ${toBn(prog.topics)}টা টপিক`),
@@ -918,10 +932,12 @@ function routineSettingsCard(r) {
       h("label", { class: "field" }, "কত দিনে শেষ করবেন", days),
       h("label", { class: "field" }, "শুরুর তারিখ", start)),
     h("label", { class: "field" }, "প্রতিটা টপিক কতবার পড়লে “ভালো” (লক্ষ্য)", target),
+    h("label", { class: "field" }, "আজকের তালিকা কীভাবে সাজবে", planBy),
+    h("p", { class: "tiny muted" }, "দিন কম দিলে দিনে বেশি পরীক্ষা আসবে, দিন বেশি দিলে দিনে একটা বা তারও কম।"),
     h("div", { class: "row wrap", style: "margin-top:14px" },
       h("button", { class: "btn primary", type: "button", on: { click: () => {
         if (!start.value) { toast("শুরুর তারিখ দিন"); return; }
-        commit(() => S.updateRoutine(state, r.id, { name: name.value, days: Number(days.value), startDate: start.value, targetReads: Number(target.value) }));
+        commit(() => S.updateRoutine(state, r.id, { name: name.value, days: Number(days.value), startDate: start.value, targetReads: Number(target.value), planBy: planBy.value }));
         toast("সংরক্ষণ হলো");
       } } }, "সংরক্ষণ"),
       h("button", { class: "btn", type: "button", on: { click: () => commit(() => S.updateRoutine(state, r.id, { archived: !r.archived })) } }, r.archived ? "সক্রিয় করুন" : "আর্কাইভ"),

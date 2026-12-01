@@ -42,4 +42,4 @@ npm test
 - `js/forms.js` — ফল জমা দেওয়ার ফর্ম
 - `js/dash.js` — বিশ্লেষণের চার্ট (SVG)
 - `js/app.js`, `js/ui.js`, `css/style.css` — পর্দা
-- `test/logic.test.mjs` — ৪৩টা স্বয়ংক্রিয় টেস্ট
+- `test/logic.test.mjs` — ৪৭টা স্বয়ংক্রিয় টেস্ট

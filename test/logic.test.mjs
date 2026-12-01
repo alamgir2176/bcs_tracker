@@ -152,8 +152,9 @@ test("priority: unread+taken outranks plain unread; marks weight the order", () 
   assert.equal(Math.round(plain8.pts), 90);
 });
 
-test("pickToday: honours size, subject cap and exclusions", () => {
+test("pickToday (smart): honours size, subject cap and exclusions", () => {
   const { st, routine } = fresh();
+  routine.planBy = "smart";
   const ids = L.pickToday(st, routine, 5, [], NOW);
   assert.equal(ids.length, 5);
   assert.equal(new Set(ids).size, 5);
@@ -169,6 +170,7 @@ test("pickToday: honours size, subject cap and exclusions", () => {
 
 test("ensureToday is stable within a day and skip swaps a topic", () => {
   const { st, routine } = fresh();
+  routine.planBy = "smart";
   const p1 = S.ensureToday(st, routine, NOW);
   const copy = [...p1.ids];
   S.markRead(st, copy[0], NOW + 10);
@@ -656,4 +658,42 @@ test("dashboard: heat-map starts on Saturday and marks study days", () => {
   const g = L.activityGrid(st, st.routines, NOW);
   assert.equal(new Date(g.cols[0][0].key + "T00:00:00").getDay(), 6);
   assert.equal(g.studyDays, 1);
+});
+
+/* ---------- exam-wise plan scales with the number of days ---------- */
+const examsIn = (st, ids) => new Set(ids.map((id) => st.exams.find((e) => e.topics.some((t) => t.id === id)).id));
+
+test("exam plan: 80 days -> about one whole exam a day, in routine order", () => {
+  const { st, routine } = fresh({ days: 80, target: 2 });
+  const ids = S.ensureToday(st, routine, NOW).ids;
+  const exs = examsIn(st, ids);
+  assert.ok(exs.size >= 1 && exs.size <= 2, "exams today: " + exs.size);
+  const first = st.exams.filter((e) => e.routineId === routine.id)[0];
+  assert.ok(first.topics.every((t) => ids.includes(t.id)), "first exam fully included");
+});
+
+test("exam plan: 10 days -> many exams and topics in a day", () => {
+  const { st, routine } = fresh({ days: 10, target: 2 });
+  const ids = S.ensureToday(st, routine, NOW).ids;
+  assert.ok(examsIn(st, ids).size >= 4, "exams today: " + examsIn(st, ids).size);
+  assert.ok(ids.length >= 39);
+});
+
+test("exam plan: a half-read exam is finished before a new one starts; read topics drop out", () => {
+  const { st, routine } = fresh({ days: 80, target: 1 });
+  const exams = st.exams.filter((e) => e.routineId === routine.id);
+  S.markRead(st, exams[3].topics[0].id, NOW - DAY);
+  delete st.today[routine.id];
+  const ids = S.ensureToday(st, routine, NOW).ids;
+  assert.ok(!ids.includes(exams[3].topics[0].id));
+  assert.ok(exams[3].topics.slice(1).every((t) => ids.includes(t.id)), "continues the started exam first");
+});
+
+test("exam plan: changing days or planBy rebuilds today's plan", () => {
+  const { st, routine } = fresh({ days: 80 });
+  const n80 = S.ensureToday(st, routine, NOW).ids.length;
+  S.updateRoutine(st, routine.id, { days: 10 });
+  assert.ok(S.ensureToday(st, routine, NOW).ids.length > n80);
+  S.updateRoutine(st, routine.id, { planBy: "smart" });
+  assert.equal(routine.planBy, "smart");
 });

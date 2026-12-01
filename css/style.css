@@ -265,3 +265,6 @@ dialog.modal::backdrop { background: rgba(0, 0, 0, .45); }
 .ins .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
 .ins.red .dot { background: var(--red); } .ins.yellow .dot { background: var(--yellow); }
 .ins.green .dot { background: var(--green); } .ins.accent .dot { background: var(--accent); }
+
+.exam-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 10px 10px; margin: 10px 0 2px; background: var(--accent-soft); border-radius: 10px; font-weight: 700; font-size: 15px; }
+.exam-head:first-child { margin-top: 4px; }
