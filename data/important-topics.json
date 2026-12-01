@@ -1,0 +1,1222 @@
+{
+ "schema": 1,
+ "id": "important-topics",
+ "name": "গুরুত্বপূর্ণ টপিক",
+ "source": "Live MCQ — গুরুত্বপূর্ণ টপিকের উপর পরীক্ষার রুটিন (সেপ্টেম্বর ২০২৬)",
+ "days": 80,
+ "subjects": [
+  {
+   "id": "bn-lit",
+   "name": "বাংলা সাহিত্য"
+  },
+  {
+   "id": "bn-gram",
+   "name": "বাংলা ব্যাকরণ"
+  },
+  {
+   "id": "en-gram",
+   "name": "English Grammar"
+  },
+  {
+   "id": "en-lit",
+   "name": "English Literature"
+  },
+  {
+   "id": "bd",
+   "name": "বাংলাদেশ বিষয়াবলি"
+  },
+  {
+   "id": "intl",
+   "name": "আন্তর্জাতিক বিষয়াবলি"
+  },
+  {
+   "id": "geo",
+   "name": "ভূগোল, পরিবেশ ও দুর্যোগ ব্যবস্থাপনা"
+  },
+  {
+   "id": "ethics",
+   "name": "নৈতিকতা, মূল্যবোধ ও সুশাসন"
+  },
+  {
+   "id": "math",
+   "name": "গাণিতিক যুক্তি"
+  },
+  {
+   "id": "mental",
+   "name": "মানসিক দক্ষতা"
+  },
+  {
+   "id": "sci",
+   "name": "সাধারণ বিজ্ঞান"
+  },
+  {
+   "id": "ict",
+   "name": "কম্পিউটার ও তথ্য প্রযুক্তি"
+  }
+ ],
+ "exams": [
+  {
+   "id": "imp-e01",
+   "no": 1,
+   "name": "পরীক্ষা ০১",
+   "subject": "bn-lit",
+   "marks": 8,
+   "topics": [
+    {
+     "id": "imp-e01-t01",
+     "name": "বাংলা সাহিত্যের প্রাচীন ও মধ্যযুগের সাহিত্যকর্ম",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e01-t02",
+     "name": "সাহিত্য বিষয়ক পত্রিকা ও সাময়িকী",
+     "grp": "ii"
+    },
+    {
+     "id": "imp-e01-t03",
+     "name": "কবি-সাহিত্যিকদের ছদ্মনাম ও উপাধি",
+     "grp": "iii"
+    },
+    {
+     "id": "imp-e01-t04",
+     "name": "চরিত্র",
+     "grp": "iii"
+    },
+    {
+     "id": "imp-e01-t05",
+     "name": "সংলাপ ও উক্তি",
+     "grp": "iii"
+    },
+    {
+     "id": "imp-e01-t06",
+     "name": "ভাষা আন্দোলন ও মুক্তিযুদ্ধভিত্তিক সাহিত্য",
+     "grp": "iv"
+    },
+    {
+     "id": "imp-e01-t07",
+     "name": "রবীন্দ্রনাথ ঠাকুর",
+     "grp": "v"
+    }
+   ]
+  },
+  {
+   "id": "imp-e02",
+   "no": 2,
+   "name": "পরীক্ষা ০২",
+   "subject": "bn-lit",
+   "marks": 5,
+   "topics": [
+    {
+     "id": "imp-e02-t01",
+     "name": "কাজী নজরুল ইসলাম"
+    },
+    {
+     "id": "imp-e02-t02",
+     "name": "মাইকেল মধুসূদন দত্ত"
+    },
+    {
+     "id": "imp-e02-t03",
+     "name": "জসীমউদ্দীন"
+    },
+    {
+     "id": "imp-e02-t04",
+     "name": "শামসুর রাহমান"
+    },
+    {
+     "id": "imp-e02-t05",
+     "name": "সৈয়দ ওয়ালীউল্লাহ"
+    },
+    {
+     "id": "imp-e02-t06",
+     "name": "আখতারুজ্জামান ইলিয়াস"
+    },
+    {
+     "id": "imp-e02-t07",
+     "name": "কায়কোবাদ"
+    },
+    {
+     "id": "imp-e02-t08",
+     "name": "বাংলা সাহিত্যের পঞ্চপাণ্ডব"
+    },
+    {
+     "id": "imp-e02-t09",
+     "name": "বঙ্কিমচন্দ্র চট্টোপাধ্যায়"
+    },
+    {
+     "id": "imp-e02-t10",
+     "name": "শরৎচন্দ্র চট্টোপাধ্যায়"
+    },
+    {
+     "id": "imp-e02-t11",
+     "name": "তারাশঙ্কর বন্দ্যোপাধ্যায়"
+    },
+    {
+     "id": "imp-e02-t12",
+     "name": "বেগম রোকেয়া"
+    },
+    {
+     "id": "imp-e02-t13",
+     "name": "জহির রায়হান"
+    },
+    {
+     "id": "imp-e02-t14",
+     "name": "প্রমথ চৌধুরী"
+    },
+    {
+     "id": "imp-e02-t15",
+     "name": "মীর মশাররফ হোসেন"
+    },
+    {
+     "id": "imp-e02-t16",
+     "name": "ঈশ্বরচন্দ্র বিদ্যাসাগর"
+    },
+    {
+     "id": "imp-e02-t17",
+     "name": "দীনবন্ধু মিত্র"
+    },
+    {
+     "id": "imp-e02-t18",
+     "name": "ফররুখ আহমদ"
+    },
+    {
+     "id": "imp-e02-t19",
+     "name": "শওকত ওসমান"
+    },
+    {
+     "id": "imp-e02-t20",
+     "name": "মানিক বন্দ্যোপাধ্যায়"
+    },
+    {
+     "id": "imp-e02-t21",
+     "name": "মুনীর চৌধুরী"
+    },
+    {
+     "id": "imp-e02-t22",
+     "name": "সৈয়দ শামসুল হক"
+    },
+    {
+     "id": "imp-e02-t23",
+     "name": "হুমায়ূন আহমেদ"
+    },
+    {
+     "id": "imp-e02-t24",
+     "name": "হুমায়ুন আজাদ"
+    }
+   ],
+   "note": "লেখকদের জীবনী, সাহিত্য-কর্ম, অবদান, স্বীকৃতি ইত্যাদি সম্পর্কে বিস্তারিত পড়তে হবে"
+  },
+  {
+   "id": "imp-e03",
+   "no": 3,
+   "name": "পরীক্ষা ০৩",
+   "subject": "bn-gram",
+   "marks": 5,
+   "topics": [
+    {
+     "id": "imp-e03-t01",
+     "name": "ধ্বনি ও শব্দ"
+    },
+    {
+     "id": "imp-e03-t02",
+     "name": "পদ"
+    },
+    {
+     "id": "imp-e03-t03",
+     "name": "প্রত্যয়"
+    },
+    {
+     "id": "imp-e03-t04",
+     "name": "সমাস"
+    },
+    {
+     "id": "imp-e03-t05",
+     "name": "বাগধারা"
+    }
+   ]
+  },
+  {
+   "id": "imp-e04",
+   "no": 4,
+   "name": "পরীক্ষা ০৪",
+   "subject": "bn-gram",
+   "marks": 5,
+   "topics": [
+    {
+     "id": "imp-e04-t01",
+     "name": "সন্ধি"
+    },
+    {
+     "id": "imp-e04-t02",
+     "name": "উপসর্গ"
+    },
+    {
+     "id": "imp-e04-t03",
+     "name": "এক কথায় প্রকাশ"
+    },
+    {
+     "id": "imp-e04-t04",
+     "name": "সমার্থক ও বিপরীতার্থক শব্দ"
+    },
+    {
+     "id": "imp-e04-t05",
+     "name": "বানান"
+    },
+    {
+     "id": "imp-e04-t06",
+     "name": "পরিভাষা"
+    },
+    {
+     "id": "imp-e04-t07",
+     "name": "প্রয়োগ-অপপ্রয়োগ"
+    }
+   ]
+  },
+  {
+   "id": "imp-e05",
+   "no": 5,
+   "name": "পরীক্ষা ০৫",
+   "subject": "en-gram",
+   "marks": 4,
+   "topics": [
+    {
+     "id": "imp-e05-t01",
+     "name": "Noun (with Number, Gender, Determiner)",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e05-t02",
+     "name": "Verb (Finite, Non-Finite, Modals, Linking, Participle, Gerund, Infinitive)",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e05-t03",
+     "name": "Preposition",
+     "grp": "i"
+    }
+   ]
+  },
+  {
+   "id": "imp-e06",
+   "no": 6,
+   "name": "পরীক্ষা ০৬",
+   "subject": "en-gram",
+   "marks": 5,
+   "topics": [
+    {
+     "id": "imp-e06-t01",
+     "name": "Names of the Parts of Paragraphs/Letters/Applications",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e06-t02",
+     "name": "Sentence Transformation",
+     "grp": "ii"
+    },
+    {
+     "id": "imp-e06-t03",
+     "name": "Clause",
+     "grp": "iii"
+    },
+    {
+     "id": "imp-e06-t04",
+     "name": "Correction",
+     "grp": "iv"
+    },
+    {
+     "id": "imp-e06-t05",
+     "name": "Phrase & idioms",
+     "grp": "v"
+    }
+   ]
+  },
+  {
+   "id": "imp-e07",
+   "no": 7,
+   "name": "পরীক্ষা ০৭",
+   "subject": "en-lit",
+   "marks": 5,
+   "topics": [
+    {
+     "id": "imp-e07-t01",
+     "name": "William Shakespeare"
+    },
+    {
+     "id": "imp-e07-t02",
+     "name": "Christopher Marlowe"
+    },
+    {
+     "id": "imp-e07-t03",
+     "name": "John Donne"
+    },
+    {
+     "id": "imp-e07-t04",
+     "name": "Alexander Pope"
+    },
+    {
+     "id": "imp-e07-t05",
+     "name": "Jonathan Swift"
+    },
+    {
+     "id": "imp-e07-t06",
+     "name": "G. B. Shaw"
+    },
+    {
+     "id": "imp-e07-t07",
+     "name": "W. B. Yeats"
+    },
+    {
+     "id": "imp-e07-t08",
+     "name": "Ernest Hemingway"
+    },
+    {
+     "id": "imp-e07-t09",
+     "name": "T. S. Eliot"
+    }
+   ],
+   "note": "Literary Works, Characters and Quotation from their works"
+  },
+  {
+   "id": "imp-e08",
+   "no": 8,
+   "name": "পরীক্ষা ০৮",
+   "subject": "en-lit",
+   "marks": 5,
+   "topics": [
+    {
+     "id": "imp-e08-t01",
+     "name": "Charles Dickens",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e08-t02",
+     "name": "William Wordsworth",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e08-t03",
+     "name": "P. B. Shelley",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e08-t04",
+     "name": "John Keats",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e08-t05",
+     "name": "S. T. Coleridge",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e08-t06",
+     "name": "Lord Byron",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e08-t07",
+     "name": "John Milton",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e08-t08",
+     "name": "Alfred Tennyson",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e08-t09",
+     "name": "Literary Periods",
+     "grp": "ii"
+    },
+    {
+     "id": "imp-e08-t10",
+     "name": "Literary Terms (Simile, Metaphor, Hyperbole, Personification, Euphemism, Limerick, Paradox, Oxymoron, Elegy, Alliteration)",
+     "grp": "iii"
+    }
+   ],
+   "note": "Literary Works, Characters and Quotation from their works (i-এর লেখকদের জন্য)"
+  },
+  {
+   "id": "imp-e09",
+   "no": 9,
+   "name": "পরীক্ষা ০৯",
+   "subject": "bd",
+   "marks": 5,
+   "topics": [
+    {
+     "id": "imp-e09-t01",
+     "name": "পালবংশ",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e09-t02",
+     "name": "সেন বংশ",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e09-t03",
+     "name": "মৌর্যবংশ",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e09-t04",
+     "name": "সুলতানি আমল",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e09-t05",
+     "name": "নবাবী আমল",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e09-t06",
+     "name": "বৃটিশ আমল",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e09-t07",
+     "name": "ভাষা আন্দোলন",
+     "grp": "ii"
+    },
+    {
+     "id": "imp-e09-t08",
+     "name": "যুক্তফ্রন্ট",
+     "grp": "ii"
+    },
+    {
+     "id": "imp-e09-t09",
+     "name": "পাকিস্তানের শাসনতন্ত্র আন্দোলন",
+     "grp": "ii"
+    },
+    {
+     "id": "imp-e09-t10",
+     "name": "শিক্ষা আন্দোলন",
+     "grp": "ii"
+    },
+    {
+     "id": "imp-e09-t11",
+     "name": "উনসত্তরের গণঅভ্যুত্থান",
+     "grp": "ii"
+    },
+    {
+     "id": "imp-e09-t12",
+     "name": "মুক্তিযুদ্ধের ইতিহাস ও রণকৌশল",
+     "grp": "ii"
+    },
+    {
+     "id": "imp-e09-t13",
+     "name": "মুক্তিযুদ্ধে বহিঃশক্তির ভূমিকা",
+     "grp": "ii"
+    },
+    {
+     "id": "imp-e09-t14",
+     "name": "বাংলাদেশকে বিভিন্ন দেশের স্বীকৃতি ও বিভিন্ন আন্তর্জাতিক সংস্থার সদস্য পদ অর্জন",
+     "grp": "iii"
+    }
+   ]
+  },
+  {
+   "id": "imp-e10",
+   "no": 10,
+   "name": "পরীক্ষা ১০",
+   "subject": "bd",
+   "marks": 5,
+   "topics": [
+    {
+     "id": "imp-e10-t01",
+     "name": "বাংলাদেশের সংবিধান (ইতিহাস, অনুচ্ছেদ, সংশোধনী ও তফসিল সমূহ)",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e10-t02",
+     "name": "বাংলাদেশের সরকার ব্যবস্থা",
+     "grp": "ii"
+    }
+   ]
+  },
+  {
+   "id": "imp-e11",
+   "no": 11,
+   "name": "পরীক্ষা ১১",
+   "subject": "bd",
+   "marks": 3,
+   "topics": [
+    {
+     "id": "imp-e11-t01",
+     "name": "জনশুমারি",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e11-t02",
+     "name": "অর্থনৈতিক সমীক্ষা",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e11-t03",
+     "name": "জাতীয় বাজেট",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e11-t04",
+     "name": "কৃষি পরিসংখ্যান বর্ষগ্রন্থ",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e11-t05",
+     "name": "শিল্প উৎপাদন ও আমদানি-রপ্তানি সম্পর্কিত গুরুত্বপূর্ণ তথ্য",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e11-t06",
+     "name": "ফসলের উন্নত জাত",
+     "grp": "i"
+    }
+   ]
+  },
+  {
+   "id": "imp-e12",
+   "no": 12,
+   "name": "পরীক্ষা ১২",
+   "subject": "bd",
+   "marks": 5,
+   "topics": [
+    {
+     "id": "imp-e12-t01",
+     "name": "বাংলাদেশের রাজনৈতিক ব্যবস্থা",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e12-t02",
+     "name": "প্রাচীন জনপদ",
+     "grp": "ii"
+    },
+    {
+     "id": "imp-e12-t03",
+     "name": "বাংলাদেশের বিভিন্ন জাতিগোষ্ঠী",
+     "grp": "ii"
+    },
+    {
+     "id": "imp-e12-t04",
+     "name": "ক্ষুদ্র নৃগোষ্ঠী",
+     "grp": "ii"
+    },
+    {
+     "id": "imp-e12-t05",
+     "name": "জাতীয় অর্জন",
+     "grp": "ii"
+    },
+    {
+     "id": "imp-e12-t06",
+     "name": "ভাষা আন্দোলন ও মুক্তিযুদ্ধ ভিত্তিক গান ও চলচ্চিত্র",
+     "grp": "iii"
+    },
+    {
+     "id": "imp-e12-t07",
+     "name": "বাংলাদেশের জাতীয় অর্জন",
+     "grp": "iv"
+    },
+    {
+     "id": "imp-e12-t08",
+     "name": "সাম্প্রতিক বাংলাদেশ",
+     "grp": "iv"
+    }
+   ]
+  },
+  {
+   "id": "imp-e13",
+   "no": 13,
+   "name": "পরীক্ষা ১৩",
+   "subject": "intl",
+   "marks": 6,
+   "topics": [
+    {
+     "id": "imp-e13-t01",
+     "name": "প্রাচীন সভ্যতাসমূহ",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e13-t02",
+     "name": "সাম্রাজ্যসমূহ",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e13-t03",
+     "name": "গুরুত্বপূর্ণ ঘটনাবলী (যুদ্ধ ও বিপ্লব ইত্যাদি)",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e13-t04",
+     "name": "মহাদেশ ও দেশসমূহের সাধারণ তথ্য (দেশের রাজধানী, মুদ্রা, সরকার ব্যবস্থা, সংসদ ইত্যাদি সহ সাধারণ তথ্য)",
+     "grp": "ii"
+    },
+    {
+     "id": "imp-e13-t05",
+     "name": "গুরুত্বপূর্ণ আন্তর্জাতিক চুক্তি ও সম্মেলন",
+     "grp": "iii"
+    },
+    {
+     "id": "imp-e13-t06",
+     "name": "জোট",
+     "grp": "iii"
+    }
+   ]
+  },
+  {
+   "id": "imp-e14",
+   "no": 14,
+   "name": "পরীক্ষা ১৪",
+   "subject": "intl",
+   "marks": 5,
+   "topics": [
+    {
+     "id": "imp-e14-t01",
+     "name": "আন্তর্জাতিক পরিবেশগত ইস্যু ও কূটনীতি",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e14-t02",
+     "name": "সাম্প্রতিক আন্তর্জাতিক বিষয়াবলি",
+     "grp": "iv"
+    }
+   ]
+  },
+  {
+   "id": "imp-e15",
+   "no": 15,
+   "name": "পরীক্ষা ১৫",
+   "subject": "intl",
+   "marks": 5,
+   "topics": [
+    {
+     "id": "imp-e15-t01",
+     "name": "জাতিসংঘ (গঠনের ইতিহাস, মূল অঙ্গ, তহবিল ও কর্মসূচী, নোবেল পুরস্কার এবং সাধারণ তথ্যাবলী)",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e15-t02",
+     "name": "বিশ্বব্যাংক",
+     "grp": "ii"
+    },
+    {
+     "id": "imp-e15-t03",
+     "name": "IMF",
+     "grp": "ii"
+    },
+    {
+     "id": "imp-e15-t04",
+     "name": "WTO",
+     "grp": "ii"
+    },
+    {
+     "id": "imp-e15-t05",
+     "name": "UNCTAD",
+     "grp": "ii"
+    },
+    {
+     "id": "imp-e15-t06",
+     "name": "UNHCR",
+     "grp": "iii"
+    },
+    {
+     "id": "imp-e15-t07",
+     "name": "WHO",
+     "grp": "iii"
+    },
+    {
+     "id": "imp-e15-t08",
+     "name": "EU",
+     "grp": "iii"
+    },
+    {
+     "id": "imp-e15-t09",
+     "name": "NATO",
+     "grp": "iii"
+    },
+    {
+     "id": "imp-e15-t10",
+     "name": "Commonwealth",
+     "grp": "iii"
+    },
+    {
+     "id": "imp-e15-t11",
+     "name": "NAM",
+     "grp": "iii"
+    },
+    {
+     "id": "imp-e15-t12",
+     "name": "OIC",
+     "grp": "iii"
+    },
+    {
+     "id": "imp-e15-t13",
+     "name": "APEC",
+     "grp": "iii"
+    },
+    {
+     "id": "imp-e15-t14",
+     "name": "Arab League",
+     "grp": "iii"
+    },
+    {
+     "id": "imp-e15-t15",
+     "name": "ASEAN",
+     "grp": "iii"
+    },
+    {
+     "id": "imp-e15-t16",
+     "name": "BIMSTEC",
+     "grp": "iii"
+    },
+    {
+     "id": "imp-e15-t17",
+     "name": "BRICS",
+     "grp": "iii"
+    },
+    {
+     "id": "imp-e15-t18",
+     "name": "G-7",
+     "grp": "iii"
+    },
+    {
+     "id": "imp-e15-t19",
+     "name": "G-20",
+     "grp": "iii"
+    },
+    {
+     "id": "imp-e15-t20",
+     "name": "G-77",
+     "grp": "iii"
+    },
+    {
+     "id": "imp-e15-t21",
+     "name": "GCC",
+     "grp": "iii"
+    },
+    {
+     "id": "imp-e15-t22",
+     "name": "OPEC",
+     "grp": "iii"
+    },
+    {
+     "id": "imp-e15-t23",
+     "name": "SAARC",
+     "grp": "iii"
+    }
+   ]
+  },
+  {
+   "id": "imp-e16",
+   "no": 16,
+   "name": "পরীক্ষা ১৬",
+   "subject": "geo",
+   "marks": 7,
+   "topics": [
+    {
+     "id": "imp-e16-t01",
+     "name": "বাংলাদেশের পরিবেশ: প্রকৃতি ও সম্পদ",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e16-t02",
+     "name": "ভৌগোলিক বিষয়সমূহ (জাতীয় ও আন্তর্জাতিক নদ-নদী, খাল, চ্যানেল, হাওড় ইত্যাদির উৎপত্তি ও অবস্থান)",
+     "grp": "ii"
+    },
+    {
+     "id": "imp-e16-t03",
+     "name": "আন্তর্জাতিক সীমানা",
+     "grp": "iii"
+    },
+    {
+     "id": "imp-e16-t04",
+     "name": "সাগর-মহাসাগর",
+     "grp": "iii"
+    },
+    {
+     "id": "imp-e16-t05",
+     "name": "দ্বীপ",
+     "grp": "iii"
+    },
+    {
+     "id": "imp-e16-t06",
+     "name": "বিশ্বের বৃহত্তম, ক্ষুদ্রতম ইত্যাদি",
+     "grp": "iii"
+    },
+    {
+     "id": "imp-e16-t07",
+     "name": "প্রাকৃতিক দুর্যোগ ও ব্যবস্থাপনা",
+     "grp": "iv"
+    },
+    {
+     "id": "imp-e16-t08",
+     "name": "আবহাওয়া",
+     "grp": "iv"
+    },
+    {
+     "id": "imp-e16-t09",
+     "name": "জলবায়ু",
+     "grp": "iv"
+    },
+    {
+     "id": "imp-e16-t10",
+     "name": "জোয়ার-ভাটা",
+     "grp": "iv"
+    },
+    {
+     "id": "imp-e16-t11",
+     "name": "আধুনিক ভূগোল সংক্রান্ত বিষয়াবলি",
+     "grp": "iv"
+    }
+   ]
+  },
+  {
+   "id": "imp-e17",
+   "no": 17,
+   "name": "পরীক্ষা ১৭",
+   "subject": "ethics",
+   "marks": 8,
+   "topics": [
+    {
+     "id": "imp-e17-t01",
+     "name": "নৈতিকতা, মূল্যবোধ, সুশাসনের সংজ্ঞা, উৎপত্তি ও উপাদান",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e17-t02",
+     "name": "নৈতিকতা, মূল্যবোধ ও সুশাসনের মধ্যে সম্পর্ক",
+     "grp": "ii"
+    },
+    {
+     "id": "imp-e17-t03",
+     "name": "বিভিন্ন দার্শনিকের বই, উক্তি ও মতবাদ",
+     "grp": "iii"
+    }
+   ]
+  },
+  {
+   "id": "imp-e18",
+   "no": 18,
+   "name": "পরীক্ষা ১৮",
+   "subject": "math",
+   "marks": 7,
+   "topics": [
+    {
+     "id": "imp-e18-t01",
+     "name": "বীজগাণিতিক সূত্রাবলি",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e18-t02",
+     "name": "বহুপদী উৎপাদক",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e18-t03",
+     "name": "অসমতা",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e18-t04",
+     "name": "সূচক ও লগারিদম",
+     "grp": "ii"
+    },
+    {
+     "id": "imp-e18-t05",
+     "name": "সমান্তর ও গুণোত্তর অনুক্রম ও ধারা",
+     "grp": "iii"
+    }
+   ]
+  },
+  {
+   "id": "imp-e19",
+   "no": 19,
+   "name": "পরীক্ষা ১৯",
+   "subject": "math",
+   "marks": 4,
+   "topics": [
+    {
+     "id": "imp-e19-t01",
+     "name": "পিথাগোরাস ও বৃত্ত সংক্রান্ত সমস্যা",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e19-t02",
+     "name": "সেট",
+     "grp": "ii"
+    },
+    {
+     "id": "imp-e19-t03",
+     "name": "সম্ভাবনা",
+     "grp": "ii"
+    },
+    {
+     "id": "imp-e19-t04",
+     "name": "বিন্যাস ও সমাবেশ",
+     "grp": "ii"
+    }
+   ]
+  },
+  {
+   "id": "imp-e20",
+   "no": 20,
+   "name": "পরীক্ষা ২০",
+   "subject": "math",
+   "marks": 4,
+   "topics": [
+    {
+     "id": "imp-e20-t01",
+     "name": "বাস্তব সংখ্যা",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e20-t02",
+     "name": "ল.সা.গু ও গ.সা.গু",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e20-t03",
+     "name": "শতকরা",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e20-t04",
+     "name": "লাভ-ক্ষতি",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e20-t05",
+     "name": "মুনাফা",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e20-t06",
+     "name": "অনুপাত-সমানুপাত",
+     "grp": "i"
+    }
+   ]
+  },
+  {
+   "id": "imp-e21",
+   "no": 21,
+   "name": "পরীক্ষা ২১",
+   "subject": "mental",
+   "marks": 7,
+   "topics": [
+    {
+     "id": "imp-e21-t01",
+     "name": "ভাষাগত যৌক্তিক বিচার (Verbal Reasoning)",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e21-t02",
+     "name": "সমস্যা সমাধান (Problem Solving)",
+     "grp": "ii"
+    },
+    {
+     "id": "imp-e21-t03",
+     "name": "বানান ও ভাষা (Spelling and Language)",
+     "grp": "iii"
+    }
+   ]
+  },
+  {
+   "id": "imp-e22",
+   "no": 22,
+   "name": "পরীক্ষা ২২",
+   "subject": "mental",
+   "marks": 7,
+   "topics": [
+    {
+     "id": "imp-e22-t01",
+     "name": "যান্ত্রিক দক্ষতা (Mechanical Reasoning)",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e22-t02",
+     "name": "স্থানাঙ্ক সম্পর্ক (Space Relation)",
+     "grp": "ii"
+    },
+    {
+     "id": "imp-e22-t03",
+     "name": "সংখ্যাগত ক্ষমতা (Numerical Ability)",
+     "grp": "iii"
+    }
+   ]
+  },
+  {
+   "id": "imp-e23",
+   "no": 23,
+   "name": "পরীক্ষা ২৩",
+   "subject": "sci",
+   "marks": 5,
+   "topics": [
+    {
+     "id": "imp-e23-t01",
+     "name": "বিজ্ঞানের শাখা-প্রশাখা (যেমন, মাইক্রোবায়োলজি, সেরিকালচার ইত্যাদি)",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e23-t02",
+     "name": "বিভিন্ন পরিমাপক যন্ত্র",
+     "grp": "ii"
+    },
+    {
+     "id": "imp-e23-t03",
+     "name": "মানবদেহ",
+     "grp": "iii"
+    },
+    {
+     "id": "imp-e23-t04",
+     "name": "রোগের কারণ ও ভ্যাক্সিন",
+     "grp": "iii"
+    },
+    {
+     "id": "imp-e23-t05",
+     "name": "উদ্ভিদ ও প্রাণির পুষ্টি",
+     "grp": "iv"
+    },
+    {
+     "id": "imp-e23-t06",
+     "name": "পরাগায়ন",
+     "grp": "iv"
+    },
+    {
+     "id": "imp-e23-t07",
+     "name": "খাদ্য ও পুষ্টি",
+     "grp": "iv"
+    },
+    {
+     "id": "imp-e23-t08",
+     "name": "সালোকসংশ্লেষণ",
+     "grp": "iv"
+    }
+   ]
+  },
+  {
+   "id": "imp-e24",
+   "no": 24,
+   "name": "পরীক্ষা ২৪",
+   "subject": "sci",
+   "marks": 5,
+   "topics": [
+    {
+     "id": "imp-e24-t01",
+     "name": "তেজস্ক্রিয়তা",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e24-t02",
+     "name": "X-Ray",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e24-t03",
+     "name": "MRI",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e24-t04",
+     "name": "CT Scan",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e24-t05",
+     "name": "গুরুত্বপূর্ণ রাসায়নিক নাম ও সংকেত",
+     "grp": "ii"
+    },
+    {
+     "id": "imp-e24-t06",
+     "name": "কার্বন",
+     "grp": "ii"
+    },
+    {
+     "id": "imp-e24-t07",
+     "name": "এসিড ও ক্ষার",
+     "grp": "ii"
+    },
+    {
+     "id": "imp-e24-t08",
+     "name": "চৌম্বকত্ব",
+     "grp": "iii"
+    },
+    {
+     "id": "imp-e24-t09",
+     "name": "তরঙ্গ ও শব্দ",
+     "grp": "iii"
+    },
+    {
+     "id": "imp-e24-t10",
+     "name": "আলো",
+     "grp": "iii"
+    },
+    {
+     "id": "imp-e24-t11",
+     "name": "ইলেকট্রনিক্স",
+     "grp": "iii"
+    }
+   ]
+  },
+  {
+   "id": "imp-e25",
+   "no": 25,
+   "name": "পরীক্ষা ২৫",
+   "subject": "ict",
+   "marks": 7,
+   "topics": [
+    {
+     "id": "imp-e25-t01",
+     "name": "কম্পিউটার ও মোবাইল নেটওয়ার্কিং",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e25-t02",
+     "name": "টপোলজি",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e25-t03",
+     "name": "ডাটাবেজ",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e25-t04",
+     "name": "সংখ্যা পদ্ধতি",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e25-t05",
+     "name": "লজিক গেইট",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e25-t06",
+     "name": "সাইবার অপরাধ",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e25-t07",
+     "name": "ক্লাউড কম্পিউটিং",
+     "grp": "i"
+    },
+    {
+     "id": "imp-e25-t08",
+     "name": "কম্পিউটারের পেরিফেরালস",
+     "grp": "ii"
+    },
+    {
+     "id": "imp-e25-t09",
+     "name": "সফটওয়্যার",
+     "grp": "ii"
+    },
+    {
+     "id": "imp-e25-t10",
+     "name": "তথ্যপ্রযুক্তির বড় প্রতিষ্ঠান",
+     "grp": "ii"
+    },
+    {
+     "id": "imp-e25-t11",
+     "name": "তথ্য প্রযুক্তি সম্পর্কিত Abbreviation",
+     "grp": "ii"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,953 @@
+import * as L from "./logic.js";
+import * as S from "./store.js";
+import { h, clear, toast, openModal, confirmModal, sparkline } from "./ui.js";
+
+const { toBn, pctText, formatMarks, fmtDate, dayKey } = L;
+const PACK_URL = "data/important-topics.json";
+const BUILTIN_ID = "important-topics";
+
+let state;
+let saveFailed = false;
+const ui = { routineId: "all", subject: "all", examFilter: "all", list: "unread", more: {} };
+
+/* ======================= helpers ======================= */
+
+const root = () => document.getElementById("app");
+const now = () => Date.now();
+
+function persist() {
+  const ok = S.saveState(state);
+  if (!ok && !saveFailed) {
+    saveFailed = true;
+    toast("ডাটা সংরক্ষণ করা যাচ্ছে না। প্রাইভেট মোডে থাকলে বা জায়গা ভরে গেলে এমন হয়।");
+  }
+  if (ok) saveFailed = false;
+}
+
+function commit(fn) {
+  const y = window.scrollY;
+  fn();
+  persist();
+  render();
+  window.scrollTo(0, y);
+}
+
+function activeRoutines() { return L.activeRoutines(state); }
+
+function selectedRoutines() {
+  const act = activeRoutines();
+  if (ui.routineId !== "all") {
+    const r = act.find((x) => x.id === ui.routineId);
+    if (r) return [r];
+    ui.routineId = "all";
+  }
+  return act;
+}
+
+function subjectName(routine, id) {
+  const s = (routine.subjects || []).find((x) => x.id === id);
+  return s ? s.name : id === "other" || !id ? "অন্যান্য" : id;
+}
+
+function buildIndex() {
+  const idx = new Map();
+  for (const e of state.exams) {
+    if (e.deletedAt) continue;
+    for (const t of e.topics) idx.set(t.id, { exam: e, topic: t });
+  }
+  return idx;
+}
+
+function rel(ts) {
+  const d = L.daysBetweenKeys(dayKey(ts), dayKey(now()));
+  if (d <= 0) return "আজ";
+  if (d === 1) return "গতকাল";
+  return `${toBn(d)} দিন আগে`;
+}
+
+function routineById(id) { return state.routines.find((r) => r.id === id); }
+
+function paceChip(p) {
+  switch (p.status) {
+    case "ahead": return h("span", { class: "pill green" }, `${toBn(p.diffDays)} দিন এগিয়ে`);
+    case "behind": return h("span", { class: "pill red" }, `${toBn(-p.diffDays)} দিন পিছিয়ে`);
+    case "done": return h("span", { class: "pill green" }, "লক্ষ্য পূরণ");
+    case "overdue": return h("span", { class: "pill red" }, "সময় শেষ, কিছু বাকি");
+    default: return h("span", { class: "pill accent" }, "ঠিক গতিতে");
+  }
+}
+
+function downloadFile(name, text, type = "application/json") {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = h("a", { href: url, download: name });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+/* ======================= routing ======================= */
+
+function route() {
+  const hash = location.hash.replace(/^#/, "");
+  if (hash.startsWith("exam/")) return { tab: "exams", examId: decodeURIComponent(hash.slice(5)) };
+  if (["today", "exams", "analysis", "settings"].includes(hash)) return { tab: hash, examId: null };
+  return { tab: "today", examId: null };
+}
+
+function go(hash) {
+  if (location.hash === "#" + hash) render();
+  else location.hash = hash;
+}
+
+/* ======================= render shell ======================= */
+
+function render() {
+  const r = route();
+  const app = root();
+  clear(app);
+  if (!state.routines.length && !state.settings.seeded) {
+    app.append(h("div", { class: "empty" }, "রুটিন লোড হচ্ছে…"));
+    return;
+  }
+  if (r.examId) {
+    const exam = state.exams.find((e) => e.id === r.examId && !e.deletedAt);
+    if (exam) app.append(examScreen(exam));
+    else { go("exams"); return; }
+  } else if (r.tab === "today") app.append(todayScreen());
+  else if (r.tab === "exams") app.append(examsScreen());
+  else if (r.tab === "analysis") app.append(analysisScreen());
+  else app.append(settingsScreen());
+  app.append(tabbar(r.tab));
+}
+
+function tabbar(current) {
+  const tabs = [["today", "আজ", "✓"], ["exams", "পরীক্ষা", "☰"], ["analysis", "বিশ্লেষণ", "◔"], ["settings", "সেটিংস", "⚙"]];
+  return h("nav", { class: "tabbar", "aria-label": "প্রধান মেনু" },
+    h("div", { class: "tabbar-in" },
+      tabs.map(([id, label, ic]) =>
+        h("button", { class: "tab", type: "button", "aria-current": id === current ? "page" : null, on: { click: () => go(id) } },
+          h("span", { class: "ic", "aria-hidden": "true" }, ic), label))));
+}
+
+function routineChips() {
+  const act = activeRoutines();
+  if (act.length < 2) return null;
+  const items = [["all", "সব"], ...act.map((r) => [r.id, r.name])];
+  return h("div", { class: "chips", role: "group", "aria-label": "রুটিন বাছুন" },
+    items.map(([id, name]) =>
+      h("button", { class: "chip-btn", type: "button", "aria-pressed": ui.routineId === id ? "true" : "false",
+        on: { click: () => { ui.routineId = id; render(); } } }, name)));
+}
+
+function pageHead(title, extra) {
+  return h("div", { class: "topbar" }, h("h1", null, title), extra || null);
+}
+
+function noRoutineCard() {
+  return h("div", { class: "card empty" },
+    h("p", null, "কোনো সক্রিয় রুটিন নেই।"),
+    h("p", { class: "small" }, "সেটিংস থেকে রুটিন যোগ করুন বা আর্কাইভ করাটা ফিরিয়ে আনুন।"),
+    h("div", { style: "margin-top:12px" }, h("button", { class: "btn primary", type: "button", on: { click: () => go("settings") } }, "সেটিংসে যান")));
+}
+
+/* ======================= TODAY ======================= */
+
+function todayScreen() {
+  const wrap = h("div");
+  wrap.append(pageHead("আজকের পড়া"));
+  if (S.needsBackup(state)) {
+    wrap.append(h("div", { class: "banner" },
+      h("div", null, "৭ দিনের বেশি হলো ব্যাকআপ নেওয়া হয়নি। ব্রাউজারের ডাটা মুছে গেলে সব হারাবে।"),
+      h("div", { style: "margin-top:8px" }, h("button", { class: "btn primary", type: "button", on: { click: doExport } }, "এখনই ব্যাকআপ নিন"))));
+  }
+  const chips = routineChips();
+  if (chips) wrap.append(chips);
+  const rs = selectedRoutines();
+  if (!rs.length) { wrap.append(noRoutineCard()); return wrap; }
+
+  const idx = buildIndex();
+  let planChanged = false;
+  for (const r of rs) {
+    const before = state.today[r.id]?.key;
+    S.ensureToday(state, r);
+    if (state.today[r.id].key !== before) planChanged = true;
+    wrap.append(todayCard(r, rs.length > 1, idx));
+  }
+  if (planChanged) S.saveState(state);
+
+  const tbu = rs.flatMap((r) => L.takenButUnread(state, r).map((x) => ({ ...x, routine: r })));
+  if (tbu.length) wrap.append(takenUnreadCard(tbu, rs.length > 1));
+
+  for (const r of rs) wrap.append(weeklyCard(r, rs.length > 1));
+  return wrap;
+}
+
+function todayCard(r, showName, idx) {
+  const plan = state.today[r.id];
+  const pace = L.paceInfo(state, r);
+  const doneToday = S.readsToday(state, r);
+  const ctx = L.buildCtx(state, r);
+  const goal = plan.ids.length;
+  const todayK = dayKey(now());
+
+  const card = h("div", { class: "card" });
+  card.append(h("div", { class: "spread" },
+    h("div", null,
+      showName ? h("div", { class: "tiny muted" }, r.name) : null,
+      h("div", { class: "big" }, `${toBn(Math.min(doneToday, 999))}`, h("span", { class: "muted", style: "font-size:18px;font-weight:500" }, ` / ${toBn(goal)} টা`)),
+      h("div", { class: "small muted" }, pace.status === "done" ? "লক্ষ্য পূরণ হয়েছে, হালকা রিভিশন" : `দিন ${toBn(Math.min(pace.elapsed + 1, pace.days))} / ${toBn(pace.days)}`)),
+    paceChip(pace)));
+  card.append(h("div", { class: "bar", style: "margin-top:10px" }, h("i", { class: "a", style: `width:${goal ? Math.min(100, (doneToday / goal) * 100) : 0}%` })));
+
+  if (pace.heavy) {
+    card.append(h("div", { class: "banner", style: "margin:10px 0 0" },
+      `সময়সীমা অনুযায়ী দিনে ${toBn(pace.quota)}টা পড়তে হবে, এটা কঠিন হতে পারে। চাইলে সেটিংসে দিন বাড়াতে বা লক্ষ্য পড়ার সংখ্যা কমাতে পারেন।`));
+  }
+  if (pace.status === "overdue") {
+    card.append(h("div", { class: "banner red", style: "margin:10px 0 0" },
+      `নির্ধারিত ${toBn(pace.days)} দিন পার হয়ে গেছে, ${toBn(pace.remainingUnits)}টা পড়া বাকি। সেটিংসে দিন বাড়ালে নতুন হিসাব হবে।`));
+  } else if (pace.projectedKey && pace.status !== "done") {
+    card.append(h("div", { class: "tiny muted", style: "margin-top:8px" }, `শেষ ৭ দিনের গতিতে শেষ হবে ${fmtDate(pace.projectedKey)}`));
+  }
+
+  const list = h("ul", { class: "rows", style: "margin-top:6px" });
+  for (const id of plan.ids) {
+    const info = idx.get(id);
+    if (!info) continue;
+    const sc = L.scoreTopic(ctx, info.exam, info.topic);
+    const lr = sc.lastRead;
+    const done = lr != null && dayKey(lr) === todayK;
+    list.append(todayRow(r, info, sc, done));
+  }
+  card.append(list);
+  if (!plan.ids.length) card.append(h("div", { class: "empty" }, "আজকের জন্য কিছু নেই।"));
+
+  if (doneToday >= goal && goal > 0) {
+    card.append(h("div", { class: "row", style: "margin-top:10px;justify-content:space-between" },
+      h("span", { class: "small muted" }, "আজকের তালিকা শেষ।"),
+      h("button", { class: "btn", type: "button", on: { click: () => commit(() => {
+        plan.ids.push(...L.pickToday(state, r, 5, plan.ids));
+      }) } }, "আরও ৫টা নিন")));
+  }
+  return card;
+}
+
+function todayRow(r, info, sc, done) {
+  const { exam, topic } = info;
+  const target = r.targetReads;
+  const subtitle = `${exam.name} · ${subjectName(r, exam.subject)}`;
+  const reasons = sc.reasons.slice(0, 2).map((x) => h("span", { class: "pill" + (x.includes("ভুল") || x.includes("তবু") ? " red" : x === "অপঠিত" ? " yellow" : "") }, x));
+  return h("li", { class: "trow" + (done ? " done" : "") },
+    h("button", { class: "check" + (done ? " on" : ""), type: "button", "aria-label": done ? "পড়া ফিরিয়ে নিন" : "পড়লাম",
+      on: { click: () => commit(() => { if (done) S.undoRead(state, topic.id); else S.markRead(state, topic.id); }) } }, done ? "✓" : ""),
+    h("div", { class: "grow" },
+      h("div", { class: "tname" }, topic.grp ? h("span", { class: "grp" }, topic.grp) : null, topic.name),
+      h("div", { class: "tsub" }, subtitle),
+      done ? null : h("div", { class: "reasons" }, reasons)),
+    h("div", { class: "cnt " + L.topicStatus(sc.count, target), title: `${toBn(sc.count)} বার পড়া` }, toBn(sc.count)),
+    done ? null : h("button", { class: "btn ghost tiny", type: "button", on: { click: () => commit(() => S.skipToday(state, r, topic.id)) } }, "বাদ"));
+}
+
+function takenUnreadCard(list, multi) {
+  const open = ui.more.tbu;
+  const shown = open ? list : list.slice(0, 6);
+  const card = h("div", { class: "card" },
+    h("h2", null, `পরীক্ষা দেওয়া হয়ে গেছে, তবু অপঠিত (${toBn(list.length)})`),
+    h("p", { class: "small muted" }, "প্রশ্ন কেমন আসে তা দেখে ফেলেছেন, কিন্তু এই অংশগুলো একবারও পড়া হয়নি। রিভিশনে এগুলো আগে সারুন।"));
+  const ul = h("ul", { class: "rows", style: "margin-top:6px" });
+  for (const x of shown) {
+    ul.append(h("li", { class: "trow" },
+      h("div", { class: "grow" },
+        h("div", { class: "tname" }, x.topic.grp ? h("span", { class: "grp" }, x.topic.grp) : null, x.topic.name),
+        h("div", { class: "tsub" }, `${x.exam.name} · ${formatMarks(x.exam.marks)} নম্বর${multi ? " · " + x.routine.name : ""}`)),
+      h("button", { class: "plus", type: "button", "aria-label": "পড়লাম", on: { click: () => commit(() => S.markRead(state, x.topic.id)) } }, "+১")));
+  }
+  card.append(ul);
+  if (list.length > 6) {
+    card.append(h("button", { class: "btn ghost", type: "button", on: { click: () => { ui.more.tbu = !open; render(); } } },
+      open ? "কম দেখান" : `সব ${toBn(list.length)}টা দেখুন`));
+  }
+  return card;
+}
+
+function weeklyCard(r, showName) {
+  const w = L.weeklySummary(state, r);
+  const card = h("div", { class: "card" }, h("h2", null, `গত ৭ দিন${showName ? " · " + r.name : ""}`));
+  const kv = h("div", { class: "kv" },
+    h("span", null, "মোট পড়া"), h("span", null, `${toBn(w.reads)} বার`),
+    h("span", null, "যত দিন পড়েছেন"), h("span", null, `${toBn(w.readDays)} / ৭`),
+    h("span", null, "পরীক্ষা দিয়েছেন"), h("span", null, `${toBn(w.attempts)} টা`));
+  if (w.avgPct != null) {
+    let trend = "";
+    if (w.prevAvgPct != null) {
+      const d = Math.round((w.avgPct - w.prevAvgPct) * 100);
+      trend = d === 0 ? " (আগের সপ্তাহের মতোই)" : d > 0 ? ` (আগের সপ্তাহের চেয়ে ${toBn(d)}% বেশি)` : ` (আগের সপ্তাহের চেয়ে ${toBn(-d)}% কম)`;
+    }
+    kv.append(h("span", null, "গড় স্কোর"), h("span", null, pctText(w.avgPct) + trend));
+  }
+  card.append(kv);
+  if (w.weakest.length) {
+    card.append(h("h3", null, "এখন সবচেয়ে বেশি দরকার"));
+    card.append(h("ul", { class: "rows" }, w.weakest.map((x) =>
+      h("li", { class: "trow" }, h("div", { class: "grow" },
+        h("div", { class: "tname" }, x.topic.name),
+        h("div", { class: "tsub" }, `${x.exam.name} · ${x.reasons.slice(0, 2).join(", ") || "রিভিশন"}`))))));
+  }
+  return card;
+}
+
+/* ======================= EXAMS ======================= */
+
+function examsScreen() {
+  const wrap = h("div");
+  wrap.append(pageHead("পরীক্ষা", h("button", { class: "btn primary", type: "button", on: { click: () => examFormModal() } }, "+ নতুন")));
+  const chips = routineChips();
+  if (chips) wrap.append(chips);
+  const rs = selectedRoutines();
+  if (!rs.length) { wrap.append(noRoutineCard()); return wrap; }
+
+  const subjects = new Map();
+  for (const r of rs) for (const s of r.subjects || []) subjects.set(s.id, s.name);
+  if (state.exams.some((e) => !e.deletedAt && e.subject === "other")) subjects.set("other", "অন্যান্য");
+  if (ui.subject !== "all" && !subjects.has(ui.subject)) ui.subject = "all";
+
+  wrap.append(h("div", { class: "inline", style: "margin-bottom:12px" },
+    h("select", { class: "input", style: "margin:0", "aria-label": "বিষয়", on: { change: (e) => { ui.subject = e.target.value; render(); } } },
+      h("option", { value: "all", selected: ui.subject === "all" }, "সব বিষয়"),
+      [...subjects].map(([id, name]) => h("option", { value: id, selected: ui.subject === id }, name))),
+    h("select", { class: "input", style: "margin:0", "aria-label": "ফিল্টার", on: { change: (e) => { ui.examFilter = e.target.value; render(); } } },
+      [["all", "সব পরীক্ষা"], ["alert", "দেওয়া, কিন্তু অপঠিত আছে"], ["unread", "কোনো টপিক অপঠিত"], ["notaken", "এখনো দেওয়া হয়নি"]]
+        .map(([v, t]) => h("option", { value: v, selected: ui.examFilter === v }, t)))));
+
+  let any = false;
+  for (const r of rs) {
+    const target = r.targetReads;
+    let exams = L.routineExams(state, r.id);
+    if (ui.subject !== "all") exams = exams.filter((e) => e.subject === ui.subject);
+    exams = exams.filter((e) => {
+      const st = L.examStats(state, e, target);
+      if (ui.examFilter === "alert") return st.alert;
+      if (ui.examFilter === "unread") return st.unread > 0;
+      if (ui.examFilter === "notaken") return !st.attempted;
+      return true;
+    });
+    if (!exams.length) continue;
+    any = true;
+    if (rs.length > 1) wrap.append(h("h3", { class: "muted small", style: "margin:14px 2px 8px" }, r.name));
+    for (const e of exams) wrap.append(examCard(r, e));
+  }
+  if (!any) wrap.append(h("div", { class: "empty" }, "এই ফিল্টারে কোনো পরীক্ষা নেই।"));
+  return wrap;
+}
+
+function segBar(st, thin) {
+  const t = st.total || 1;
+  return h("div", { class: "bar" + (thin ? " thin" : "") },
+    h("i", { class: "g", style: `width:${(st.good / t) * 100}%` }),
+    h("i", { class: "y", style: `width:${(st.partial / t) * 100}%` }),
+    h("i", { class: "r", style: `width:${(st.unread / t) * 100}%` }));
+}
+
+function examCard(r, e) {
+  const st = L.examStats(state, e, r.targetReads);
+  const atts = L.examAttempts(state, e.id);
+  const last = atts.length ? L.attemptResult(atts[atts.length - 1]) : null;
+  return h("button", { class: "card exam-card", type: "button", on: { click: () => go("exam/" + encodeURIComponent(e.id)) } },
+    h("div", { class: "spread" },
+      h("div", { class: "grow" }, h("h3", null, e.name), h("div", { class: "tiny muted" }, subjectName(r, e.subject))),
+      h("span", { class: "marks" }, `${formatMarks(e.marks)} নম্বর`)),
+    h("div", { style: "margin:10px 0 6px" }, segBar(st)),
+    h("div", { class: "row wrap small" },
+      h("span", null, `${toBn(st.read1)}/${toBn(st.total)} টপিক পড়া`),
+      st.unread ? h("span", { class: "pill red" }, `${toBn(st.unread)} অপঠিত`) : null,
+      st.partial ? h("span", { class: "pill yellow" }, `${toBn(st.partial)} কম পড়া`) : null,
+      st.good === st.total && st.total ? h("span", { class: "pill green" }, "সব লক্ষ্য পূরণ") : null),
+    st.alert ? h("div", { class: "alert" }, `পরীক্ষা দিয়েছেন, কিন্তু ${toBn(st.unread)}টা টপিক অপঠিত`) : null,
+    h("div", { class: "tiny muted", style: "margin-top:6px" },
+      atts.length ? `${toBn(atts.length)} বার পরীক্ষা${last && last.pct != null ? " · সর্বশেষ " + pctText(last.pct) : ""}` : "এখনো পরীক্ষা দেওয়া হয়নি"));
+}
+
+/* ======================= EXAM DETAIL ======================= */
+
+function examScreen(exam) {
+  const r = routineById(exam.routineId);
+  const wrap = h("div");
+  wrap.append(h("div", { class: "topbar" },
+    h("button", { class: "back", type: "button", on: { click: () => go("exams") } }, "← পিছনে"),
+    h("h1", null, exam.name)));
+  const target = r.targetReads;
+  const st = L.examStats(state, exam, target);
+
+  const sum = h("div", { class: "card" },
+    h("div", { class: "spread" },
+      h("div", { class: "small muted" }, `${subjectName(r, exam.subject)} · ${r.name}`),
+      h("span", { class: "marks" }, `${formatMarks(exam.marks)} নম্বর`)),
+    h("div", { style: "margin:10px 0 8px" }, segBar(st)),
+    h("div", { class: "row wrap small" },
+      h("span", null, `${toBn(st.read1)}/${toBn(st.total)} পড়া`),
+      st.unread ? h("span", { class: "pill red" }, `${toBn(st.unread)} অপঠিত`) : null,
+      st.partial ? h("span", { class: "pill yellow" }, `${toBn(st.partial)} কম পড়া`) : null,
+      st.good ? h("span", { class: "pill green" }, `${toBn(st.good)} লক্ষ্য পূরণ`) : null),
+    st.alert ? h("div", { class: "alert" }, `পরীক্ষা দিয়েছেন, কিন্তু ${toBn(st.unread)}টা টপিক অপঠিত`) : null,
+    exam.note ? h("p", { class: "tiny muted", style: "margin-top:8px" }, exam.note) : null,
+    h("p", { class: "tiny muted", style: "margin-top:8px" }, `লাল = অপঠিত · হলুদ = ${toBn(target)} বারের কম · সবুজ = ${toBn(target)}+ বার`),
+    h("div", { class: "row wrap", style: "margin-top:12px" },
+      h("button", { class: "btn primary", type: "button", on: { click: () => attemptModal(exam) } }, "পরীক্ষা দিলাম"),
+      h("button", { class: "btn", type: "button", on: { click: () => readAll(exam) } }, "পুরো পরীক্ষা পড়া শেষ")));
+  wrap.append(sum);
+
+  const ctx = L.buildCtx(state, r);
+  const list = h("ul", { class: "rows" });
+  for (const t of exam.topics) {
+    const sc = L.scoreTopic(ctx, exam, t);
+    list.append(h("li", { class: "trow" },
+      h("div", { class: "cnt " + sc.status, title: `${toBn(sc.count)} বার` }, toBn(sc.count)),
+      h("div", { class: "grow" },
+        h("div", { class: "tname" }, t.grp ? h("span", { class: "grp" }, t.grp) : null, t.name),
+        h("div", { class: "tsub" }, sc.lastRead ? `শেষ পড়া: ${rel(sc.lastRead)}` : "একবারও পড়া হয়নি"),
+        sc.wrongFlag ? h("div", { class: "reasons" }, h("span", { class: "pill red" }, "ভুল ধরা, পরে পড়া হয়নি")) : null),
+      sc.count ? h("button", { class: "minus", type: "button", "aria-label": "একবার কমান", on: { click: () => commit(() => S.undoRead(state, t.id)) } }, "−") : null,
+      h("button", { class: "plus", type: "button", "aria-label": "পড়লাম", on: { click: () => commit(() => S.markRead(state, t.id)) } }, "+১")));
+  }
+  wrap.append(h("div", { class: "card" }, h("h2", null, `টপিক (${toBn(exam.topics.length)})`), list));
+
+  wrap.append(attemptsCard(exam));
+
+  wrap.append(h("div", { class: "card" },
+    h("div", { class: "row wrap" },
+      h("button", { class: "btn", type: "button", on: { click: () => examFormModal(exam) } }, "সম্পাদনা"),
+      h("button", { class: "btn danger", type: "button", on: { click: async () => {
+        const ok = await confirmModal({ title: "পরীক্ষাটা মুছবেন?", text: "এটা ট্র্যাশে যাবে, ৩০ দিন পর্যন্ত সেটিংস থেকে ফেরানো যাবে।", okLabel: "মুছুন", danger: true });
+        if (!ok) return;
+        commit(() => S.deleteExam(state, exam.id));
+        go("exams");
+        toast("পরীক্ষা ট্র্যাশে গেছে", { label: "ফেরান", run: () => commit(() => S.restoreExam(state, exam.id)) });
+      } } }, "মুছে ফেলুন"))));
+  return wrap;
+}
+
+function readAll(exam) {
+  const stamp = now();
+  commit(() => S.readWholeExam(state, exam.id, stamp));
+  toast(`${toBn(exam.topics.length)}টা টপিকে একবার করে যোগ হলো`, {
+    label: "ফেরান",
+    run: () => commit(() => {
+      for (const t of exam.topics) {
+        const l = state.reads[t.id];
+        if (!l) continue;
+        const i = l.lastIndexOf(stamp);
+        if (i >= 0) l.splice(i, 1);
+        if (!l.length) delete state.reads[t.id];
+      }
+    }),
+  });
+}
+
+function attemptsCard(exam) {
+  const atts = L.examAttempts(state, exam.id).slice().reverse();
+  const card = h("div", { class: "card" }, h("h2", null, `পরীক্ষার হিসাব (${toBn(atts.length)})`));
+  if (!atts.length) {
+    card.append(h("p", { class: "small muted" }, "এখনো পরীক্ষা দেওয়া হয়নি। উপরের বাটনে নম্বর দিলেই (১০ সেকেন্ড) এখানে জমা হবে।"));
+    return card;
+  }
+  const pcts = atts.slice().reverse().map((a) => L.attemptResult(a).pct).filter((p) => p != null);
+  if (pcts.length > 1) card.append(sparkline(pcts));
+  const ul = h("ul", { class: "rows" });
+  for (const a of atts) {
+    const res = L.attemptResult(a);
+    const tagged = (a.wrongTopicIds || []).length;
+    ul.append(h("li", { class: "trow", style: "align-items:flex-start" },
+      h("div", { class: "grow" },
+        h("div", { class: "row wrap" },
+          h("strong", null, `${formatMarks(res.score)}${res.outOf ? " / " + formatMarks(res.outOf) : ""}`),
+          res.pct != null ? h("span", { class: "pill " + (res.pct >= 0.7 ? "green" : res.pct >= 0.5 ? "yellow" : "red") }, pctText(res.pct)) : null,
+          h("span", { class: "tiny muted" }, fmtDate(dayKey(a.at)))),
+        h("div", { class: "tsub" }, `দেওয়ার সময় ${toBn(a.snap?.read ?? 0)}/${toBn(a.snap?.total ?? exam.topics.length)} টপিক পড়া ছিল`),
+        h("div", { class: "reasons" },
+          res.hasCounts && res.negApplied
+            ? h("span", { class: "pill accent" }, `নেগেটিভসহ নেট (সঠিক ${toBn(a.right)}, ভুল ${toBn(a.wrong)})`)
+            : h("button", { class: "pill", type: "button", style: "border:0;cursor:pointer", on: { click: () => attemptModal(exam, a) } },
+              res.hasCounts ? "নেগেটিভ মার্কিং ছাড়া · যোগ করুন" : "নেগেটিভ মার্কিং যোগ করুন"),
+          h("button", { class: "pill" + (tagged ? " red" : ""), type: "button", style: "border:0;cursor:pointer", on: { click: () => tagWrongModal(exam, a) } },
+            tagged ? `ভুল টপিক: ${toBn(tagged)}টা` : "ভুল টপিক বাছুন (ঐচ্ছিক)"))),
+      h("div", { class: "row" },
+        h("button", { class: "btn ghost tiny", type: "button", on: { click: () => attemptModal(exam, a) } }, "সম্পাদনা"),
+        h("button", { class: "btn ghost tiny", type: "button", style: "color:var(--red)", on: { click: async () => {
+          if (await confirmModal({ title: "এই পরীক্ষার হিসাব মুছবেন?", okLabel: "মুছুন", danger: true })) commit(() => S.deleteAttempt(state, a.id));
+        } } }, "মুছুন"))));
+  }
+  card.append(ul);
+  return card;
+}
+
+/* ---------- modals: attempt / wrong topics / exam form ---------- */
+
+function attemptModal(exam, existing) {
+  const r = routineById(exam.routineId);
+  const num = (v) => (v == null ? "" : String(v));
+  const err = h("div", { class: "err", role: "alert" });
+  const score = h("input", { class: "input", type: "number", inputMode: "decimal", step: "any", min: "0", value: existing && !(Number.isFinite(existing.right) && Number.isFinite(existing.wrong)) ? num(existing.score) : "" });
+  const outOf = h("input", { class: "input", type: "number", inputMode: "decimal", step: "any", min: "1", value: existing ? num(existing.outOf) : num(S.lastOutOf(state, r.id)) });
+  const right = h("input", { class: "input", type: "number", inputMode: "numeric", min: "0", value: existing ? num(existing.right) : "" });
+  const wrong = h("input", { class: "input", type: "number", inputMode: "numeric", min: "0", value: existing ? num(existing.wrong) : "" });
+  const skip = h("input", { class: "input", type: "number", inputMode: "numeric", min: "0", value: existing ? num(existing.skipped) : "" });
+  const neg = h("input", { type: "checkbox", checked: existing ? !!existing.neg : true });
+  const hasCountsAlready = existing && Number.isFinite(existing.right);
+  const more = h("details", { class: "more", open: hasCountsAlready || (existing && !hasCountsAlready) ? true : false },
+    h("summary", null, "নেগেটিভ মার্কিংসহ নেট মার্ক (ঐচ্ছিক)"),
+    h("div", { class: "inline" },
+      h("label", { class: "field" }, "সঠিক", right),
+      h("label", { class: "field" }, "ভুল", wrong),
+      h("label", { class: "field" }, "ছেড়েছি", skip)),
+    h("label", { class: "check-row" }, neg, "প্রতি ভুলে ০.৫ কাটা যায়"),
+    h("p", { class: "tiny muted", style: "margin-top:6px" }, "সঠিক ও ভুল দিলে প্রাপ্ত নম্বর অ্যাপ নিজে হিসাব করবে।"));
+
+  return openModal((close) => h("form", { on: { submit: (ev) => {
+    ev.preventDefault();
+    const data = { examId: exam.id, score: score.value, outOf: outOf.value, right: right.value, wrong: wrong.value, skipped: skip.value, neg: neg.checked };
+    if (existing) {
+      const hasCounts = right.value !== "" && wrong.value !== "";
+      const patch = { outOf: outOf.value === "" ? null : Number(outOf.value), neg: neg.checked,
+        right: right.value === "" ? null : Number(right.value), wrong: wrong.value === "" ? null : Number(wrong.value), skipped: skip.value === "" ? null : Number(skip.value) };
+      if (hasCounts) patch.score = Number(right.value) - (neg.checked ? Number(wrong.value) * 0.5 : 0);
+      else if (score.value !== "") patch.score = Number(score.value);
+      else { err.textContent = "প্রাপ্ত নম্বর (বা সঠিক ও ভুলের সংখ্যা) দিন"; return; }
+      if (patch.outOf && patch.score > patch.outOf) { err.textContent = "প্রাপ্ত নম্বর মোট নম্বরের বেশি হতে পারে না"; return; }
+      commit(() => S.updateAttempt(state, existing.id, patch));
+      close();
+      return;
+    }
+    const res = S.addAttempt(state, data, r);
+    if (res.error) { err.textContent = res.error; return; }
+    persist();
+    render();
+    close();
+    toast("পরীক্ষার হিসাব জমা হলো", { label: "ভুল টপিক বাছুন", run: () => tagWrongModal(exam, res.attempt) });
+  } } },
+    h("h2", null, existing ? "পরীক্ষার হিসাব সম্পাদনা" : `${exam.name}: পরীক্ষা দিলাম`),
+    h("p", { class: "small muted" }, "শুধু নম্বরটা দিলেই চলবে।"),
+    h("div", { class: "inline" },
+      h("label", { class: "field" }, "প্রাপ্ত নম্বর", score),
+      h("label", { class: "field" }, "মোট (ঐচ্ছিক)", outOf)),
+    more, err,
+    h("div", { class: "modal-actions" },
+      h("button", { class: "btn", type: "button", on: { click: close } }, "বাতিল"),
+      h("button", { class: "btn primary", type: "submit" }, "জমা দিন"))));
+}
+
+function tagWrongModal(exam, attempt) {
+  const picked = new Set(attempt.wrongTopicIds || []);
+  return openModal((close) => h("div", null,
+    h("h2", null, "কোন টপিক থেকে ভুল হয়েছে?"),
+    h("p", { class: "small muted" }, "ঐচ্ছিক। বাছলে ওই টপিকগুলো আজকের তালিকায় আগে আসবে, আর পড়লে নিজে থেকে সরে যাবে।"),
+    h("div", { class: "pick" }, exam.topics.map((t) => {
+      const cb = h("input", { type: "checkbox", checked: picked.has(t.id), on: { change: (e) => { if (e.target.checked) picked.add(t.id); else picked.delete(t.id); } } });
+      return h("label", null, cb, t.name);
+    })),
+    h("div", { class: "modal-actions" },
+      h("button", { class: "btn", type: "button", on: { click: close } }, "বাতিল"),
+      h("button", { class: "btn primary", type: "button", on: { click: () => { commit(() => S.updateAttempt(state, attempt.id, { wrongTopicIds: [...picked] })); close(); } } }, "সংরক্ষণ"))));
+}
+
+function examFormModal(exam) {
+  const routines = activeRoutines();
+  if (!routines.length) { toast("আগে একটা রুটিন যোগ করুন"); return; }
+  const err = h("div", { class: "err", role: "alert" });
+  const text = h("textarea", { class: "input", placeholder: "প্রথম লাইনে পরীক্ষার নাম\nনম্বর: ৫ (ঐচ্ছিক)\nতারপর প্রতি লাইনে একটা টপিক" });
+  if (exam) text.value = [exam.name, `নম্বর: ${exam.marks}`, ...exam.topics.map((t) => t.name)].join("\n");
+  const preselected = ui.routineId !== "all" && routines.some((r) => r.id === ui.routineId) ? ui.routineId : (exam ? exam.routineId : routines[0].id);
+  const rsel = h("select", { class: "input" }, routines.map((r) => h("option", { value: r.id, selected: r.id === preselected }, r.name)));
+  const ssel = h("select", { class: "input" });
+  const fillSubjects = () => {
+    clear(ssel);
+    const r = routineById(rsel.value);
+    const subs = [...(r.subjects || []), { id: "other", name: "অন্যান্য" }];
+    for (const s of subs) ssel.append(h("option", { value: s.id }, s.name));
+  };
+  fillSubjects();
+  rsel.addEventListener("change", fillSubjects);
+  return openModal((close) => h("form", { on: { submit: (ev) => {
+    ev.preventDefault();
+    const parsed = L.parseExamText(text.value);
+    if (parsed.error) { err.textContent = parsed.error; return; }
+    if (exam) {
+      commit(() => S.editExam(state, exam.id, parsed));
+      toast("সংরক্ষণ হলো");
+    } else {
+      let created;
+      commit(() => { created = S.addExam(state, rsel.value, parsed, ssel.value); });
+      toast(`"${created.name}" যোগ হলো (${toBn(created.topics.length)}টা টপিক)`);
+    }
+    close();
+  } } },
+    h("h2", null, exam ? "পরীক্ষা সম্পাদনা" : "নতুন পরীক্ষা"),
+    h("p", { class: "small muted" }, exam
+      ? "টপিকের নাম হুবহু একই থাকলে তার পড়ার হিসাব থেকে যাবে। নাম বদলালে ওই টপিক নতুন হিসেবে ধরা হবে।"
+      : "পেস্ট করুন: প্রথম লাইন নাম, ঐচ্ছিক “নম্বর: ৫” লাইন, বাকি প্রতি লাইনে একটা টপিক।"),
+    exam ? null : h("div", { class: "inline" }, h("label", { class: "field" }, "রুটিন", rsel), h("label", { class: "field" }, "বিষয়", ssel)),
+    h("label", { class: "field" }, "নাম, নম্বর ও টপিক", text), err,
+    h("div", { class: "modal-actions" },
+      h("button", { class: "btn", type: "button", on: { click: close } }, "বাতিল"),
+      h("button", { class: "btn primary", type: "submit" }, "সংরক্ষণ"))));
+}
+
+/* ======================= ANALYSIS ======================= */
+
+function analysisScreen() {
+  const wrap = h("div");
+  wrap.append(pageHead("বিশ্লেষণ"));
+  const chips = routineChips();
+  if (chips) wrap.append(chips);
+  const rs = selectedRoutines();
+  if (!rs.length) { wrap.append(noRoutineCard()); return wrap; }
+
+  for (const r of rs) wrap.append(readinessCard(r, rs.length > 1));
+  if (activeRoutines().length > 1) wrap.append(compareCard(activeRoutines()));
+  for (const r of rs) wrap.append(subjectCard(r, rs.length > 1));
+  wrap.append(listsCard(rs));
+  wrap.append(trendCard(rs));
+  return wrap;
+}
+
+function readinessCard(r, named) {
+  const rd = L.routineReadiness(state, r);
+  const pace = L.paceInfo(state, r);
+  const card = h("div", { class: "card" });
+  card.append(h("div", { class: "spread" },
+    h("div", null,
+      h("div", { class: "small muted" }, named ? `${r.name}-এ প্রস্তুতি` : "প্রস্তুতির স্তর"),
+      h("div", { class: "big" }, pctText(rd.value))),
+    paceChip(pace)));
+  card.append(h("div", { class: "bar", style: "margin:10px 0 8px" }, h("i", { class: "a", style: `width:${rd.value * 100}%` })));
+  card.append(h("div", { class: "small" }, `আনুমানিক ${formatMarks(rd.coveredMarks)} / ${formatMarks(rd.totalMarks)} নম্বরের টপিক কভার হয়েছে`));
+  if (rd.approx) card.append(h("div", { class: "tiny muted", style: "margin-top:4px" }, "এটা আনুমানিক। এখনো বেশি পরীক্ষার স্কোর জমা হয়নি, তাই শুধু পড়ার হিসাবে বের করা।"));
+  card.append(h("div", { class: "tiny muted", style: "margin-top:4px" }, `এটা শুধু “${r.name}” রুটিনের হিসাব, পুরো প্রিলির প্রস্তুতি নয়।`));
+  card.append(h("button", { class: "btn ghost", type: "button", on: { click: () => readinessModal(r, rd) } }, "হিসাব কীভাবে হলো"));
+  return card;
+}
+
+function readinessModal(r, rd) {
+  const W = L.READINESS_WEIGHTS;
+  const exams = L.routineExams(state, r.id);
+  let depth = 0, marks = 0, perfMarks = 0, perfSum = 0;
+  for (const e of exams) {
+    const x = L.examReadiness(state, e, r.targetReads);
+    depth += e.marks * x.depth; marks += e.marks;
+    if (x.hasPerf) { perfMarks += e.marks; perfSum += e.marks * x.perf; }
+  }
+  return openModal((close) => h("div", null,
+    h("h2", null, "প্রস্তুতির স্তর কীভাবে হিসাব হয়"),
+    h("p", { class: "small muted" }, "প্রতিটা পরীক্ষার কভার নম্বর দিয়ে ওজন করা হয়, তাই বেশি নম্বরের পরীক্ষা বেশি প্রভাব ফেলে।"),
+    h("div", { class: "kv", style: "margin-top:10px" },
+      h("span", null, `কভারেজ (ওজন ${toBn(W.coverage * 100)}%)`), h("span", null, pctText(rd.coverage)),
+      h("span", null, `গভীরতা (ওজন ${toBn(W.depth * 100)}%)`), h("span", null, pctText(marks ? depth / marks : 0)),
+      h("span", null, `সাম্প্রতিক স্কোর (ওজন ${toBn(W.perf * 100)}%)`), h("span", null, perfMarks ? pctText(perfSum / perfMarks) : "ডাটা নেই"),
+      h("span", null, "স্কোর আছে এমন পরীক্ষার নম্বর"), h("span", null, `${formatMarks(perfMarks)} / ${formatMarks(marks)}`)),
+    h("ul", { class: "small muted", style: "padding-left:18px;margin-top:10px" },
+      h("li", null, "কভারেজ: কত টপিক অন্তত একবার পড়া।"),
+      h("li", null, `গভীরতা: লক্ষ্য (${toBn(r.targetReads)} বার) এর তুলনায় কতটা পড়া হয়েছে।`),
+      h("li", null, "স্কোর: প্রতি পরীক্ষার শেষ ৩টা স্কোরের গড়। কোনো পরীক্ষার স্কোর না থাকলে ওই পরীক্ষায় শুধু পড়ার হিসাব ধরা হয়।")),
+    h("div", { class: "modal-actions" }, h("button", { class: "btn primary", type: "button", on: { click: close } }, "বুঝেছি"))));
+}
+
+function compareCard(rs) {
+  const rows = rs.map((r) => ({ r, rd: L.routineReadiness(state, r), pace: L.paceInfo(state, r), subj: L.subjectSummary(state, r) }));
+  const avgScore = (r) => {
+    const v = L.routineExams(state, r.id).map((e) => {
+      const a = L.latestAttempt(state, e.id);
+      return a ? L.attemptResult(a).pct : null;
+    }).filter((x) => x != null);
+    return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+  };
+  const t = h("table", { class: "cmp" },
+    h("thead", null, h("tr", null, h("th", null, ""), rows.map((x) => h("th", null, x.r.name)))),
+    h("tbody", null,
+      h("tr", null, h("td", null, "কভারেজ"), rows.map((x) => h("td", null, pctText(x.rd.coverage)))),
+      h("tr", null, h("td", null, "প্রস্তুতি"), rows.map((x) => h("td", null, pctText(x.rd.value)))),
+      h("tr", null, h("td", null, "গড় স্কোর"), rows.map((x) => h("td", null, pctText(avgScore(x.r))))),
+      h("tr", null, h("td", null, "অগ্রগতি"), rows.map((x) => h("td", null, paceChip(x.pace))))));
+  return h("div", { class: "card" }, h("h2", null, "রুটিনের তুলনা"),
+    h("p", { class: "small muted" }, "একই টপিক দুই রুটিনে থাকলে প্রতিটা আলাদা গোনা হয়।"), t);
+}
+
+function subjectCard(r, named) {
+  const rows = L.subjectSummary(state, r);
+  const card = h("div", { class: "card" }, h("h2", null, `বিষয় অনুযায়ী${named ? " · " + r.name : ""}`));
+  if (!rows.length) { card.append(h("p", { class: "muted small" }, "কোনো পরীক্ষা নেই।")); return card; }
+  rows.sort((a, b) => a.coverage - b.coverage);
+  for (const x of rows) {
+    card.append(h("div", { style: "margin:10px 0" },
+      h("div", { class: "spread small" },
+        h("span", null, subjectName(r, x.subject)),
+        h("span", { class: "muted" }, `${toBn(x.read1)}/${toBn(x.topics)} · স্কোর ${pctText(x.avgPct)}`)),
+      h("div", { class: "bar thin", style: "margin-top:4px" }, h("i", { class: "a", style: `width:${x.coverage * 100}%` }))));
+  }
+  card.append(h("p", { class: "tiny muted" }, "সবচেয়ে পিছিয়ে থাকা বিষয় ওপরে।"));
+  return card;
+}
+
+function listsCard(rs) {
+  const rows = { unread: [], partial: [], taken: [], wrong: [] };
+  const multi = rs.length > 1;
+  for (const r of rs) {
+    const ranked = L.rankedTopics(state, r);
+    const tbuIds = new Set(L.takenButUnread(state, r).map((x) => x.topic.id));
+    for (const x of ranked) {
+      const item = { ...x, routine: r };
+      if (x.count === 0) rows.unread.push(item);
+      else if (x.count < r.targetReads) rows.partial.push(item);
+      if (tbuIds.has(x.topic.id)) rows.taken.push(item);
+      if (x.wrongFlag) rows.wrong.push(item);
+    }
+  }
+  const tabs = [["unread", "অপঠিত"], ["partial", "কম পড়া"], ["taken", "দেওয়া, তবু অপঠিত"], ["wrong", "ভুল ধরা"]];
+  const card = h("div", { class: "card" }, h("h2", null, "টপিকের তালিকা"));
+  card.append(h("div", { class: "chips", style: "padding-top:0" }, tabs.map(([id, label]) =>
+    h("button", { class: "chip-btn", type: "button", "aria-pressed": ui.list === id ? "true" : "false", on: { click: () => { ui.list = id; render(); } } },
+      `${label} (${toBn(rows[id].length)})`))));
+  const list = rows[ui.list];
+  const cap = ui.more["list-" + ui.list] ? 400 : 40;
+  if (!list.length) card.append(h("div", { class: "empty small" }, "এই তালিকা এখন ফাঁকা।"));
+  const ul = h("ul", { class: "rows" });
+  for (const x of list.slice(0, cap)) {
+    ul.append(h("li", { class: "trow" },
+      h("div", { class: "cnt " + x.status }, toBn(x.count)),
+      h("div", { class: "grow" },
+        h("div", { class: "tname" }, x.topic.name),
+        h("div", { class: "tsub" }, `${x.exam.name} · ${subjectName(x.routine, x.exam.subject)}${multi ? " · " + x.routine.name : ""}`)),
+      h("button", { class: "plus", type: "button", "aria-label": "পড়লাম", on: { click: () => commit(() => S.markRead(state, x.topic.id)) } }, "+১")));
+  }
+  card.append(ul);
+  if (list.length > cap) card.append(h("button", { class: "btn ghost", type: "button", on: { click: () => { ui.more["list-" + ui.list] = true; render(); } } }, `আরও ${toBn(list.length - cap)}টা দেখুন`));
+  return card;
+}
+
+function trendCard(rs) {
+  const ids = new Set();
+  for (const r of rs) for (const e of L.routineExams(state, r.id)) ids.add(e.id);
+  const atts = state.attempts.filter((a) => ids.has(a.examId)).sort((a, b) => a.at - b.at);
+  const pcts = atts.map((a) => L.attemptResult(a).pct).filter((p) => p != null);
+  const card = h("div", { class: "card" }, h("h2", null, "স্কোরের ধারা"));
+  if (!atts.length) { card.append(h("p", { class: "small muted" }, "পরীক্ষা দিলে এখানে স্কোরের গ্রাফ আসবে।")); return card; }
+  if (pcts.length > 1) card.append(sparkline(pcts));
+  const avg = pcts.length ? pcts.reduce((a, b) => a + b, 0) / pcts.length : null;
+  card.append(h("div", { class: "kv", style: "margin-top:8px" },
+    h("span", null, "মোট পরীক্ষা"), h("span", null, `${toBn(atts.length)} টা`),
+    h("span", null, "গড় স্কোর"), h("span", null, pctText(avg)),
+    h("span", null, "সর্বশেষ"), h("span", null, pcts.length ? pctText(pcts[pcts.length - 1]) : "—")));
+  return card;
+}
+
+/* ======================= SETTINGS ======================= */
+
+function settingsScreen() {
+  const wrap = h("div");
+  wrap.append(pageHead("সেটিংস"));
+
+  for (const r of state.routines) wrap.append(routineSettingsCard(r));
+
+  wrap.append(newRoutineCard());
+
+  const st = state.settings;
+  const weak = h("input", { class: "input", type: "number", min: "1", max: "100", value: st.weakPct });
+  const rev = h("input", { class: "input", type: "number", min: "1", max: "60", value: st.revisionDays });
+  wrap.append(h("div", { class: "card" },
+    h("h2", null, "অগ্রাধিকারের নিয়ম"),
+    h("div", { class: "inline" },
+      h("label", { class: "field" }, "কত শতাংশের নিচে স্কোর কম ধরা হবে", weak),
+      h("label", { class: "field" }, "কত দিন পরে রিভিশন ধরা হবে", rev)),
+    h("div", { class: "modal-actions" }, h("button", { class: "btn", type: "button", on: { click: () => {
+      commit(() => {
+        st.weakPct = Math.min(100, Math.max(1, Number(weak.value) || 50));
+        st.revisionDays = Math.min(60, Math.max(1, Number(rev.value) || 7));
+        state.today = {};
+      });
+      toast("সংরক্ষণ হলো");
+    } } }, "সংরক্ষণ"))));
+
+  wrap.append(backupCard());
+  wrap.append(trashCard());
+  wrap.append(aboutCard());
+  return wrap;
+}
+
+function routineSettingsCard(r) {
+  const prog = L.routineProgress(state, r);
+  const name = h("input", { class: "input", value: r.name });
+  const days = h("input", { class: "input", type: "number", min: "1", max: "1000", inputMode: "numeric", value: r.days });
+  const start = h("input", { class: "input", type: "date", value: r.startDate });
+  const target = h("select", { class: "input" }, [1, 2, 3, 4, 5].map((n) => h("option", { value: n, selected: n === r.targetReads }, `${toBn(n)} বার`)));
+  const card = h("div", { class: "card" },
+    h("div", { class: "spread" }, h("h2", { style: "margin:0" }, r.name), r.archived ? h("span", { class: "pill" }, "আর্কাইভ") : null),
+    h("p", { class: "small muted" }, `${toBn(prog.exams)}টা পরীক্ষা · ${toBn(prog.topics)}টা টপিক`),
+    h("label", { class: "field" }, "নাম", name),
+    h("div", { class: "inline" },
+      h("label", { class: "field" }, "কত দিনে শেষ করবেন", days),
+      h("label", { class: "field" }, "শুরুর তারিখ", start)),
+    h("label", { class: "field" }, "প্রতিটা টপিক কতবার পড়লে “ভালো” (লক্ষ্য)", target),
+    h("div", { class: "row wrap", style: "margin-top:14px" },
+      h("button", { class: "btn primary", type: "button", on: { click: () => {
+        if (!start.value) { toast("শুরুর তারিখ দিন"); return; }
+        commit(() => S.updateRoutine(state, r.id, { name: name.value, days: Number(days.value), startDate: start.value, targetReads: Number(target.value) }));
+        toast("সংরক্ষণ হলো");
+      } } }, "সংরক্ষণ"),
+      h("button", { class: "btn", type: "button", on: { click: () => commit(() => S.updateRoutine(state, r.id, { archived: !r.archived })) } }, r.archived ? "সক্রিয় করুন" : "আর্কাইভ"),
+      h("button", { class: "btn", type: "button", on: { click: async () => {
+        if (await confirmModal({ title: "নতুন রাউন্ডের কপি বানাবেন?", text: "একই পরীক্ষা ও টপিক থাকবে, কিন্তু পড়া ও স্কোর শূন্য থেকে শুরু হবে। এটার ডাটা অক্ষত থাকবে।", okLabel: "কপি করুন" })) {
+          commit(() => S.duplicateRoutine(state, r.id));
+          toast("কপি তৈরি হয়েছে");
+        }
+      } } }, "কপি (নতুন রাউন্ড)"),
+      h("button", { class: "btn danger", type: "button", on: { click: async () => {
+        if (await confirmModal({ title: `“${r.name}” মুছবেন?`, text: "এর সব পরীক্ষা, পড়া ও স্কোর চিরতরে চলে যাবে। আগে ব্যাকআপ নিয়ে রাখুন।", okLabel: "মুছুন", danger: true })) {
+          commit(() => S.deleteRoutine(state, r.id));
+        }
+      } } }, "মুছুন")));
+  return card;
+}
+
+function newRoutineCard() {
+  const name = h("input", { class: "input", placeholder: "যেমন: ১০ দিনের ক্র্যাশ কোর্স" });
+  const days = h("input", { class: "input", type: "number", min: "1", inputMode: "numeric", value: "30" });
+  const file = h("input", { type: "file", accept: "application/json,.json", style: "display:none", on: { change: async (e) => {
+    const f = e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    let obj;
+    try { obj = JSON.parse(await f.text()); } catch { toast("ফাইলটা পড়া গেল না"); return; }
+    const res = S.addPack(state, obj);
+    if (res.error) { toast(res.error); return; }
+    persist(); render(); toast(`“${res.routine.name}” যোগ হলো`);
+  } } });
+  const hasBuiltin = state.routines.some((r) => r.packId === BUILTIN_ID);
+  return h("div", { class: "card" },
+    h("h2", null, "নতুন রুটিন"),
+    h("div", { class: "inline" }, h("label", { class: "field" }, "নাম", name), h("label", { class: "field" }, "কত দিন", days)),
+    h("div", { class: "row wrap", style: "margin-top:12px" },
+      h("button", { class: "btn primary", type: "button", on: { click: () => {
+        if (!name.value.trim()) { toast("রুটিনের নাম দিন"); return; }
+        let r;
+        commit(() => { r = S.addRoutine(state, { name: name.value, days: Number(days.value), targetReads: 2 }); });
+        ui.routineId = r.id;
+        toast("রুটিন তৈরি হয়েছে। এবার “পরীক্ষা” ট্যাব থেকে পরীক্ষা যোগ করুন।");
+      } } }, "ফাঁকা রুটিন বানান"),
+      h("button", { class: "btn", type: "button", on: { click: () => file.click() } }, "রুটিন ফাইল (JSON) যোগ করুন"),
+      hasBuiltin ? null : h("button", { class: "btn", type: "button", on: { click: async () => {
+        try {
+          const pack = await (await fetch(PACK_URL, { cache: "no-cache" })).json();
+          const res = S.addPack(state, pack);
+          if (res.error) { toast(res.error); return; }
+          persist(); render(); toast("গুরুত্বপূর্ণ টপিকের রুটিন যোগ হলো");
+        } catch { toast("রুটিন লোড করা যায়নি, ইন্টারনেট দেখুন"); }
+      } } }, "গুরুত্বপূর্ণ টপিকের রুটিন যোগ করুন"),
+      file),
+    h("p", { class: "tiny muted", style: "margin-top:8px" }, "পরে পূর্ণাঙ্গ সিলেবাসের ফাইল এলে “রুটিন ফাইল যোগ করুন” দিয়ে ঢুকাবেন।"));
+}
+
+function doExport() {
+  commit(() => S.markBackedUp(state));
+  const d = dayKey(now());
+  downloadFile(`bcs-tracker-backup-${d}.json`, S.exportJSON(state));
+  toast("ব্যাকআপ ফাইল নামানো হয়েছে। ফাইলটা Google Drive বা ফোনে নিরাপদ জায়গায় রাখুন।");
+}
+
+function backupCard() {
+  const last = state.settings.lastBackupAt;
+  const file = h("input", { type: "file", accept: "application/json,.json", style: "display:none", on: { change: async (e) => {
+    const f = e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    const res = S.importJSON(await f.text());
+    if (res.error) { toast(res.error); return; }
+    const ok = await confirmModal({
+      title: "ব্যাকআপ থেকে ফেরাবেন?",
+      text: `এখনকার সব ডাটা এই ফাইলের ডাটা দিয়ে বদলে যাবে (${toBn(res.state.routines.length)}টা রুটিন)। বদলানোর আগে এখনকারটার একটা কপি ব্রাউজারে রাখা হবে।`,
+      okLabel: "ফেরান", danger: true,
+    });
+    if (!ok) return;
+    S.stashPrevious(state);
+    state = res.state;
+    state.settings.seeded = true;
+    persist(); render(); toast("ডাটা ফিরে এসেছে");
+  } } });
+  return h("div", { class: "card" },
+    h("h2", null, "ব্যাকআপ"),
+    h("p", { class: "small muted" }, "ডাটা শুধু এই ব্রাউজারে থাকে। ক্যাশ বা সাইট ডাটা মুছলে, বা ফোন বদলালে এটা হারাবে। তাই নিয়মিত ব্যাকআপ রাখুন।"),
+    h("p", { class: "small", style: "margin:8px 0" }, last ? `শেষ ব্যাকআপ: ${fmtDate(dayKey(last))}` : "এখনো ব্যাকআপ নেওয়া হয়নি"),
+    h("div", { class: "row wrap" },
+      h("button", { class: "btn primary", type: "button", on: { click: doExport } }, "ব্যাকআপ নিন"),
+      h("button", { class: "btn", type: "button", on: { click: () => file.click() } }, "ব্যাকআপ থেকে ফেরান"),
+      file));
+}
+
+function trashCard() {
+  const list = S.trashedExams(state);
+  if (!list.length) return h("div");
+  return h("div", { class: "card" },
+    h("h2", null, `ট্র্যাশ (${toBn(list.length)})`),
+    h("p", { class: "small muted" }, "৩০ দিন পর নিজে থেকে মুছে যাবে।"),
+    h("ul", { class: "rows" }, list.map((e) => h("li", { class: "trow" },
+      h("div", { class: "grow" }, h("div", { class: "tname" }, e.name), h("div", { class: "tsub" }, `${routineById(e.routineId)?.name || ""} · মুছেছেন ${rel(e.deletedAt)}`)),
+      h("button", { class: "btn", type: "button", on: { click: () => commit(() => S.restoreExam(state, e.id)) } }, "ফেরান")))));
+}
+
+function aboutCard() {
+  const status = h("span", null, "যাচাই করা হচ্ছে…");
+  if (navigator.storage?.persisted) {
+    navigator.storage.persisted().then((p) => { status.textContent = p ? "হ্যাঁ, ব্রাউজার ডাটা স্থায়ী রাখবে" : "না, ব্রাউজার জায়গা কম পড়লে মুছতে পারে (ব্যাকআপ রাখুন)"; }).catch(() => { status.textContent = "জানা যায়নি"; });
+  } else status.textContent = "এই ব্রাউজারে সমর্থন নেই";
+  return h("div", { class: "card" },
+    h("h2", null, "অ্যাপ সম্পর্কে"),
+    h("div", { class: "kv" }, h("span", null, "স্থায়ী সংরক্ষণ"), status),
+    h("p", { class: "tiny muted", style: "margin-top:8px" }, "ফোনে হোম স্ক্রিনে যোগ করলে (ব্রাউজার মেনু → Add to Home screen) অ্যাপের মতো খুলবে, ইন্টারনেট ছাড়াও চলবে।"));
+}
+
+/* ======================= boot ======================= */
+
+async function fetchPack() {
+  const res = await fetch(PACK_URL, { cache: "no-cache" });
+  if (!res.ok) throw new Error("pack " + res.status);
+  return res.json();
+}
+
+async function boot() {
+  const loaded = S.loadState();
+  state = loaded.state;
+  if (S.purgeTrash(state)) persist();
+  window.addEventListener("hashchange", () => { window.scrollTo(0, 0); render(); });
+  render();
+
+  if (loaded.recovered) {
+    toast("সংরক্ষিত ডাটা পড়া যায়নি। পুরোনো কপি ব্রাউজারে আলাদা রাখা আছে, নতুন করে শুরু হলো।");
+  }
+
+  try {
+    if (!state.routines.length && !state.settings.seeded) {
+      const pack = await fetchPack();
+      const res = S.addPack(state, pack);
+      if (res.error) throw new Error(res.error);
+      state.settings.seeded = true;
+      persist();
+      render();
+    } else if (state.routines.some((r) => r.packId === BUILTIN_ID)) {
+      const pack = await fetchPack();
+      if (S.refreshPack(state, pack)) { persist(); render(); }
+    }
+  } catch (e) {
+    if (!state.routines.length) {
+      clear(root());
+      root().append(h("div", { class: "card empty" },
+        h("p", null, "রুটিন লোড করা যায়নি।"),
+        h("p", { class: "small" }, "ইন্টারনেট চালু আছে কি না দেখে আবার চেষ্টা করুন।"),
+        h("div", { style: "margin-top:12px" }, h("button", { class: "btn primary", type: "button", on: { click: () => location.reload() } }, "আবার চেষ্টা"))));
+    }
+  }
+
+  try { navigator.storage?.persist?.(); } catch { /* optional */ }
+  if ("serviceWorker" in navigator && window.isSecureContext) {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+}
+
+boot();
