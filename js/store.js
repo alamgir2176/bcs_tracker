@@ -4,6 +4,7 @@ import {
   DAY, dayKey, uid, readList, routineExams, examAttempts, examStats,
   paceInfo, pickToday, todaySize, validatePack, attemptResult,
 } from "./logic.js";
+import { subjectInfo, PRELIM_TOTAL } from "./blueprint.js";
 
 export const STORAGE_KEY = "bcs-tracker-v1";
 const PREV_KEY = "bcs-tracker-v1-prev";
@@ -16,9 +17,10 @@ export function emptyState(now = Date.now()) {
     exams: [],
     reads: {},
     attempts: [],
+    tests: [],
     today: {},
     skipped: {},
-    settings: { weakPct: 50, revisionDays: 7, lastBackupAt: null },
+    settings: { weakPct: 50, revisionDays: 7, lastBackupAt: null, targetScore: null },
   };
 }
 
@@ -54,6 +56,7 @@ function normalize(s) {
   const out = { ...base, ...s, settings: { ...base.settings, ...(s.settings || {}) } };
   out.reads = s.reads || {};
   out.attempts = s.attempts || [];
+  out.tests = s.tests || [];
   out.today = s.today || {};
   out.skipped = s.skipped || {};
   return out;
@@ -276,32 +279,51 @@ export function readWholeExam(state, examId, now = Date.now()) {
 
 /* ---------- attempts ---------- */
 
-/** input: { examId, score?, right?, wrong?, skipped?, neg?, outOf?, wrongTopicIds? } */
+const num = (v) => (v === "" || v == null || !Number.isFinite(Number(v)) ? null : Number(v));
+
+/**
+ * Normalise one result (a routine-exam attempt or a standalone test).
+ * Only the obtained score is required. Right + wrong give the net score; adding "skipped" gives the total.
+ */
+export function readResultInput(input) {
+  const right = num(input.right), wrong = num(input.wrong), skipped = num(input.skipped);
+  const neg = !!input.neg;
+  let score = num(input.score);
+  let outOf = num(input.outOf);
+  if (right != null && wrong != null) {
+    score = right - (neg ? wrong * 0.5 : 0);
+    if (outOf == null && skipped != null && right + wrong + skipped > 0) outOf = right + wrong + skipped;
+  }
+  if (score == null) return { error: "প্রাপ্ত নম্বর (বা সঠিক ও ভুলের সংখ্যা) দিন" };
+  if (outOf != null && outOf <= 0) outOf = null;
+  if (outOf != null && score > outOf) return { error: "প্রাপ্ত নম্বর মোট নম্বরের বেশি হতে পারে না" };
+  const timeMin = num(input.timeMin), cutoff = num(input.cutoff), rank = num(input.rank), examinees = num(input.examinees);
+  if (rank != null && rank < 1) return { error: "র‍্যাংক ১ বা তার বেশি হতে হবে" };
+  if (rank != null && examinees != null && rank > examinees) return { error: "র‍্যাংক মোট পরীক্ষার্থীর বেশি হতে পারে না" };
+  return {
+    fields: {
+      score, outOf, right, wrong, skipped, neg,
+      timeMin: timeMin != null && timeMin > 0 ? timeMin : null,
+      cutoff: cutoff != null && cutoff >= 0 ? cutoff : null,
+      rank, examinees,
+    },
+  };
+}
+
+/** input: { examId, score?, outOf?, right?, wrong?, skipped?, neg?, timeMin?, cutoff?, rank?, examinees?, wrongTopicIds? } */
 export function addAttempt(state, input, routine, now = Date.now()) {
   const e = state.exams.find((x) => x.id === input.examId);
   if (!e) return { error: "পরীক্ষা পাওয়া যায়নি" };
-  const num = (v) => (v === "" || v == null || !Number.isFinite(Number(v)) ? null : Number(v));
-  const right = num(input.right), wrong = num(input.wrong), skipped = num(input.skipped);
-  let score = num(input.score);
+  const r = readResultInput(input);
+  if (r.error) return r;
   const a = {
     id: uid("a-"),
     examId: e.id,
     at: now,
-    score: null,
-    outOf: num(input.outOf),
-    right, wrong, skipped,
-    neg: !!input.neg,
+    ...r.fields,
     wrongTopicIds: input.wrongTopicIds || [],
-    snap: { read: 0, total: e.topics.length },
+    snap: { read: e.topics.filter((t) => readList(state, t.id).length > 0).length, total: e.topics.length },
   };
-  if (right != null && wrong != null) {
-    score = right - (a.neg ? wrong * 0.5 : 0);
-    if (a.outOf == null) a.outOf = right + wrong + (skipped || 0) || null;
-  }
-  if (score == null) return { error: "প্রাপ্ত নম্বর (বা সঠিক ও ভুলের সংখ্যা) দিন" };
-  a.score = score;
-  if (a.outOf != null && score > a.outOf) return { error: "প্রাপ্ত নম্বর মোট নম্বরের বেশি হতে পারে না" };
-  a.snap.read = e.topics.filter((t) => readList(state, t.id).length > 0).length;
   state.attempts.push(a);
   void routine;
   return { attempt: a };
@@ -317,14 +339,101 @@ export function updateAttempt(state, id, patch) {
   return a;
 }
 
+/** Edit all fields of an attempt from the form (keeps the snapshot and the wrong-topic tags). */
+export function editAttempt(state, id, input, at) {
+  const a = state.attempts.find((x) => x.id === id);
+  if (!a) return { error: "পরীক্ষার হিসাব পাওয়া যায়নি" };
+  const r = readResultInput(input);
+  if (r.error) return r;
+  Object.assign(a, r.fields);
+  if (at) a.at = at;
+  return { attempt: a };
+}
+
 export function deleteAttempt(state, id) {
   state.attempts = state.attempts.filter((a) => a.id !== id);
 }
 
-/** Remember the last "out of" for an exam's routine, to prefill the form. */
-export function lastOutOf(state, routineId) {
-  const ids = new Set(state.exams.filter((e) => e.routineId === routineId).map((e) => e.id));
-  const l = state.attempts.filter((a) => ids.has(a.examId) && a.outOf).sort((a, b) => b.at - a.at);
+/** Total of the previous result for the SAME exam (never from other exams). */
+export function lastOutOf(state, examId) {
+  const l = state.attempts.filter((a) => a.examId === examId && a.outOf).sort((a, b) => b.at - a.at);
+  return l.length ? l[0].outOf : "";
+}
+
+/* ---------- standalone tests: weekly model test, subject test, other job exams ---------- */
+
+export const TEST_TYPES = ["model", "subject", "other"];
+
+function cleanBySubject(type, raw) {
+  if (type !== "model" || !raw) return { value: null };
+  const out = {};
+  for (const [sid, v] of Object.entries(raw)) {
+    const n = num(v);
+    if (n == null) continue;
+    const info = subjectInfo(sid);
+    if (!info) continue;
+    if (n > info.marks) return { error: `${info.name}-এ নম্বর ${info.marks}-এর বেশি হতে পারে না` };
+    out[sid] = n;
+  }
+  return { value: Object.keys(out).length ? out : null };
+}
+
+function prepareTest(input) {
+  const type = TEST_TYPES.includes(input.type) ? input.type : null;
+  if (!type) return { error: "পরীক্ষার ধরন বাছুন" };
+  if (type === "subject" && !subjectInfo(input.subject)) return { error: "বিষয় বাছুন" };
+  const bs = cleanBySubject(type, input.bySubject);
+  if (bs.error) return bs;
+  let src = input;
+  if (num(input.score) == null && !(num(input.right) != null && num(input.wrong) != null) && bs.value) {
+    src = { ...input, score: Object.values(bs.value).reduce((a, b) => a + b, 0) };
+  }
+  if (type === "model" && num(src.outOf) == null && !(num(src.right) != null && num(src.wrong) != null && num(src.skipped) != null)) {
+    src = { ...src, outOf: PRELIM_TOTAL };
+  }
+  const r = readResultInput(src);
+  if (r.error) return r;
+  const meta = { type, name: String(input.name || "").trim().slice(0, 60) };
+  if (type === "subject") meta.subject = input.subject;
+  if (bs.value) meta.bySubject = bs.value;
+  return { meta, fields: r.fields };
+}
+
+export function addTest(state, input, at = Date.now()) {
+  const p = prepareTest(input);
+  if (p.error) return p;
+  const t = { id: uid("t-"), at, ...p.meta, ...p.fields };
+  state.tests.push(t);
+  return { test: t };
+}
+
+export function editTest(state, id, input, at) {
+  const t = state.tests.find((x) => x.id === id);
+  if (!t) return { error: "টেস্ট পাওয়া যায়নি" };
+  const p = prepareTest(input);
+  if (p.error) return p;
+  for (const k of ["name", "subject", "bySubject"]) delete t[k];
+  Object.assign(t, p.meta, p.fields);
+  if (at) t.at = at;
+  return { test: t };
+}
+
+export function deleteTest(state, id) {
+  const t = state.tests.find((x) => x.id === id);
+  state.tests = state.tests.filter((x) => x.id !== id);
+  return t || null;
+}
+
+export function restoreTest(state, t) {
+  if (t && !state.tests.some((x) => x.id === t.id)) state.tests.push(t);
+}
+
+/** Suggested "out of" for a new test: model is 200 by definition; others reuse the last test of the same kind. */
+export function suggestTestOutOf(state, type, subject) {
+  if (type === "model") return PRELIM_TOTAL;
+  const l = state.tests
+    .filter((t) => t.type === type && t.outOf && (type !== "subject" || t.subject === subject))
+    .sort((a, b) => b.at - a.at);
   return l.length ? l[0].outOf : "";
 }
 

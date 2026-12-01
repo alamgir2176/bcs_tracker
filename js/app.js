@@ -1,6 +1,8 @@
 import * as L from "./logic.js";
 import * as S from "./store.js";
 import { h, clear, toast, openModal, confirmModal, sparkline } from "./ui.js";
+import { openResultForm } from "./forms.js";
+import { subjectInfo } from "./blueprint.js";
 
 const { toBn, pctText, formatMarks, fmtDate, dayKey } = L;
 const PACK_URL = "data/important-topics.json";
@@ -8,12 +10,13 @@ const BUILTIN_ID = "important-topics";
 
 let state;
 let saveFailed = false;
-const ui = { routineId: "all", subject: "all", examFilter: "all", list: "unread", more: {} };
+const ui = { routineId: "all", subject: "all", examFilter: "all", list: "unread", more: {}, examsView: "routine", testType: "all" };
 
 /* ======================= helpers ======================= */
 
 const root = () => document.getElementById("app");
 const now = () => Date.now();
+const appApi = { state: () => state, commit: (fn) => commit(fn), tagWrong: (e, a) => tagWrongModal(e, a) };
 
 function persist() {
   const ok = S.saveState(state);
@@ -45,8 +48,11 @@ function selectedRoutines() {
 }
 
 function subjectName(routine, id) {
-  const s = (routine.subjects || []).find((x) => x.id === id);
-  return s ? s.name : id === "other" || !id ? "অন্যান্য" : id;
+  const s = routine && (routine.subjects || []).find((x) => x.id === id);
+  if (s) return s.name;
+  const bp = subjectInfo(id);
+  if (bp) return bp.name;
+  return id === "other" || !id ? "অন্যান্য" : id;
 }
 
 function buildIndex() {
@@ -155,7 +161,7 @@ function noRoutineCard() {
 
 function todayScreen() {
   const wrap = h("div");
-  wrap.append(pageHead("আজকের পড়া"));
+  wrap.append(pageHead("আজকের পড়া", h("button", { class: "btn primary", type: "button", on: { click: () => openResultForm(appApi, {}) } }, "+ ফল জমা")));
   if (S.needsBackup(state)) {
     wrap.append(h("div", { class: "banner" },
       h("div", null, "৭ দিনের বেশি হলো ব্যাকআপ নেওয়া হয়নি। ব্রাউজারের ডাটা মুছে গেলে সব হারাবে।"),
@@ -301,7 +307,13 @@ function weeklyCard(r, showName) {
 
 function examsScreen() {
   const wrap = h("div");
-  wrap.append(pageHead("পরীক্ষা", h("button", { class: "btn primary", type: "button", on: { click: () => examFormModal() } }, "+ নতুন")));
+  wrap.append(pageHead("পরীক্ষা", h("div", { class: "row" },
+    h("button", { class: "btn", type: "button", on: { click: () => openResultForm(appApi, {}) } }, "+ ফল"),
+    h("button", { class: "btn primary", type: "button", on: { click: () => examFormModal() } }, "+ নতুন"))));
+  wrap.append(h("div", { class: "chips" },
+    h("button", { class: "chip-btn", type: "button", "aria-pressed": ui.examsView === "routine" ? "true" : "false", on: { click: () => { ui.examsView = "routine"; render(); } } }, "রুটিনের পরীক্ষা"),
+    h("button", { class: "chip-btn", type: "button", "aria-pressed": ui.examsView === "tests" ? "true" : "false", on: { click: () => { ui.examsView = "tests"; render(); } } }, `টেস্টের ফল (${toBn(state.tests.length)})`)));
+  if (ui.examsView === "tests") { wrap.append(testsView()); return wrap; }
   const chips = routineChips();
   if (chips) wrap.append(chips);
   const rs = selectedRoutines();
@@ -367,7 +379,7 @@ function examCard(r, e) {
       st.good === st.total && st.total ? h("span", { class: "pill green" }, "সব লক্ষ্য পূরণ") : null),
     st.alert ? h("div", { class: "alert" }, `পরীক্ষা দিয়েছেন, কিন্তু ${toBn(st.unread)}টা টপিক অপঠিত`) : null,
     h("div", { class: "tiny muted", style: "margin-top:6px" },
-      atts.length ? `${toBn(atts.length)} বার পরীক্ষা${last && last.pct != null ? " · সর্বশেষ " + pctText(last.pct) : ""}` : "এখনো পরীক্ষা দেওয়া হয়নি"));
+      atts.length ? `${toBn(atts.length)} বার পরীক্ষা${last ? " · সর্বশেষ " + (last.pct != null ? pctText(last.pct) : formatMarks(last.score) + " নম্বর (মোট নেই)") : ""}` : "এখনো পরীক্ষা দেওয়া হয়নি"));
 }
 
 /* ======================= EXAM DETAIL ======================= */
@@ -498,10 +510,13 @@ function attemptsCard(exam) {
       h("div", { class: "grow" },
         h("div", { class: "row wrap" },
           h("strong", null, `${formatMarks(res.score)}${res.outOf ? " / " + formatMarks(res.outOf) : ""}`),
+          res.outOf ? null : h("span", { class: "tiny muted" }, "মোট দেওয়া হয়নি"),
           res.pct != null ? h("span", { class: "pill " + (res.pct >= 0.7 ? "green" : res.pct >= 0.5 ? "yellow" : "red") }, pctText(res.pct)) : null,
           h("span", { class: "tiny muted" }, fmtDate(dayKey(a.at)))),
         h("div", { class: "tsub" }, `দেওয়ার সময় ${toBn(a.snap?.read ?? 0)}/${toBn(a.snap?.total ?? exam.topics.length)} টপিক পড়া ছিল`),
+        extrasLine(a),
         h("div", { class: "reasons" },
+          res.outOf ? null : h("button", { class: "pill yellow", type: "button", style: "border:0;cursor:pointer", on: { click: () => attemptModal(exam, a) } }, "মোট যোগ করুন"),
           res.hasCounts && res.negApplied
             ? h("span", { class: "pill accent" }, `নেগেটিভসহ নেট (সঠিক ${toBn(a.right)}, ভুল ${toBn(a.wrong)})`)
             : h("button", { class: "pill", type: "button", style: "border:0;cursor:pointer", on: { click: () => attemptModal(exam, a) } },
@@ -521,56 +536,69 @@ function attemptsCard(exam) {
 /* ---------- modals: attempt / wrong topics / exam form ---------- */
 
 function attemptModal(exam, existing) {
-  const r = routineById(exam.routineId);
-  const num = (v) => (v == null ? "" : String(v));
-  const err = h("div", { class: "err", role: "alert" });
-  const score = h("input", { class: "input", type: "number", inputMode: "decimal", step: "any", min: "0", value: existing && !(Number.isFinite(existing.right) && Number.isFinite(existing.wrong)) ? num(existing.score) : "" });
-  const outOf = h("input", { class: "input", type: "number", inputMode: "decimal", step: "any", min: "1", value: existing ? num(existing.outOf) : num(S.lastOutOf(state, r.id)) });
-  const right = h("input", { class: "input", type: "number", inputMode: "numeric", min: "0", value: existing ? num(existing.right) : "" });
-  const wrong = h("input", { class: "input", type: "number", inputMode: "numeric", min: "0", value: existing ? num(existing.wrong) : "" });
-  const skip = h("input", { class: "input", type: "number", inputMode: "numeric", min: "0", value: existing ? num(existing.skipped) : "" });
-  const neg = h("input", { type: "checkbox", checked: existing ? !!existing.neg : true });
-  const hasCountsAlready = existing && Number.isFinite(existing.right);
-  const more = h("details", { class: "more", open: hasCountsAlready || (existing && !hasCountsAlready) ? true : false },
-    h("summary", null, "নেগেটিভ মার্কিংসহ নেট মার্ক (ঐচ্ছিক)"),
-    h("div", { class: "inline" },
-      h("label", { class: "field" }, "সঠিক", right),
-      h("label", { class: "field" }, "ভুল", wrong),
-      h("label", { class: "field" }, "ছেড়েছি", skip)),
-    h("label", { class: "check-row" }, neg, "প্রতি ভুলে ০.৫ কাটা যায়"),
-    h("p", { class: "tiny muted", style: "margin-top:6px" }, "সঠিক ও ভুল দিলে প্রাপ্ত নম্বর অ্যাপ নিজে হিসাব করবে।"));
+  return openResultForm(appApi, { exam, attempt: existing || null });
+}
 
-  return openModal((close) => h("form", { on: { submit: (ev) => {
-    ev.preventDefault();
-    const data = { examId: exam.id, score: score.value, outOf: outOf.value, right: right.value, wrong: wrong.value, skipped: skip.value, neg: neg.checked };
-    if (existing) {
-      const hasCounts = right.value !== "" && wrong.value !== "";
-      const patch = { outOf: outOf.value === "" ? null : Number(outOf.value), neg: neg.checked,
-        right: right.value === "" ? null : Number(right.value), wrong: wrong.value === "" ? null : Number(wrong.value), skipped: skip.value === "" ? null : Number(skip.value) };
-      if (hasCounts) patch.score = Number(right.value) - (neg.checked ? Number(wrong.value) * 0.5 : 0);
-      else if (score.value !== "") patch.score = Number(score.value);
-      else { err.textContent = "প্রাপ্ত নম্বর (বা সঠিক ও ভুলের সংখ্যা) দিন"; return; }
-      if (patch.outOf && patch.score > patch.outOf) { err.textContent = "প্রাপ্ত নম্বর মোট নম্বরের বেশি হতে পারে না"; return; }
-      commit(() => S.updateAttempt(state, existing.id, patch));
-      close();
-      return;
-    }
-    const res = S.addAttempt(state, data, r);
-    if (res.error) { err.textContent = res.error; return; }
-    persist();
-    render();
-    close();
-    toast("পরীক্ষার হিসাব জমা হলো", { label: "ভুল টপিক বাছুন", run: () => tagWrongModal(exam, res.attempt) });
-  } } },
-    h("h2", null, existing ? "পরীক্ষার হিসাব সম্পাদনা" : `${exam.name}: পরীক্ষা দিলাম`),
-    h("p", { class: "small muted" }, "শুধু নম্বরটা দিলেই চলবে।"),
-    h("div", { class: "inline" },
-      h("label", { class: "field" }, "প্রাপ্ত নম্বর", score),
-      h("label", { class: "field" }, "মোট (ঐচ্ছিক)", outOf)),
-    more, err,
-    h("div", { class: "modal-actions" },
-      h("button", { class: "btn", type: "button", on: { click: close } }, "বাতিল"),
-      h("button", { class: "btn primary", type: "submit" }, "জমা দিন"))));
+/** One quiet line of the optional details (cut-off, rank, time, accuracy) for a result. */
+function resultExtras(a) {
+  const m = L.resultMeta(a);
+  const out = [];
+  if (m.cutMargin != null) out.push(`কাট অফ ${formatMarks(a.cutoff)} (${m.cutMargin >= 0 ? "+" : "−"}${formatMarks(Math.abs(m.cutMargin))})`);
+  if (a.rank != null) out.push(a.examinees ? `র‍্যাংক ${toBn(a.rank)}/${toBn(a.examinees)} (সেরা ${toBn(Math.max(1, Math.round(m.topPct * 100)))}%)` : `র‍্যাংক ${toBn(a.rank)}`);
+  if (a.timeMin) out.push(`সময় ${toBn(a.timeMin)} মিনিট${m.secPerQ ? ` (প্রশ্নপ্রতি ~${toBn(Math.round(m.secPerQ))} সেকেন্ড)` : ""}`);
+  if (m.accuracy != null) out.push(`নির্ভুলতা ${pctText(m.accuracy)}`);
+  if (a.bySubject) out.push(`বিষয়ভিত্তিক নম্বর: ${toBn(Object.keys(a.bySubject).length)}টা বিষয়`);
+  return out;
+}
+function extrasLine(a) {
+  const x = resultExtras(a);
+  return x.length ? h("div", { class: "tsub" }, x.join(" · ")) : null;
+}
+
+function testTitle(t) {
+  if (t.type === "model") return "সাপ্তাহিক মডেল টেস্ট";
+  if (t.type === "subject") return `${subjectName(null, t.subject)} · বিষয়ভিত্তিক টেস্ট`;
+  return t.name || "অন্য চাকরির পরীক্ষা";
+}
+
+function testsView() {
+  const wrap = h("div");
+  const all = L.allTests(state).slice().reverse();
+  const types = [["all", "সব"], ["model", "মডেল টেস্ট"], ["subject", "বিষয়ভিত্তিক"], ["other", "অন্য চাকরির"]];
+  wrap.append(h("div", { class: "chips" }, types.map(([id, label]) => {
+    const n = id === "all" ? all.length : all.filter((t) => t.type === id).length;
+    return h("button", { class: "chip-btn", type: "button", "aria-pressed": ui.testType === id ? "true" : "false", on: { click: () => { ui.testType = id; render(); } } }, `${label} (${toBn(n)})`);
+  })));
+  const list = ui.testType === "all" ? all : all.filter((t) => t.type === ui.testType);
+  if (!list.length) {
+    wrap.append(h("div", { class: "card empty" },
+      h("p", null, "এখনো কোনো টেস্টের ফল জমা হয়নি।"),
+      h("p", { class: "small" }, "সাপ্তাহিক মডেল টেস্ট, বিষয়ভিত্তিক টেস্ট বা অন্য চাকরির পরীক্ষার ফল “+ ফল” দিয়ে জমা দিন। শুধু প্রাপ্ত নম্বর দিলেই চলবে।")));
+    return wrap;
+  }
+  const ul = h("ul", { class: "rows" });
+  for (const t of list) {
+    const m = L.resultMeta(t);
+    ul.append(h("li", { class: "trow", style: "align-items:flex-start" },
+      h("div", { class: "grow" },
+        h("div", { class: "tname" }, testTitle(t)),
+        h("div", { class: "row wrap" },
+          h("strong", null, `${formatMarks(m.score)}${m.outOf ? " / " + formatMarks(m.outOf) : ""}`),
+          m.pct != null ? h("span", { class: "pill " + (m.pct >= 0.7 ? "green" : m.pct >= 0.5 ? "yellow" : "red") }, pctText(m.pct)) : h("span", { class: "tiny muted" }, "মোট দেওয়া হয়নি"),
+          h("span", { class: "tiny muted" }, fmtDate(dayKey(t.at)))),
+        extrasLine(t),
+        t.type === "other" ? h("div", { class: "tsub" }, "BCS প্রস্তুতির হিসাবে ধরা হয় না, আলাদা দেখানো হয়") : null,
+        m.outOf ? null : h("div", { class: "reasons" }, h("button", { class: "pill yellow", type: "button", style: "border:0;cursor:pointer", on: { click: () => openResultForm(appApi, { test: t }) } }, "মোট যোগ করুন"))),
+      h("div", { class: "row" },
+        h("button", { class: "btn ghost tiny", type: "button", on: { click: () => openResultForm(appApi, { test: t }) } }, "সম্পাদনা"),
+        h("button", { class: "btn ghost tiny", type: "button", style: "color:var(--red)", on: { click: () => {
+          let gone = null;
+          commit(() => { gone = S.deleteTest(state, t.id); });
+          toast("মুছে গেছে", { label: "ফেরান", run: () => commit(() => S.restoreTest(state, gone)) });
+        } } }, "মুছুন"))));
+  }
+  wrap.append(h("div", { class: "card" }, ul));
+  return wrap;
 }
 
 function tagWrongModal(exam, attempt) {
@@ -838,6 +866,7 @@ function settingsScreen() {
   const rev = h("input", { class: "input", type: "number", min: "1", max: "60", value: st.revisionDays });
   const good = h("input", { class: "input", type: "number", min: "2", max: "100", value: st.goodPct ?? 70 });
   const readHigh = h("input", { class: "input", type: "number", min: "1", max: "100", value: st.readHighPct ?? 80 });
+  const target = h("input", { class: "input", type: "number", min: "1", max: "200", inputMode: "numeric", placeholder: "যেমন ১৪০", value: st.targetScore ?? "" });
   wrap.append(h("div", { class: "card" },
     h("h2", null, "অগ্রাধিকারের নিয়ম"),
     h("div", { class: "inline" },
@@ -846,12 +875,14 @@ function settingsScreen() {
     h("div", { class: "inline" },
       h("label", { class: "field" }, "কত শতাংশ হলে স্কোর ভালো", good),
       h("label", { class: "field" }, "কত শতাংশ পড়া হলে “পড়া বেশি”", readHigh)),
+    h("label", { class: "field" }, "প্রিলিতে আপনার লক্ষ্য নম্বর (২০০-র মধ্যে, ঐচ্ছিক)", target),
     h("div", { class: "modal-actions" }, h("button", { class: "btn", type: "button", on: { click: () => {
       commit(() => {
         st.weakPct = Math.min(100, Math.max(1, Number(weak.value) || 50));
         st.revisionDays = Math.min(60, Math.max(1, Number(rev.value) || 7));
         st.goodPct = Math.min(100, Math.max(st.weakPct + 1, Number(good.value) || 70));
         st.readHighPct = Math.min(100, Math.max(1, Number(readHigh.value) || 80));
+        st.targetScore = target.value === "" ? null : Math.min(200, Math.max(1, Number(target.value) || 0)) || null;
         state.today = {};
       });
       toast("সংরক্ষণ হলো");

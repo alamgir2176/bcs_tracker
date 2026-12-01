@@ -107,7 +107,8 @@ test("addAttempt: validates, computes net, snapshots reading", () => {
   assert.equal(attempt.score, 26);
   assert.equal(attempt.outOf, 40);
   assert.deepEqual(attempt.snap, { read: 2, total: 5 });
-  assert.equal(S.lastOutOf(st, routine.id), 40);
+  assert.equal(S.lastOutOf(st, e.id), 40);
+  assert.equal(S.lastOutOf(st, st.exams[3].id), ""); // never borrowed from another exam
 });
 
 test("wrong-topic flag clears only after a later read", () => {
@@ -498,4 +499,105 @@ test("attention list: weak before hollow before mid; good and untouched excluded
   const list = L.attentionList(st, routine);
   assert.deepEqual(list.map((x) => x.v.kind), ["weak", "hollow", "mid"]);
   assert.ok(!list.some((x) => x.exam.id === eGood.id));
+});
+
+
+/* ---------- result input: total is optional, derived from right + wrong + skipped ---------- */
+
+test("result input: score alone is enough; total only when known", () => {
+  const a = S.readResultInput({ score: 30 });
+  assert.equal(a.fields.score, 30); assert.equal(a.fields.outOf, null);
+  const b = S.readResultInput({ score: 30, outOf: 50 });
+  assert.equal(b.fields.outOf, 50);
+  assert.ok(S.readResultInput({ score: "" }).error);
+  assert.ok(S.readResultInput({ score: 60, outOf: 50 }).error);
+});
+
+test("result input: right + wrong (+ skipped) give net score and the total", () => {
+  const a = S.readResultInput({ right: 30, wrong: 8, skipped: 2, neg: true });
+  assert.equal(a.fields.score, 26); assert.equal(a.fields.outOf, 40);
+  const b = S.readResultInput({ right: 30, wrong: 8, neg: true }); // no skipped -> total unknown
+  assert.equal(b.fields.score, 26); assert.equal(b.fields.outOf, null);
+  const c = S.readResultInput({ right: 30, wrong: 8, skipped: 2, neg: false });
+  assert.equal(c.fields.score, 30); assert.equal(c.fields.outOf, 40);
+  const d = S.readResultInput({ right: 30, wrong: 8, skipped: 2, neg: true, outOf: 100 }); // explicit total wins
+  assert.equal(d.fields.outOf, 100);
+});
+
+test("result input: optional details are validated and kept", () => {
+  const r = S.readResultInput({ score: 40, outOf: 50, timeMin: 30, cutoff: 35, rank: 12, examinees: 400 });
+  assert.deepEqual([r.fields.timeMin, r.fields.cutoff, r.fields.rank, r.fields.examinees], [30, 35, 12, 400]);
+  assert.ok(S.readResultInput({ score: 4, rank: 0 }).error);
+  assert.ok(S.readResultInput({ score: 4, rank: 500, examinees: 400 }).error);
+  const blank = S.readResultInput({ score: 4, timeMin: "", cutoff: "" });
+  assert.equal(blank.fields.timeMin, null); assert.equal(blank.fields.cutoff, null);
+});
+
+test("resultMeta: accuracy, pace per question, cut-off margin, top percent", () => {
+  const m = L.resultMeta({ score: 26, outOf: 40, right: 30, wrong: 8, skipped: 2, neg: true, timeMin: 20, cutoff: 22, rank: 8, examinees: 200 });
+  assert.equal(m.questions, 40);
+  assert.ok(Math.abs(m.accuracy - 30 / 38) < 1e-9);
+  assert.equal(m.secPerQ, 30);
+  assert.equal(m.cutMargin, 4);
+  assert.equal(m.topPct, 0.04);
+  assert.equal(m.negLoss, 4);
+  const bare = L.resultMeta({ score: 12 });
+  assert.equal(bare.accuracy, null); assert.equal(bare.secPerQ, null); assert.equal(bare.cutMargin, null); assert.equal(bare.pct, null);
+});
+
+test("standalone tests: model defaults to 200, subject needs a subject, other keeps its name", () => {
+  const { st } = fresh();
+  const m = S.addTest(st, { type: "model", score: 120 }, NOW);
+  assert.equal(m.test.outOf, 200);
+  assert.ok(S.addTest(st, { type: "subject", score: 20, outOf: 30 }, NOW).error);
+  const s2 = S.addTest(st, { type: "subject", subject: "math", score: 20, outOf: 30 }, NOW + 1);
+  assert.equal(s2.test.subject, "math");
+  const o = S.addTest(st, { type: "other", name: "  ব্যাংক প্রিলি  ", score: 55, outOf: 100, cutoff: 60 }, NOW + 2);
+  assert.equal(o.test.name, "ব্যাংক প্রিলি");
+  assert.ok(S.addTest(st, { type: "weird", score: 1 }, NOW).error);
+  assert.equal(L.allTests(st).length, 3);
+  assert.equal(L.allTests(st, "other").length, 1);
+});
+
+test("model test: per-subject marks are optional, checked against the blueprint, and can fill the total", () => {
+  const { st } = fresh();
+  const a = S.addTest(st, { type: "model", bySubject: { bd: 18, math: 12, "bn-lit": "" } }, NOW);
+  assert.equal(a.test.score, 30);
+  assert.deepEqual(a.test.bySubject, { bd: 18, math: 12 });
+  assert.ok(S.addTest(st, { type: "model", score: 100, bySubject: { geo: 11 } }, NOW).error); // geo is out of 10
+  const b = S.addTest(st, { type: "model", score: 120 }, NOW + 1);
+  assert.equal(b.test.bySubject, undefined);
+  // subject test never takes per-subject marks
+  const c = S.addTest(st, { type: "subject", subject: "bd", score: 10, outOf: 20, bySubject: { bd: 5 } }, NOW);
+  assert.equal(c.test.bySubject, undefined);
+});
+
+test("blueprint adds up to 200 and uses the same subject ids as the routine", async () => {
+  const bp = await import("../js/blueprint.js");
+  assert.equal(bp.BLUEPRINT.reduce((a, s) => a + s.marks, 0), bp.PRELIM_TOTAL);
+  assert.equal(bp.PRELIM_TOTAL, 200);
+  assert.deepEqual(bp.BLUEPRINT.map((s) => s.id).sort(), pack.subjects.map((s) => s.id).sort());
+  const marks = Object.fromEntries(bp.BLUEPRINT.map((s) => [s.id, s.marks]));
+  assert.equal(marks["bn-gram"] + marks["bn-lit"], 30);
+  assert.equal(marks["en-gram"] + marks["en-lit"], 30);
+  assert.equal(marks.bd, 25); assert.equal(marks.intl, 25); assert.equal(marks.geo, 10);
+  assert.equal(marks.sci, 15); assert.equal(marks.ict, 15); assert.equal(marks.math, 20);
+  assert.equal(marks.mental, 15); assert.equal(marks.ethics, 15);
+});
+
+test("edit / delete / restore a test and edit an attempt", () => {
+  const { st, routine } = fresh();
+  const t = S.addTest(st, { type: "subject", subject: "bd", score: 10, outOf: 20 }, NOW).test;
+  assert.ok(!S.editTest(st, t.id, { type: "subject", subject: "bd", score: 15, outOf: 20, cutoff: 12 }, NOW + 5).error);
+  assert.equal(t.score, 15); assert.equal(t.cutoff, 12); assert.equal(t.at, NOW + 5);
+  const gone = S.deleteTest(st, t.id);
+  assert.equal(st.tests.length, 0);
+  S.restoreTest(st, gone); S.restoreTest(st, gone);
+  assert.equal(st.tests.length, 1);
+  const e = st.exams[2];
+  const a = S.addAttempt(st, { examId: e.id, score: 12 }, routine, NOW).attempt;
+  assert.equal(a.outOf, null);
+  assert.ok(!S.editAttempt(st, a.id, { score: 12, outOf: 20, timeMin: 15 }, NOW).error);
+  assert.equal(a.outOf, 20); assert.equal(a.timeMin, 15);
+  assert.ok(S.editAttempt(st, a.id, { score: 30, outOf: 20 }, NOW).error);
 });

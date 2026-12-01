@@ -426,7 +426,7 @@ export const VERDICT_INFO = {
   method: { label: "পড়ার ধরন বদলান", tone: "yellow", advice: "অনেক পড়েও স্কোর কম। পড়ার চেয়ে প্রশ্ন সমাধান ও ভুল বিশ্লেষণ বাড়ান।" },
   weak: { label: "দুর্বল", tone: "red", advice: "স্কোর কম, পড়াও কম। সবচেয়ে আগে এটা পড়ুন।" },
   mid: { label: "মাঝারি", tone: "accent", advice: "মোটামুটি ঠিক আছে। কম পড়া আর ভুল-ধরা টপিকগুলো আগে সারুন।" },
-  scoreless: { label: "শতাংশ নেই", tone: "", advice: "পরীক্ষায় “মোট” নম্বর দেওয়া হয়নি, তাই শতাংশ বের হয়নি। হিসাব সম্পাদনা করে মোট যোগ করলে রায় আসবে।" },
+  scoreless: { label: "শতাংশ নেই", tone: "", advice: "প্রাপ্ত নম্বর আছে, কিন্তু “কতর মধ্যে” দেওয়া হয়নি, তাই শতাংশ বের হয়নি। পরীক্ষার হিসাবের পাশের “মোট যোগ করুন” চাপলেই রায় আসবে।" },
   notaken: { label: "পরীক্ষা বাকি", tone: "", advice: "পড়া চলছে, এখনো পরীক্ষা দেওয়া হয়নি।" },
   unstarted: { label: "শুরু হয়নি", tone: "", advice: "এখনো কিছুই পড়া হয়নি।" },
 };
@@ -500,4 +500,32 @@ export function attentionList(state, routine) {
   }
   rows.sort((a, b) => b.urgency - a.urgency || (a.exam.no ?? 0) - (b.exam.no ?? 0));
   return rows;
+}
+
+
+/* ---------- standalone tests and per-result details ---------- */
+
+export const TEST_LABEL = { model: "মডেল টেস্ট", subject: "বিষয়ভিত্তিক টেস্ট", other: "অন্য চাকরির পরীক্ষা" };
+
+export function allTests(state, type) {
+  return (state.tests || []).filter((t) => !type || t.type === type).sort((a, b) => a.at - b.at);
+}
+
+const isNum = (v) => Number.isFinite(v);
+
+/** Everything we can say about one result (attempt or test). Missing optional data stays null. */
+export function resultMeta(a) {
+  const res = attemptResult(a);
+  const hasRW = isNum(a.right) && isNum(a.wrong);
+  const questions = hasRW && isNum(a.skipped) ? a.right + a.wrong + a.skipped : res.outOf;
+  const answered = hasRW ? a.right + a.wrong : null;
+  return {
+    ...res,
+    questions,
+    accuracy: answered > 0 ? a.right / answered : null,
+    secPerQ: isNum(a.timeMin) && a.timeMin > 0 && questions > 0 ? (a.timeMin * 60) / questions : null,
+    cutMargin: isNum(a.cutoff) && res.score != null ? res.score - a.cutoff : null,
+    topPct: isNum(a.rank) && isNum(a.examinees) && a.examinees > 0 ? a.rank / a.examinees : null,
+    negLoss: hasRW && a.neg ? a.wrong * 0.5 : null,
+  };
 }

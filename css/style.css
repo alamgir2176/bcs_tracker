@@ -228,3 +228,7 @@ dialog.modal::backdrop { background: rgba(0, 0, 0, .45); }
 @media (min-width: 720px) {
   .app { padding-top: 22px; }
 }
+
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+.toast span { min-width: 0; }
+.toast button { white-space: nowrap; flex: none; }
