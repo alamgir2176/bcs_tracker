@@ -175,7 +175,7 @@ export function buildCtx(state, routine, now = Date.now()) {
     const last = atts.length ? atts[atts.length - 1] : null;
     const res = last ? attemptResult(last) : null;
     const lowScore = !!(last && res.pct != null && res.pct < weakPct && !(last.wrongTopicIds || []).length);
-    examInfo[e.id] = { attempted: atts.length > 0, lowScore };
+    examInfo[e.id] = { attempted: atts.length > 0, lowScore, verdict: examVerdict(state, e, routine) };
   }
   return { state, routine, target, revDays, now, exams, wrongAt, examInfo };
 }
@@ -199,8 +199,10 @@ export function scoreTopic(ctx, exam, topic) {
     pts += Math.min(days, 30) * 0.5;
     if (days > revDays && c < target) reasons.push("রিভিশনের সময়");
   }
+  if (info.verdict.kind === "hollow" && c < target) { pts += 10; reasons.push("স্কোর ভালো, কিন্তু পড়া কম"); }
   const weighted = pts * (1 + exam.marks / 10);
-  return { pts: weighted, reasons, count: c, lastRead: lr, wrongFlag, status: topicStatus(c, target) };
+  const tv = topicVerdict({ count: c, wrongFlag }, info.verdict.kind, target);
+  return { pts: weighted, reasons, count: c, lastRead: lr, wrongFlag, status: topicStatus(c, target), tv };
 }
 
 export function rankedTopics(state, routine, now = Date.now()) {
@@ -413,4 +415,89 @@ export function fmtDate(key) {
   const [y, m, d] = key.split("-").map(Number);
   const months = ["জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"];
   return `${toBn(d)} ${months[m - 1]}${y !== new Date().getFullYear() ? " " + toBn(y) : ""}`;
+}
+
+
+/* ---------- combined verdict: attempts + net score + reading ---------- */
+
+export const VERDICT_INFO = {
+  good: { label: "ভালো", tone: "green", advice: "স্কোর ও পড়া দুটোই ভালো। মাঝে মাঝে রিভিশন দিলেই চলবে।" },
+  hollow: { label: "ফাঁপা ভালো", tone: "yellow", advice: "স্কোর ভালো, কিন্তু টপিক কম পড়া। আন্দাজে মিলে থাকতে পারে, তাই আগে পড়াটা সারুন।" },
+  method: { label: "পড়ার ধরন বদলান", tone: "yellow", advice: "অনেক পড়েও স্কোর কম। পড়ার চেয়ে প্রশ্ন সমাধান ও ভুল বিশ্লেষণ বাড়ান।" },
+  weak: { label: "দুর্বল", tone: "red", advice: "স্কোর কম, পড়াও কম। সবচেয়ে আগে এটা পড়ুন।" },
+  mid: { label: "মাঝারি", tone: "accent", advice: "মোটামুটি ঠিক আছে। কম পড়া আর ভুল-ধরা টপিকগুলো আগে সারুন।" },
+  scoreless: { label: "শতাংশ নেই", tone: "", advice: "পরীক্ষায় “মোট” নম্বর দেওয়া হয়নি, তাই শতাংশ বের হয়নি। হিসাব সম্পাদনা করে মোট যোগ করলে রায় আসবে।" },
+  notaken: { label: "পরীক্ষা বাকি", tone: "", advice: "পড়া চলছে, এখনো পরীক্ষা দেওয়া হয়নি।" },
+  unstarted: { label: "শুরু হয়নি", tone: "", advice: "এখনো কিছুই পড়া হয়নি।" },
+};
+
+const VERDICT_WEIGHT = { weak: 5, hollow: 4, method: 3, mid: 2 };
+
+export function verdictThresholds(state) {
+  const st = state.settings;
+  const weak = (st.weakPct ?? 50) / 100;
+  let good = (st.goodPct ?? 70) / 100;
+  if (good <= weak) good = Math.min(1, weak + 0.01);
+  return { weak, good, read: (st.readHighPct ?? 80) / 100 };
+}
+
+/** Combine how often the exam was taken, the recent net score and how much was read. */
+export function examVerdict(state, exam, routine) {
+  const T = verdictThresholds(state);
+  const st = examStats(state, exam, routine.targetReads);
+  const atts = examAttempts(state, exam.id);
+  const res = atts.map(attemptResult);
+  const pcts = res.map((r) => r.pct).filter((p) => p != null);
+  const n = atts.length;
+  const recent = pcts.length ? pcts.slice(-3).reduce((a, b) => a + b, 0) / Math.min(3, pcts.length) : null;
+  const readHigh = st.depth >= T.read;
+
+  let trend = null;
+  if (pcts.length >= 2) {
+    const d = pcts[pcts.length - 1] - pcts[pcts.length - 2];
+    trend = d >= 0.05 ? "up" : d <= -0.05 ? "down" : "flat";
+  }
+  let right = 0, wrongN = 0;
+  for (const a of atts) {
+    if (Number.isFinite(a.right) && Number.isFinite(a.wrong)) { right += a.right; wrongN += a.wrong; }
+  }
+  const accuracy = right + wrongN > 0 ? right / (right + wrongN) : null;
+  const negMissing = res.some((r) => r.pct != null && r.negMissing);
+
+  let kind;
+  if (n === 0) kind = st.read1 === 0 ? "unstarted" : "notaken";
+  else if (!pcts.length) kind = "scoreless";
+  else if (recent >= T.good) kind = readHigh ? "good" : "hollow";
+  else if (recent < T.weak) kind = readHigh ? "method" : "weak";
+  else kind = "mid";
+
+  return {
+    kind, n, recent, trend, accuracy, negMissing, readHigh,
+    depth: st.depth, coverage: st.coverage, unread: st.unread,
+    tentative: n === 1 && pcts.length === 1,
+    scored: pcts.length,
+  };
+}
+
+/** Topic-level hint. Exact only when the user tagged a wrong topic; otherwise an informed guess. */
+export function topicVerdict(sc, kind, target) {
+  if (sc.count === 0) return { key: "unread", label: "অপঠিত", tone: "red" };
+  if (sc.wrongFlag) return { key: "sure", label: "নিশ্চিত দুর্বল", tone: "red" };
+  if (sc.count < target && (kind === "weak" || kind === "hollow")) return { key: "maybe", label: "সম্ভাব্য দুর্বল", tone: "yellow" };
+  if (sc.count >= target && kind === "method") return { key: "practice", label: "পড়া আছে, প্রশ্ন সমাধান দরকার", tone: "yellow" };
+  if (sc.count >= target) return { key: "ok", label: "ভালো", tone: "green" };
+  return { key: "going", label: "চলছে", tone: "" };
+}
+
+/** Exams that need attention first: weak, hollow-good, method, then middling; bigger marks first. */
+export function attentionList(state, routine) {
+  const rows = [];
+  for (const e of routineExams(state, routine.id)) {
+    const v = examVerdict(state, e, routine);
+    const w = VERDICT_WEIGHT[v.kind];
+    if (!w) continue;
+    rows.push({ exam: e, v, urgency: w * e.marks });
+  }
+  rows.sort((a, b) => b.urgency - a.urgency || (a.exam.no ?? 0) - (b.exam.no ?? 0));
+  return rows;
 }

@@ -351,12 +351,14 @@ function segBar(st, thin) {
 
 function examCard(r, e) {
   const st = L.examStats(state, e, r.targetReads);
+  const v = L.examVerdict(state, e, r);
   const atts = L.examAttempts(state, e.id);
   const last = atts.length ? L.attemptResult(atts[atts.length - 1]) : null;
   return h("button", { class: "card exam-card", type: "button", on: { click: () => go("exam/" + encodeURIComponent(e.id)) } },
     h("div", { class: "spread" },
       h("div", { class: "grow" }, h("h3", null, e.name), h("div", { class: "tiny muted" }, subjectName(r, e.subject))),
       h("span", { class: "marks" }, `${formatMarks(e.marks)} নম্বর`)),
+    verdictBadge(v),
     h("div", { style: "margin:10px 0 6px" }, segBar(st)),
     h("div", { class: "row wrap small" },
       h("span", null, `${toBn(st.read1)}/${toBn(st.total)} টপিক পড়া`),
@@ -396,6 +398,7 @@ function examScreen(exam) {
       h("button", { class: "btn primary", type: "button", on: { click: () => attemptModal(exam) } }, "পরীক্ষা দিলাম"),
       h("button", { class: "btn", type: "button", on: { click: () => readAll(exam) } }, "পুরো পরীক্ষা পড়া শেষ")));
   wrap.append(sum);
+  wrap.append(verdictCard(exam, r));
 
   const ctx = L.buildCtx(state, r);
   const list = h("ul", { class: "rows" });
@@ -406,7 +409,7 @@ function examScreen(exam) {
       h("div", { class: "grow" },
         h("div", { class: "tname" }, t.grp ? h("span", { class: "grp" }, t.grp) : null, t.name),
         h("div", { class: "tsub" }, sc.lastRead ? `শেষ পড়া: ${rel(sc.lastRead)}` : "একবারও পড়া হয়নি"),
-        sc.wrongFlag ? h("div", { class: "reasons" }, h("span", { class: "pill red" }, "ভুল ধরা, পরে পড়া হয়নি")) : null),
+        topicPill(sc.tv)),
       sc.count ? h("button", { class: "minus", type: "button", "aria-label": "একবার কমান", on: { click: () => commit(() => S.undoRead(state, t.id)) } }, "−") : null,
       h("button", { class: "plus", type: "button", "aria-label": "পড়লাম", on: { click: () => commit(() => S.markRead(state, t.id)) } }, "+১")));
   }
@@ -425,6 +428,40 @@ function examScreen(exam) {
         toast("পরীক্ষা ট্র্যাশে গেছে", { label: "ফেরান", run: () => commit(() => S.restoreExam(state, exam.id)) });
       } } }, "মুছে ফেলুন"))));
   return wrap;
+}
+
+function verdictBadge(v) {
+  const info = L.VERDICT_INFO[v.kind];
+  const extra = v.tentative ? " · ১ বারের ফল" : "";
+  return h("div", { style: "margin-top:8px" }, h("span", { class: "pill " + info.tone }, info.label + extra));
+}
+
+function topicPill(tv) {
+  if (!["sure", "maybe", "practice"].includes(tv.key)) return null;
+  const hint = tv.key === "sure" ? "ভুল ট্যাগ করেছেন, তারপর আর পড়া হয়নি" : tv.key === "maybe" ? "কম পড়া, আর পরীক্ষাও ভালো যায়নি" : "পড়া হয়েছে, কিন্তু স্কোর কম";
+  return h("div", { class: "reasons" }, h("span", { class: "pill " + tv.tone, title: hint }, tv.label));
+}
+
+function verdictCard(exam, r) {
+  const v = L.examVerdict(state, exam, r);
+  const info = L.VERDICT_INFO[v.kind];
+  const T = L.verdictThresholds(state);
+  const card = h("div", { class: "card" });
+  card.append(h("div", { class: "spread" },
+    h("h2", { style: "margin:0" }, "সামগ্রিক রায়"),
+    h("span", { class: "pill " + info.tone }, info.label)));
+  card.append(h("p", { class: "small", style: "margin-top:8px" }, info.advice));
+  if (v.tentative) card.append(h("p", { class: "tiny muted", style: "margin-top:4px" }, "মাত্র ১ বার পরীক্ষা দেওয়া হয়েছে, তাই রায়টা নিশ্চিত নয়। আরেকবার দিলে পাকা হবে।"));
+  const trendText = v.trend === "up" ? "↑ উন্নতি হচ্ছে" : v.trend === "down" ? "↓ নামছে" : v.trend === "flat" ? "→ প্রায় একই" : "—";
+  const kv = h("div", { class: "kv", style: "margin-top:10px" },
+    h("span", null, "পরীক্ষা দিয়েছেন"), h("span", null, `${toBn(v.n)} বার`),
+    h("span", null, v.scored > 3 ? "গড় স্কোর (শেষ ৩ বার)" : "গড় স্কোর"), h("span", null, pctText(v.recent)));
+  if (v.recent != null && v.negMissing) kv.append(h("span", { class: "muted" }, "নেগেটিভ মার্কিং"), h("span", { class: "muted" }, "কিছু পরীক্ষায় যোগ হয়নি"));
+  if (v.accuracy != null) kv.append(h("span", null, "নির্ভুলতা (সঠিক ÷ উত্তর দেওয়া)"), h("span", null, pctText(v.accuracy)));
+  kv.append(h("span", null, "স্কোরের ধারা"), h("span", null, trendText),
+    h("span", null, `পড়ার অবস্থা (${toBn(Math.round(T.read * 100))}%+ হলে বেশি)`), h("span", null, pctText(v.depth)));
+  card.append(kv);
+  return card;
 }
 
 function readAll(exam) {
@@ -604,10 +641,57 @@ function analysisScreen() {
 
   for (const r of rs) wrap.append(readinessCard(r, rs.length > 1));
   if (activeRoutines().length > 1) wrap.append(compareCard(activeRoutines()));
+  wrap.append(attentionCard(rs));
   for (const r of rs) wrap.append(subjectCard(r, rs.length > 1));
   wrap.append(listsCard(rs));
   wrap.append(trendCard(rs));
   return wrap;
+}
+
+function attentionCard(rs) {
+  const multi = rs.length > 1;
+  const rows = rs.flatMap((r) => L.attentionList(state, r).map((x) => ({ ...x, routine: r })));
+  rows.sort((a, b) => b.urgency - a.urgency);
+  const card = h("div", { class: "card" },
+    h("div", { class: "spread" }, h("h2", { style: "margin:0" }, "আগে কোন পরীক্ষায় মনোযোগ দিন"),
+      h("button", { class: "btn ghost", type: "button", on: { click: verdictModal } }, "কীভাবে ঠিক হয়")));
+  if (!rows.length) {
+    card.append(h("p", { class: "small muted", style: "margin-top:8px" }, "পরীক্ষা দিলে এখানে পরীক্ষাভিত্তিক রায় আসবে। স্কোর, কতবার পরীক্ষা দিয়েছেন আর টপিক কতবার পড়া, তিনটা মিলিয়ে।"));
+    return card;
+  }
+  const ul = h("ul", { class: "rows", style: "margin-top:6px" });
+  for (const x of rows.slice(0, 6)) {
+    const info = L.VERDICT_INFO[x.v.kind];
+    ul.append(h("li", { class: "trow" },
+      h("div", { class: "grow" },
+        h("div", { class: "tname" }, x.exam.name, h("span", { class: "muted small" }, ` · ${formatMarks(x.exam.marks)} নম্বর`)),
+        h("div", { class: "tsub" }, `${subjectName(x.routine, x.exam.subject)}${multi ? " · " + x.routine.name : ""} · স্কোর ${pctText(x.v.recent)} · পড়া ${pctText(x.v.depth)}`),
+        h("div", { class: "reasons" }, h("span", { class: "pill " + info.tone }, info.label + (x.v.tentative ? " · ১ বারের ফল" : "")))),
+      h("button", { class: "btn", type: "button", on: { click: () => go("exam/" + encodeURIComponent(x.exam.id)) } }, "খুলুন")));
+  }
+  card.append(ul);
+  if (rows.length > 6) card.append(h("p", { class: "tiny muted" }, `আরও ${toBn(rows.length - 6)}টা পরীক্ষা তালিকার বাইরে আছে।`));
+  return card;
+}
+
+function verdictModal() {
+  const T = L.verdictThresholds(state);
+  const hi = toBn(Math.round(T.good * 100)), lo = toBn(Math.round(T.weak * 100)), rd = toBn(Math.round(T.read * 100));
+  const row = (k, text) => h("tr", null, h("td", null, h("span", { class: "pill " + L.VERDICT_INFO[k].tone }, L.VERDICT_INFO[k].label)), h("td", { style: "text-align:left" }, text));
+  return openModal((close) => h("div", null,
+    h("h2", null, "পরীক্ষার রায় কীভাবে ঠিক হয়"),
+    h("p", { class: "small muted" }, `তিনটা জিনিস মেলানো হয়: কতবার পরীক্ষা দিয়েছেন, শেষ ৩ বারের গড় স্কোর (নেগেটিভসহ নেট থাকলে সেটাই), আর টপিক কতটা পড়া (লক্ষ্যের তুলনায় ${rd}%+ হলে “পড়া বেশি”)।`),
+    h("table", { class: "cmp", style: "margin-top:10px" }, h("tbody", null,
+      row("good", `স্কোর ${hi}%+ এবং পড়া বেশি`),
+      row("hollow", `স্কোর ${hi}%+ কিন্তু পড়া কম`),
+      row("method", `স্কোর ${lo}%-এর নিচে কিন্তু পড়া বেশি`),
+      row("weak", `স্কোর ${lo}%-এর নিচে এবং পড়া কম`),
+      row("mid", `স্কোর ${lo}% থেকে ${hi}%`))),
+    h("ul", { class: "small muted", style: "padding-left:18px;margin-top:10px" },
+      h("li", null, "মাত্র ১ বারের ফলে রায়ের পাশে “১ বারের ফল” লেখা থাকে, কারণ সেটা নিশ্চিত নয়।"),
+      h("li", null, "টপিকের আলাদা স্কোর নেই। তাই টপিকে “নিশ্চিত দুর্বল” শুধু আপনি ভুল ট্যাগ করলে, আর “সম্ভাব্য দুর্বল” হলো কম পড়া টপিক যার পরীক্ষা দুর্বল বা ফাঁপা-ভালো।"),
+      h("li", null, "সীমাগুলো সেটিংস থেকে বদলানো যায়।")),
+    h("div", { class: "modal-actions" }, h("button", { class: "btn primary", type: "button", on: { click: close } }, "বুঝেছি"))));
 }
 
 function readinessCard(r, named) {
@@ -752,15 +836,22 @@ function settingsScreen() {
   const st = state.settings;
   const weak = h("input", { class: "input", type: "number", min: "1", max: "100", value: st.weakPct });
   const rev = h("input", { class: "input", type: "number", min: "1", max: "60", value: st.revisionDays });
+  const good = h("input", { class: "input", type: "number", min: "2", max: "100", value: st.goodPct ?? 70 });
+  const readHigh = h("input", { class: "input", type: "number", min: "1", max: "100", value: st.readHighPct ?? 80 });
   wrap.append(h("div", { class: "card" },
     h("h2", null, "অগ্রাধিকারের নিয়ম"),
     h("div", { class: "inline" },
       h("label", { class: "field" }, "কত শতাংশের নিচে স্কোর কম ধরা হবে", weak),
       h("label", { class: "field" }, "কত দিন পরে রিভিশন ধরা হবে", rev)),
+    h("div", { class: "inline" },
+      h("label", { class: "field" }, "কত শতাংশ হলে স্কোর ভালো", good),
+      h("label", { class: "field" }, "কত শতাংশ পড়া হলে “পড়া বেশি”", readHigh)),
     h("div", { class: "modal-actions" }, h("button", { class: "btn", type: "button", on: { click: () => {
       commit(() => {
         st.weakPct = Math.min(100, Math.max(1, Number(weak.value) || 50));
         st.revisionDays = Math.min(60, Math.max(1, Number(rev.value) || 7));
+        st.goodPct = Math.min(100, Math.max(st.weakPct + 1, Number(good.value) || 70));
+        st.readHighPct = Math.min(100, Math.max(1, Number(readHigh.value) || 80));
         state.today = {};
       });
       toast("সংরক্ষণ হলো");

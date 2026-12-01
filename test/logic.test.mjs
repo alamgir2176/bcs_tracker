@@ -355,3 +355,147 @@ test("load/save with a tiny localStorage stub, and corrupt data recovery", () =>
   assert.ok([...mem.keys()].some((k) => k.includes("corrupt")));
   delete globalThis.localStorage;
 });
+
+/* ---------- combined verdict ---------- */
+
+function readAll(st, exam, times) {
+  for (let i = 0; i < times; i++) for (const t of exam.topics) S.markRead(st, t.id, NOW + i);
+}
+function take(st, routine, exam, score, outOf, at, extra = {}) {
+  const r = S.addAttempt(st, { examId: exam.id, score, outOf, ...extra }, routine, at);
+  assert.ifError(r.error);
+  return r.attempt;
+}
+
+test("verdict: the four combinations and the middle", () => {
+  // good: read well + high score
+  let { st, routine } = fresh();
+  let e = st.exams[2];
+  readAll(st, e, 2);
+  take(st, routine, e, 40, 50, NOW); take(st, routine, e, 42, 50, NOW + 1);
+  assert.equal(L.examVerdict(st, e, routine).kind, "good");
+  // hollow: little read + high score
+  ({ st, routine } = fresh()); e = st.exams[2];
+  S.markRead(st, e.topics[0].id, NOW);
+  take(st, routine, e, 40, 50, NOW); take(st, routine, e, 42, 50, NOW + 1);
+  assert.equal(L.examVerdict(st, e, routine).kind, "hollow");
+  // method: read well + low score
+  ({ st, routine } = fresh()); e = st.exams[2];
+  readAll(st, e, 2);
+  take(st, routine, e, 15, 50, NOW); take(st, routine, e, 18, 50, NOW + 1);
+  assert.equal(L.examVerdict(st, e, routine).kind, "method");
+  // weak: little read + low score
+  ({ st, routine } = fresh()); e = st.exams[2];
+  take(st, routine, e, 15, 50, NOW); take(st, routine, e, 18, 50, NOW + 1);
+  assert.equal(L.examVerdict(st, e, routine).kind, "weak");
+  // mid: between 50% and 70%
+  ({ st, routine } = fresh()); e = st.exams[2];
+  readAll(st, e, 2);
+  take(st, routine, e, 30, 50, NOW); take(st, routine, e, 30, 50, NOW + 1);
+  assert.equal(L.examVerdict(st, e, routine).kind, "mid");
+});
+
+test("verdict: no attempts, no total, single attempt", () => {
+  const { st, routine } = fresh();
+  const e = st.exams[2];
+  assert.equal(L.examVerdict(st, e, routine).kind, "unstarted");
+  S.markRead(st, e.topics[0].id, NOW);
+  assert.equal(L.examVerdict(st, e, routine).kind, "notaken");
+  take(st, routine, e, 12, null, NOW);
+  let v = L.examVerdict(st, e, routine);
+  assert.equal(v.kind, "scoreless");
+  take(st, routine, e, 20, 50, NOW + 1);
+  v = L.examVerdict(st, e, routine);
+  assert.equal(v.tentative, false); // two attempts, one scored: not "tentative single"
+  assert.equal(v.scored, 1);
+  const r2 = fresh();
+  take(r2.st, r2.routine, r2.st.exams[3], 20, 50, NOW);
+  assert.equal(L.examVerdict(r2.st, r2.st.exams[3], r2.routine).tentative, true);
+});
+
+test("verdict: uses last 3 scores, trend, accuracy and the negative-marking flag", () => {
+  const { st, routine } = fresh();
+  const e = st.exams[2];
+  take(st, routine, e, 10, 50, NOW);          // 20%, old
+  take(st, routine, e, 35, 50, NOW + 1);      // 70%
+  take(st, routine, e, 40, 50, NOW + 2);      // 80%
+  take(st, routine, e, 45, 50, NOW + 3);      // 90%
+  const v = L.examVerdict(st, e, routine);
+  assert.ok(Math.abs(v.recent - 0.8) < 1e-9);  // the 20% is outside the last three
+  assert.equal(v.trend, "up");
+  assert.equal(v.n, 4);
+  assert.equal(v.negMissing, true);
+  const a = S.addAttempt(st, { examId: e.id, right: 30, wrong: 10, neg: true, outOf: 50 }, routine, NOW + 4).attempt;
+  const v2 = L.examVerdict(st, e, routine);
+  assert.equal(v2.accuracy, 0.75);
+  assert.equal(v2.trend, "down"); // 90% -> 50%
+  void a;
+});
+
+test("verdict thresholds follow settings; good is always above weak", () => {
+  const { st, routine } = fresh();
+  const e = st.exams[2];
+  readAll(st, e, 2);
+  take(st, routine, e, 30, 50, NOW); take(st, routine, e, 30, 50, NOW + 1); // 60%
+  assert.equal(L.examVerdict(st, e, routine).kind, "mid");
+  st.settings.goodPct = 55;
+  assert.equal(L.examVerdict(st, e, routine).kind, "good");
+  st.settings.weakPct = 65; st.settings.goodPct = 40; // nonsense: good <= weak
+  const T = L.verdictThresholds(st);
+  assert.ok(T.good > T.weak);
+  st.settings.weakPct = 50; st.settings.goodPct = 70; st.settings.readHighPct = 100;
+  take(st, routine, e, 45, 50, NOW + 2); take(st, routine, e, 45, 50, NOW + 3); take(st, routine, e, 45, 50, NOW + 4);
+  S.undoRead(st, e.topics[0].id); // depth now below 100%? target 2, one topic read once
+  assert.equal(L.examVerdict(st, e, routine).kind, "hollow");
+});
+
+test("topic verdict: exact when tagged, a guess otherwise", () => {
+  const { st, routine } = fresh();
+  const e = st.exams[2];
+  take(st, routine, e, 15, 50, NOW); take(st, routine, e, 18, 50, NOW + 1);
+  S.markRead(st, e.topics[0].id, NOW + 2);
+  S.markRead(st, e.topics[1].id, NOW + 2); S.markRead(st, e.topics[1].id, NOW + 3);
+  const ctx = L.buildCtx(st, routine, NOW + 10);
+  const sc = (t) => L.scoreTopic(ctx, e, t);
+  assert.equal(sc(e.topics[4]).tv.key, "unread");
+  assert.equal(sc(e.topics[0]).tv.key, "maybe");   // read once, exam weak
+  assert.equal(sc(e.topics[1]).tv.key, "ok");      // read target times
+  // tag a wrong topic -> sure until re-read
+  take(st, routine, e, 14, 50, NOW + 5, { wrongTopicIds: [e.topics[1].id] }); // tagged AFTER the reads
+  const ctx2 = L.buildCtx(st, routine, NOW + 10);
+  assert.equal(L.scoreTopic(ctx2, e, e.topics[1]).tv.key, "sure");
+  S.markRead(st, e.topics[1].id, NOW + 8); // re-read clears it
+  const ctx2b = L.buildCtx(st, routine, NOW + 10);
+  assert.notEqual(L.scoreTopic(ctx2b, e, e.topics[1]).tv.key, "sure");
+  // all read twice + low score => method => "practice" for read topics
+  const r2 = fresh();
+  const e2 = r2.st.exams[2];
+  readAll(r2.st, e2, 2);
+  take(r2.st, r2.routine, e2, 10, 50, NOW); take(r2.st, r2.routine, e2, 12, 50, NOW + 1);
+  const c3 = L.buildCtx(r2.st, r2.routine, NOW + 10);
+  assert.equal(L.scoreTopic(c3, e2, e2.topics[0]).tv.key, "practice");
+});
+
+test("hollow-good exam lifts its under-read topics in the daily ranking", () => {
+  const { st, routine } = fresh();
+  const e = st.exams[3]; // 5 marks
+  S.markRead(st, e.topics[0].id, NOW);
+  take(st, routine, e, 45, 50, NOW); take(st, routine, e, 45, 50, NOW + 1);
+  const row = L.rankedTopics(st, routine, NOW + 5).find((r) => r.topic.id === e.topics[0].id);
+  assert.ok(row.reasons.includes("স্কোর ভালো, কিন্তু পড়া কম"));
+});
+
+test("attention list: weak before hollow before mid; good and untouched excluded", () => {
+  const { st, routine } = fresh();
+  const [, , eWeak, eHollow, eMid, eGood] = st.exams;
+  take(st, routine, eWeak, 10, 50, NOW); take(st, routine, eWeak, 12, 50, NOW + 1);
+  S.markRead(st, eHollow.topics[0].id, NOW);
+  take(st, routine, eHollow, 45, 50, NOW); take(st, routine, eHollow, 46, 50, NOW + 1);
+  readAll(st, eMid, 2);
+  take(st, routine, eMid, 30, 50, NOW); take(st, routine, eMid, 31, 50, NOW + 1);
+  readAll(st, eGood, 2);
+  take(st, routine, eGood, 45, 50, NOW); take(st, routine, eGood, 46, 50, NOW + 1);
+  const list = L.attentionList(st, routine);
+  assert.deepEqual(list.map((x) => x.v.kind), ["weak", "hollow", "mid"]);
+  assert.ok(!list.some((x) => x.exam.id === eGood.id));
+});

@@ -39,4 +39,4 @@ npm test
 - `js/logic.js` — হিসাব (অগ্রাধিকার, গতি, প্রস্তুতি)
 - `js/store.js` — সংরক্ষণ ও পরিবর্তন
 - `js/app.js`, `js/ui.js`, `css/style.css` — পর্দা
-- `test/logic.test.mjs` — ২৩টা স্বয়ংক্রিয় টেস্ট
+- `test/logic.test.mjs` — ৩০টা স্বয়ংক্রিয় টেস্ট
