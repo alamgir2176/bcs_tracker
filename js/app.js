@@ -3,6 +3,7 @@ import * as S from "./store.js";
 import { h, clear, toast, openModal, confirmModal, sparkline } from "./ui.js";
 import { openResultForm } from "./forms.js";
 import { subjectInfo } from "./blueprint.js";
+import * as D from "./dash.js";
 
 const { toBn, pctText, formatMarks, fmtDate, dayKey } = L;
 const PACK_URL = "data/important-topics.json";
@@ -667,7 +668,16 @@ function analysisScreen() {
   const rs = selectedRoutines();
   if (!rs.length) { wrap.append(noRoutineCard()); return wrap; }
 
+  wrap.append(D.estimateCard(state));
+  wrap.append(D.insightsCard(state));
+  wrap.append(D.modelTrendCard(state));
+  wrap.append(D.subjectMapCard(state));
   for (const r of rs) wrap.append(readinessCard(r, rs.length > 1));
+  for (const r of rs) wrap.append(D.paceCard(state, r));
+  const fn = D.funnelCard(state, rs); if (fn) wrap.append(fn);
+  const ls = D.lossCard(state); if (ls) wrap.append(ls);
+  wrap.append(D.activityCard(state, rs));
+  const ot = D.otherCard(state); if (ot) wrap.append(ot);
   if (activeRoutines().length > 1) wrap.append(compareCard(activeRoutines()));
   wrap.append(attentionCard(rs));
   for (const r of rs) wrap.append(subjectCard(r, rs.length > 1));

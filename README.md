@@ -40,5 +40,6 @@ npm test
 - `js/store.js` — সংরক্ষণ ও পরিবর্তন
 - `js/blueprint.js` — প্রিলির ২০০ নম্বরের মানবন্টন (PSC বদলালে এখানে সম্পাদনা)
 - `js/forms.js` — ফল জমা দেওয়ার ফর্ম
+- `js/dash.js` — বিশ্লেষণের চার্ট (SVG)
 - `js/app.js`, `js/ui.js`, `css/style.css` — পর্দা
-- `test/logic.test.mjs` — ৩৮টা স্বয়ংক্রিয় টেস্ট
+- `test/logic.test.mjs` — ৪৩টা স্বয়ংক্রিয় টেস্ট

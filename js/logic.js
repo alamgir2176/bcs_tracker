@@ -1,3 +1,4 @@
+import { BLUEPRINT, PRELIM_TOTAL, PRELIM_MINUTES } from "./blueprint.js";
 // Pure calculation helpers. No DOM, no storage — so they can be tested in Node.
 
 export const DAY = 86400000;
@@ -528,4 +529,257 @@ export function resultMeta(a) {
     topPct: isNum(a.rank) && isNum(a.examinees) && a.examinees > 0 ? a.rank / a.examinees : null,
     negLoss: hasRW && a.neg ? a.wrong * 0.5 : null,
   };
+}
+
+
+/* ================= dashboard: estimate, subjects, losses, pace, activity, insights ================= */
+
+const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
+const lastN = (a, n) => a.slice(-n);
+
+export function addDays(key, n) {
+  const [y, m, d] = key.split("-").map(Number);
+  return dayKey(new Date(y, m - 1, d + n).getTime());
+}
+
+/** Weekly full model tests (200 marks, prelim style). */
+export function modelSummary(state) {
+  const list = allTests(state, "model").map((t) => ({ t, m: resultMeta(t) })).filter((x) => x.m.pct != null);
+  const pcts = list.map((x) => x.m.pct);
+  const last3 = lastN(pcts, 3);
+  const last5 = lastN(pcts.map((p) => p * PRELIM_TOTAL), 5);
+  let sd = null;
+  if (last5.length >= 3) { const mu = avg(last5); sd = Math.sqrt(avg(last5.map((v) => (v - mu) ** 2))); }
+  const withCut = [...list].reverse().find((x) => x.t.cutoff != null && x.m.outOf);
+  const last = list[list.length - 1] || null;
+  return {
+    n: list.length, list, last, sd,
+    avgPct: avg(last3),
+    avgScore: last3.length ? avg(last3) * PRELIM_TOTAL : null,
+    cutoff200: withCut ? (withCut.t.cutoff / withCut.m.outOf) * PRELIM_TOTAL : null,
+    lastAt: last ? last.t.at : null,
+  };
+}
+
+/**
+ * Per prelim subject: performance from all evidence we have (model-test subject marks, subject tests,
+ * routine exams of that subject) and reading depth from the routine. Coaching exams never enter the
+ * prelim distribution; they only feed the subject they belong to.
+ */
+export function subjectBoard(state) {
+  const T = verdictThresholds(state);
+  const routines = activeRoutines(state);
+  const model = allTests(state, "model");
+  const subjTests = allTests(state, "subject");
+  return BLUEPRINT.map((b) => {
+    const ev = [];
+    const fromModel = model.filter((t) => t.bySubject && t.bySubject[b.id] != null).map((t) => t.bySubject[b.id] / b.marks);
+    if (fromModel.length) ev.push({ w: 3, p: avg(lastN(fromModel, 3)), src: "মডেল টেস্ট" });
+    const fromSubj = subjTests.filter((t) => t.subject === b.id).map((t) => resultMeta(t).pct).filter((p) => p != null);
+    if (fromSubj.length) ev.push({ w: 2, p: avg(lastN(fromSubj, 3)), src: "বিষয়ভিত্তিক টেস্ট" });
+    let wSum = 0, pSum = 0, dSum = 0, dW = 0, cSum = 0;
+    for (const r of routines) {
+      for (const e of routineExams(state, r.id)) {
+        if (e.subject !== b.id) continue;
+        const st = examStats(state, e, r.targetReads);
+        dSum += e.marks * st.depth; cSum += e.marks * st.coverage; dW += e.marks;
+        const v = examVerdict(state, e, r);
+        if (v.recent != null) { pSum += e.marks * v.recent; wSum += e.marks; }
+      }
+    }
+    if (wSum) ev.push({ w: 1, p: pSum / wSum, src: "রুটিনের পরীক্ষা" });
+    const wTot = ev.reduce((a, x) => a + x.w, 0);
+    const pct = wTot ? ev.reduce((a, x) => a + x.w * x.p, 0) / wTot : null;
+    const depth = dW ? dSum / dW : null;
+    let quad = null;
+    if (pct != null && depth != null) {
+      const readHigh = depth >= T.read;
+      quad = pct >= T.good ? (readHigh ? "good" : "hollow") : pct < T.weak ? (readHigh ? "method" : "weak") : "mid";
+    }
+    return { ...b, pct, depth, coverage: dW ? cSum / dW : null, sources: ev.map((x) => x.src), quad, lost: pct != null ? b.marks * (1 - pct) : null };
+  });
+}
+
+/** Likely prelim marks out of 200 as a range, with how much to trust it. */
+export function prelimEstimate(state) {
+  const model = modelSummary(state);
+  const boards = subjectBoard(state);
+  const known = boards.filter((b) => b.pct != null);
+  let value = null, basis = null, confidence = "low";
+  if (model.avgScore != null) {
+    value = model.avgScore; basis = "model"; confidence = model.n >= 3 ? "high" : "medium";
+  } else if (known.length) {
+    const km = known.reduce((a, b) => a + b.marks, 0);
+    const kp = known.reduce((a, b) => a + b.marks * b.pct, 0) / km;
+    value = boards.reduce((a, b) => a + b.marks * (b.pct ?? kp), 0);
+    basis = "subjects"; confidence = known.length >= 8 ? "medium" : "low";
+  }
+  if (value == null) return null;
+  const spread = model.n >= 3 ? Math.max(6, model.sd ?? 6) : model.n >= 1 ? 15 : 20;
+  return {
+    value, spread, low: Math.max(0, value - spread), high: Math.min(PRELIM_TOTAL, value + spread),
+    basis, confidence, modelN: model.n, knownSubjects: known.length, boards,
+    target: state.settings.targetScore ?? null, cutoff: model.cutoff200,
+  };
+}
+
+function sumCounts(list) {
+  let right = 0, wrong = 0, skipped = 0, negLoss = 0, n = 0, secs = [];
+  for (const a of list) {
+    const m = resultMeta(a);
+    if (m.secPerQ != null) secs.push(m.secPerQ);
+    if (!(isNum(a.right) && isNum(a.wrong))) continue;
+    n++; right += a.right; wrong += a.wrong; skipped += isNum(a.skipped) ? a.skipped : 0;
+    if (a.neg) negLoss += a.wrong * 0.5;
+  }
+  const answered = right + wrong;
+  return {
+    n, right, wrong, skipped, negLoss, answered,
+    accuracy: answered ? right / answered : null,
+    skipRate: answered + skipped ? skipped / (answered + skipped) : null,
+    secPerQ: avg(secs),
+  };
+}
+
+/** Where marks go: wrong answers (negative marking) and skipped questions. BCS-type results only. */
+export function lossStats(state) {
+  return sumCounts([...state.attempts, ...allTests(state).filter((t) => t.type !== "other")]);
+}
+
+/** Other job exams are kept apart from BCS readiness. */
+export function otherStats(state) {
+  const list = allTests(state, "other");
+  const pcts = list.map((t) => resultMeta(t).pct).filter((p) => p != null);
+  return { ...sumCounts(list), n: list.length, avgPct: avg(pcts) };
+}
+
+/** Cumulative reading (capped at the target per topic) against the plan, day by day. */
+export function paceSeries(state, routine, now = Date.now()) {
+  const target = routine.targetReads;
+  const events = [];
+  let total = 0;
+  for (const e of routineExams(state, routine.id)) {
+    for (const t of e.topics) { total += target; for (const ts of readList(state, t.id)) events.push({ ts, id: t.id }); }
+  }
+  events.sort((a, b) => a.ts - b.ts);
+  const per = new Map(), byDay = new Map();
+  for (const ev of events) {
+    const c = (per.get(ev.id) || 0) + 1;
+    per.set(ev.id, c);
+    if (c <= target) { const k = dayKey(ev.ts); byDay.set(k, (byDay.get(k) || 0) + 1); }
+  }
+  const startK = routine.startDate;
+  const elapsed = Math.max(0, daysBetweenKeys(startK, dayKey(now)));
+  const pre = [...byDay].filter(([k]) => k < startK).reduce((a, [, v]) => a + v, 0);
+  const actual = [];
+  let cum = 0;
+  for (let i = 0; i <= elapsed; i++) { cum += (i === 0 ? pre : 0) + (byDay.get(addDays(startK, i)) || 0); actual.push(cum); }
+  const pace = paceInfo(state, routine, now);
+  const days = routine.days;
+  const planned = [];
+  for (let i = 0; i <= Math.max(days, elapsed); i++) planned.push(total * Math.min(1, i / days));
+  let projectedIdx = null;
+  if (pace.remainingUnits > 0 && pace.perDay > 0) projectedIdx = elapsed + Math.ceil(pace.remainingUnits / pace.perDay);
+  return { total, days, elapsed, actual, planned, projectedIdx, perDay: pace.perDay, done: cum, plannedNow: planned[Math.min(elapsed, planned.length - 1)], status: pace.status };
+}
+
+/** Where topics get stuck: unread, read once, read to target, and no problem spotted. */
+export function topicFunnel(state, routine, now = Date.now()) {
+  const rows = rankedTopics(state, routine, now);
+  return {
+    total: rows.length,
+    read1: rows.filter((r) => r.count >= 1).length,
+    target: rows.filter((r) => r.count >= routine.targetReads).length,
+    solid: rows.filter((r) => r.tv.key === "ok").length,
+  };
+}
+
+/** Last N weeks, Saturday first (Bangladesh week). Reads per day, and days with any result. */
+export function activityGrid(state, routines, now = Date.now(), weeks = 8) {
+  const ids = new Set(), examIds = new Set();
+  for (const r of routines) for (const e of routineExams(state, r.id)) { examIds.add(e.id); for (const t of e.topics) ids.add(t.id); }
+  const reads = new Map();
+  for (const id of ids) for (const ts of readList(state, id)) { const k = dayKey(ts); reads.set(k, (reads.get(k) || 0) + 1); }
+  const results = new Set();
+  for (const a of state.attempts) if (examIds.has(a.examId)) results.add(dayKey(a.at));
+  for (const t of state.tests || []) results.add(dayKey(t.at));
+  const todayKey = dayKey(now);
+  const td = new Date(now);
+  const rowToday = (td.getDay() + 1) % 7; // Sat = 0
+  const weekStart = new Date(td.getFullYear(), td.getMonth(), td.getDate() - rowToday);
+  const cols = [];
+  let studyDays = 0, countedDays = 0;
+  for (let c = 0; c < weeks; c++) {
+    const col = [];
+    for (let r = 0; r < 7; r++) {
+      const key = dayKey(new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() - (weeks - 1 - c) * 7 + r).getTime());
+      const future = key > todayKey;
+      const n = future ? 0 : reads.get(key) || 0;
+      if (!future) { countedDays++; if (n > 0) studyDays++; }
+      col.push({ key, reads: n, result: !future && results.has(key), future });
+    }
+    cols.push(col);
+  }
+  return { cols, studyDays, countedDays };
+}
+
+export function insights(state, now = Date.now()) {
+  const out = [];
+  const model = modelSummary(state);
+  const est = prelimEstimate(state);
+  const boards = est ? est.boards : subjectBoard(state);
+  const loss = lossStats(state);
+  const routines = activeRoutines(state);
+
+  if (model.lastAt) {
+    const d = daysBetweenKeys(dayKey(model.lastAt), dayKey(now));
+    if (d >= 10) out.push({ pri: 3, tone: "yellow", text: `শেষ মডেল টেস্ট ${toBn(d)} দিন আগে। সপ্তাহে একটা দিলে প্রিলির অনুমান পাকা থাকে।` });
+  }
+  if (model.n >= 2) {
+    const p = model.list.map((x) => x.m.pct);
+    const prev = avg(p.slice(Math.max(0, p.length - 4), p.length - 1));
+    const d = Math.round((p[p.length - 1] - prev) * PRELIM_TOTAL);
+    if (d <= -6) out.push({ pri: 1, tone: "red", text: `শেষ মডেল টেস্টে স্কোর আগের গড়ের চেয়ে প্রায় ${toBn(-d)} নম্বর কম। কোন বিষয়ে নামলো দেখুন।` });
+    else if (d >= 6) out.push({ pri: 6, tone: "green", text: `শেষ মডেল টেস্টে আগের গড়ের চেয়ে প্রায় ${toBn(d)} নম্বর বেশি। এই ধারা ধরে রাখুন।` });
+  }
+  const byLost = boards.filter((b) => b.lost != null).sort((a, b) => b.lost - a.lost);
+  if (byLost.length && byLost[0].lost >= 3) {
+    const b = byLost[0];
+    out.push({ pri: 2, tone: "red", text: `${b.name}-এ সবচেয়ে বেশি নম্বর হারাচ্ছেন (${toBn(b.marks)}-এর মধ্যে আনুমানিক ${toBn(Math.round(b.lost))})। আগে এখানে সময় দিন।` });
+  }
+  const hol = boards.filter((b) => b.quad === "hollow");
+  if (hol.length) out.push({ pri: 3, tone: "yellow", text: `${hol.map((b) => b.short).join(", ")}-এ স্কোর ভালো কিন্তু পড়া কম। আন্দাজে মিলছে কি না মিলিয়ে নিন, পড়াটা সারুন।` });
+  const met = boards.filter((b) => b.quad === "method");
+  if (met.length) out.push({ pri: 3, tone: "yellow", text: `${met.map((b) => b.short).join(", ")}-এ পড়েও স্কোর কম। পড়ার চেয়ে প্রশ্ন সমাধান ও ভুল বিশ্লেষণ বাড়ান।` });
+  const under = boards.filter((b) => b.depth != null && b.depth < 0.3 && b.marks >= 20 && b.quad !== "hollow");
+  if (under.length) out.push({ pri: 4, tone: "yellow", text: `${under.map((b) => `${b.short} (${toBn(b.marks)} নম্বর)`).join(", ")} এখনো কম পড়া। বেশি নম্বরের বিষয়, তাই আগে সারুন।` });
+  if (loss.answered >= 30 && loss.accuracy != null) {
+    if (loss.accuracy < 0.7) {
+      out.push({ pri: 2, tone: "red", text: `উত্তর দেওয়া প্রশ্নের ${pctText(loss.accuracy)} ঠিক${loss.negLoss ? `, নেগেটিভে ${formatMarks(loss.negLoss)} নম্বর গেছে` : ""}। নিশ্চিত না হলে ছেড়ে দিন।` });
+    } else if (loss.accuracy >= 0.85 && loss.skipRate != null && loss.skipRate > 0.25) {
+      out.push({ pri: 4, tone: "accent", text: `নির্ভুলতা ভালো (${pctText(loss.accuracy)}), কিন্তু ${pctText(loss.skipRate)} প্রশ্ন ছাড়ছেন। দুটো অপশন বাদ দিতে পারলে উত্তর দিন। ০.৫ নেগেটিভে এক-তৃতীয়াংশ নিশ্চিত হলেই লাভ।` });
+    }
+  }
+  const mt = sumCounts(model.list.map((x) => x.t));
+  const limit = (PRELIM_MINUTES * 60) / PRELIM_TOTAL;
+  if (mt.secPerQ != null && mt.secPerQ > limit + 4) {
+    out.push({ pri: 4, tone: "yellow", text: `মডেল টেস্টে প্রশ্নপ্রতি গড়ে প্রায় ${toBn(Math.round(mt.secPerQ))} সেকেন্ড। প্রিলিতে ${toBn(PRELIM_TOTAL)} প্রশ্নে ${toBn(PRELIM_MINUTES)} মিনিট ধরলে ${toBn(Math.round(limit))} সেকেন্ডের নিচে থাকতে হবে।` });
+  }
+  if (model.cutoff200 != null && model.last) {
+    const margin = model.last.m.pct * PRELIM_TOTAL - model.cutoff200;
+    if (margin >= 0) out.push({ pri: 5, tone: "green", text: `শেষ মডেল টেস্টে কাট অফের চেয়ে প্রায় ${toBn(Math.round(margin))} নম্বর ওপরে (২০০-র স্কেলে)। আসল BCS কাট অফ আরও কঠিন, তাই ব্যবধান বাড়ান।` });
+    else out.push({ pri: 1, tone: "red", text: `শেষ মডেল টেস্টে কাট অফের চেয়ে প্রায় ${toBn(Math.round(-margin))} নম্বর নিচে (২০০-র স্কেলে)।` });
+  }
+  if (est && est.target != null && est.target - est.value > 5) {
+    out.push({ pri: 2, tone: "yellow", text: `লক্ষ্য ${toBn(est.target)} থেকে প্রায় ${toBn(Math.round(est.target - est.value))} নম্বর পিছিয়ে আছেন।` });
+  }
+  let tbu = 0;
+  for (const r of routines) tbu += takenButUnread(state, r).length;
+  if (tbu > 0) out.push({ pri: 3, tone: "yellow", text: `${toBn(tbu)}টা টপিকে পরীক্ষা দেওয়া হয়ে গেছে, কিন্তু একবারও পড়া হয়নি।` });
+  for (const r of routines) {
+    const pace = paceInfo(state, r, now);
+    if (pace.status === "behind") out.push({ pri: 3, tone: "yellow", text: `“${r.name}” রুটিনে ${toBn(-pace.diffDays)} দিন পিছিয়ে। আজ ${toBn(pace.quota)}টা পড়লে ধরা যাবে।` });
+  }
+  out.sort((a, b) => a.pri - b.pri);
+  return out.slice(0, 4);
 }

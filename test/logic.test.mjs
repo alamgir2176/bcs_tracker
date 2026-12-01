@@ -601,3 +601,59 @@ test("edit / delete / restore a test and edit an attempt", () => {
   assert.equal(a.outOf, 20); assert.equal(a.timeMin, 15);
   assert.ok(S.editAttempt(st, a.id, { score: 30, outOf: 20 }, NOW).error);
 });
+
+/* ---------- dashboard ---------- */
+test("dashboard: no data gives no estimate and no insights crash", () => {
+  const { st } = fresh();
+  assert.equal(L.prelimEstimate(st), null);
+  assert.ok(Array.isArray(L.insights(st, NOW)));
+  assert.equal(L.activityGrid(st, st.routines, NOW).cols.length, 8);
+});
+
+test("dashboard: estimate from model tests, range narrows with more tests", () => {
+  const { st } = fresh();
+  S.addTest(st, { type: "model", score: 120 }, NOW - 14 * DAY);
+  let e = L.prelimEstimate(st);
+  assert.equal(Math.round(e.value), 120); assert.equal(e.confidence, "medium"); assert.equal(e.spread, 15);
+  S.addTest(st, { type: "model", score: 130 }, NOW - 7 * DAY);
+  S.addTest(st, { type: "model", score: 140, cutoff: 100 }, NOW);
+  e = L.prelimEstimate(st);
+  assert.equal(Math.round(e.value), 130); assert.equal(e.confidence, "high"); assert.ok(e.spread < 15);
+  assert.equal(Math.round(e.cutoff), 100);
+});
+
+test("dashboard: subject board uses model per-subject marks; other tests never count", () => {
+  const { st } = fresh();
+  S.addTest(st, { type: "model", score: 100, bySubject: { math: 5, bd: 20 } }, NOW);
+  S.addTest(st, { type: "other", name: "Bank", score: 10, outOf: 100 }, NOW);
+  const b = L.subjectBoard(st);
+  assert.equal(b.length, 12);
+  assert.equal(b.find((x) => x.id === "math").pct, 0.25);
+  assert.ok(Math.abs(b.find((x) => x.id === "bd").pct - 0.8) < 1e-9);
+  assert.equal(L.modelSummary(st).n, 1);
+  assert.equal(L.otherStats(st).n, 1);
+});
+
+test("dashboard: loss stats, funnel, pace and insights", () => {
+  const { st, routine } = fresh({ target: 2 });
+  S.addTest(st, { type: "model", right: 100, wrong: 40, skipped: 60, neg: true, timeMin: 120 }, NOW);
+  const l = L.lossStats(st);
+  assert.equal(l.negLoss, 20); assert.equal(Math.round(l.accuracy * 100), 71);
+  const t = st.exams.find((e) => e.routineId === routine.id).topics[0];
+  S.markRead(st, t.id, NOW - DAY);
+  const f = L.topicFunnel(st, routine, NOW);
+  assert.equal(f.total, 196); assert.equal(f.read1, 1); assert.equal(f.target, 0);
+  const p = L.paceSeries(st, routine, NOW);
+  assert.equal(p.total, 392); assert.equal(p.done, 1);
+  assert.equal(p.actual[p.actual.length - 1], 1);
+  assert.ok(L.insights(st, NOW).length <= 4);
+});
+
+test("dashboard: heat-map starts on Saturday and marks study days", () => {
+  const { st, routine } = fresh();
+  const t = st.exams.find((e) => e.routineId === routine.id).topics[0];
+  S.markRead(st, t.id, NOW);
+  const g = L.activityGrid(st, st.routines, NOW);
+  assert.equal(new Date(g.cols[0][0].key + "T00:00:00").getDay(), 6);
+  assert.equal(g.studyDays, 1);
+});

@@ -232,3 +232,36 @@ dialog.modal::backdrop { background: rgba(0, 0, 0, .45); }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
 .toast span { min-width: 0; }
 .toast button { white-space: nowrap; flex: none; }
+
+/* ---------- dashboard charts ---------- */
+.chart { width: 100%; height: auto; display: block; margin-top: 6px; }
+.chart text { font-family: var(--font); }
+.c-ax { font-size: 10px; fill: var(--muted); }
+.c-lbl { font-size: 11px; fill: var(--ink); }
+.c-lbl.strong { font-weight: 700; font-size: 12px; }
+.c-lbl.tgt { fill: var(--accent); }
+.c-lbl.cut { fill: var(--red); }
+.c-track { fill: var(--grey-soft); }
+.c-range { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
+.c-dot { fill: var(--accent); stroke: var(--card); stroke-width: 1.5; }
+.c-grid { stroke: var(--line); stroke-width: 1; }
+.c-line { fill: none; stroke: var(--green); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.c-plan { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 4 3; opacity: .7; }
+.c-proj { stroke: var(--yellow); stroke-width: 2; stroke-dasharray: 2 4; }
+.c-target { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 5 3; }
+.c-cut { stroke: var(--red); stroke-width: 1.5; stroke-dasharray: 2 3; }
+.q-good { fill: var(--green-soft); } .q-hollow { fill: var(--yellow-soft); }
+.q-method { fill: var(--yellow-soft); opacity: .6; } .q-weak { fill: var(--red-soft); }
+.bub { stroke-width: 1.5; fill-opacity: .85; }
+.b-good { fill: var(--green); stroke: var(--green); } .b-yellow { fill: var(--yellow); stroke: var(--yellow); }
+.b-red { fill: var(--red); stroke: var(--red); } .b-grey { fill: var(--muted); stroke: var(--muted); }
+.c-bub { font-size: 8.5px; fill: #fff; font-weight: 700; pointer-events: none; }
+.hm-0 { fill: var(--grey-soft); } .hm-f { fill: transparent; stroke: var(--line); }
+.hm-1 { fill: var(--accent); opacity: .35; } .hm-2 { fill: var(--accent); opacity: .65; } .hm-3 { fill: var(--accent); }
+.hm-res { fill: var(--yellow); stroke: var(--card); stroke-width: 1; }
+.frow { display: grid; grid-template-columns: 9.5em 1fr 2.2em; gap: 8px; align-items: center; margin-top: 6px; }
+.fnum { text-align: right; font-weight: 700; }
+.bar .g2 { background: var(--green); opacity: .6; } .bar .y { background: var(--yellow); }
+.ins .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
+.ins.red .dot { background: var(--red); } .ins.yellow .dot { background: var(--yellow); }
+.ins.green .dot { background: var(--green); } .ins.accent .dot { background: var(--accent); }

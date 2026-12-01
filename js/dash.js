@@ -1,0 +1,205 @@
+// Dashboard cards. Pure SVG, no libraries. Every chart answers one question and says so in its title.
+import * as L from "./logic.js";
+import { h } from "./ui.js";
+import { PRELIM_TOTAL } from "./blueprint.js";
+
+const { toBn, pctText } = L;
+const NS = "http://www.w3.org/2000/svg";
+
+function s(tag, attrs, ...kids) {
+  const el = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) if (v != null) el.setAttribute(k, v);
+  for (const k of kids.flat()) if (k != null) el.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  return el;
+}
+const svg = (w, hh, ...kids) => s("svg", { viewBox: `0 0 ${w} ${hh}`, class: "chart", role: "img", preserveAspectRatio: "xMidYMid meet" }, ...kids);
+const num = (v) => toBn(Math.round(v));
+const TONE = { red: "red", yellow: "yellow", green: "green", accent: "accent" };
+
+function card(title, hint, ...kids) {
+  return h("div", { class: "card" }, h("h2", null, title), hint ? h("p", { class: "tiny muted", style: "margin:-4px 0 8px" }, hint) : null, ...kids);
+}
+function empty(text) { return h("p", { class: "small muted" }, text); }
+
+/* ---------- 1. likely prelim marks ---------- */
+export function estimateCard(state) {
+  const est = L.prelimEstimate(state);
+  if (!est) {
+    return card("প্রিলিতে সম্ভাব্য নম্বর", null,
+      empty("একটা মডেল টেস্টের ফল দিলেই এখানে ২০০-র মধ্যে আপনার সম্ভাব্য নম্বর দেখা যাবে। সপ্তাহে একটাই যথেষ্ট।"));
+  }
+  const W = 320, x = (v) => 10 + (v / PRELIM_TOTAL) * (W - 20);
+  const g = svg(W, 74,
+    s("rect", { x: 10, y: 30, width: W - 20, height: 12, rx: 6, class: "c-track" }),
+    s("rect", { x: x(est.low), y: 26, width: Math.max(4, x(est.high) - x(est.low)), height: 20, rx: 10, class: "c-range" }),
+    s("circle", { cx: x(est.value), cy: 36, r: 7, class: "c-dot" }),
+    s("text", { x: x(est.value), y: 18, "text-anchor": "middle", class: "c-lbl strong" }, num(est.value)),
+    ...[0, 50, 100, 150, 200].map((t) => s("text", { x: x(t), y: 64, "text-anchor": t === 0 ? "start" : t === 200 ? "end" : "middle", class: "c-ax" }, toBn(t))),
+    est.target != null ? [s("line", { x1: x(est.target), x2: x(est.target), y1: 22, y2: 50, class: "c-target" }), s("text", { x: x(est.target), y: 10, "text-anchor": "middle", class: "c-lbl tgt" }, "লক্ষ্য " + num(est.target))] : null,
+    est.cutoff != null ? [s("line", { x1: x(est.cutoff), x2: x(est.cutoff), y1: 22, y2: 50, class: "c-cut" })] : null);
+  const conf = { high: ["green", "ভরসাযোগ্য"], medium: ["yellow", "মোটামুটি"], low: ["red", "আন্দাজ মাত্র"] }[est.confidence];
+  const why = est.basis === "model"
+    ? `শেষ ${toBn(Math.min(3, est.modelN))}টা মডেল টেস্টের গড় থেকে`
+    : `${toBn(est.knownSubjects)}টা বিষয়ের ফল থেকে আন্দাজ (মডেল টেস্ট দিলে পাকা হবে)`;
+  return card("প্রিলিতে সম্ভাব্য নম্বর", `২০০-র মধ্যে। ${why}।`,
+    h("div", { class: "row wrap", style: "align-items:baseline" },
+      h("span", { class: "big" }, num(est.low) + "–" + num(est.high)),
+      h("span", { class: "pill " + conf[0] }, conf[1])),
+    g,
+    h("p", { class: "tiny muted" },
+      est.cutoff != null ? "লাল দাগ: দেওয়া কাট অফ (২০০-র স্কেলে)। " : "",
+      est.target != null ? "" : "সেটিংসে লক্ষ্য নম্বর দিলে এখানে দাগ পড়বে।"));
+}
+
+/* ---------- 2. model-test trend ---------- */
+export function modelTrendCard(state) {
+  const m = L.modelSummary(state);
+  if (m.n < 2) return card("মডেল টেস্টের ধারা", null, empty(m.n ? "আরেকটা মডেল টেস্ট দিলে ধারা দেখা যাবে।" : "সাপ্তাহিক ২০০ নম্বরের মডেল টেস্টের ফল দিলে এখানে গ্রাফ আসবে।"));
+  const pts = m.list.slice(-10).map((x) => x.m.pct * PRELIM_TOTAL);
+  const W = 320, H = 130, pl = 26, pr = 8, pt = 10, pb = 16;
+  const est = L.prelimEstimate(state);
+  const lines = [est && est.target, m.cutoff200].filter((v) => v != null);
+  const lo = Math.max(0, Math.floor((Math.min(...pts, ...lines) - 10) / 10) * 10);
+  const hi = Math.min(200, Math.ceil((Math.max(...pts, ...lines) + 10) / 10) * 10);
+  const x = (i) => pl + (pts.length === 1 ? 0 : (i / (pts.length - 1)) * (W - pl - pr));
+  const y = (v) => pt + (1 - (v - lo) / (hi - lo)) * (H - pt - pb);
+  const kids = [lo, (lo + hi) / 2, hi].map((t) => [
+    s("line", { x1: pl, x2: W - pr, y1: y(t), y2: y(t), class: "c-grid" }),
+    s("text", { x: pl - 4, y: y(t) + 4, "text-anchor": "end", class: "c-ax" }, toBn(Math.round(t)))]);
+  if (est && est.target != null) kids.push(s("line", { x1: pl, x2: W - pr, y1: y(est.target), y2: y(est.target), class: "c-target" }), s("text", { x: W - pr, y: y(est.target) - 3, "text-anchor": "end", class: "c-lbl tgt" }, "লক্ষ্য"));
+  if (m.cutoff200 != null) kids.push(s("line", { x1: pl, x2: W - pr, y1: y(m.cutoff200), y2: y(m.cutoff200), class: "c-cut" }), s("text", { x: W - pr, y: y(m.cutoff200) - 3, "text-anchor": "end", class: "c-lbl cut" }, "কাট অফ"));
+  kids.push(s("polyline", { points: pts.map((v, i) => `${x(i)},${y(v)}`).join(" "), class: "c-line" }));
+  pts.forEach((v, i) => kids.push(s("circle", { cx: x(i), cy: y(v), r: i === pts.length - 1 ? 4.5 : 3, class: "c-dot" })));
+  kids.push(s("text", { x: x(pts.length - 1), y: y(pts[pts.length - 1]) - 8, "text-anchor": "end", class: "c-lbl strong" }, num(pts[pts.length - 1])));
+  return card("মডেল টেস্টের ধারা", "২০০-র স্কেলে, সর্বশেষ ১০টা। ওপরে উঠলে ভালো।", svg(W, H, kids));
+}
+
+/* ---------- 3. subject quadrant ---------- */
+export function subjectMapCard(state) {
+  const T = L.verdictThresholds(state);
+  const rows = L.subjectBoard(state).filter((b) => b.pct != null && b.depth != null);
+  if (rows.length < 2) return card("বিষয়ের মানচিত্র", null, empty("কয়েকটা বিষয়ের পরীক্ষা দিলে ও পড়া শুরু করলে এখানে মানচিত্র আসবে। মডেল টেস্টে বিষয়ভিত্তিক নম্বর দিলে আরও ভালো হয়।"));
+  const W = 320, H = 250, pl = 28, pr = 10, pt = 10, pb = 28;
+  const x = (d) => pl + Math.min(1, d) * (W - pl - pr), y = (p) => pt + (1 - p) * (H - pt - pb);
+  const kids = [
+    s("rect", { x: x(T.read), y: y(1), width: W - pr - x(T.read), height: y(T.good) - y(1), class: "q-good" }),
+    s("rect", { x: pl, y: y(1), width: x(T.read) - pl, height: y(T.good) - y(1), class: "q-hollow" }),
+    s("rect", { x: x(T.read), y: y(T.weak), width: W - pr - x(T.read), height: y(0) - y(T.weak), class: "q-method" }),
+    s("rect", { x: pl, y: y(T.weak), width: x(T.read) - pl, height: y(0) - y(T.weak), class: "q-weak" }),
+    s("text", { x: W - pr - 4, y: y(1) + 13, "text-anchor": "end", class: "c-ax" }, "ভালো"),
+    s("text", { x: pl + 4, y: y(1) + 13, class: "c-ax" }, "পড়া কম, স্কোর ভালো"),
+    s("text", { x: W - pr - 4, y: y(0) - 5, "text-anchor": "end", class: "c-ax" }, "পড়েও স্কোর কম"),
+    s("text", { x: pl + 4, y: y(0) - 5, class: "c-ax" }, "দুর্বল"),
+    s("line", { x1: pl, x2: pl, y1: pt, y2: H - pb, class: "c-grid" }), s("line", { x1: pl, x2: W - pr, y1: H - pb, y2: H - pb, class: "c-grid" }),
+    s("text", { x: (pl + W - pr) / 2, y: H - 8, "text-anchor": "middle", class: "c-ax" }, "পড়ার গভীরতা →"),
+    s("text", { x: 10, y: (pt + H - pb) / 2, "text-anchor": "middle", transform: `rotate(-90 10 ${(pt + H - pb) / 2})`, class: "c-ax" }, "স্কোর →"),
+  ];
+  for (const b of rows) {
+    const cls = { good: "b-good", hollow: "b-yellow", method: "b-yellow", weak: "b-red", mid: "b-grey" }[b.quad];
+    const r = 5 + (b.marks / 25) * 9;
+    const cx = Math.min(W - pr - r, Math.max(pl + r + 1, x(b.depth))), cy = Math.min(H - pb - r, Math.max(pt + r, y(b.pct)));
+    kids.push(s("circle", { cx, cy, r, class: "bub " + cls }), s("text", { x: cx, y: cy + 3.5, "text-anchor": "middle", class: "c-bub" }, b.short.length > 4 ? b.short.slice(0, 4) : b.short));
+  }
+  return card("বিষয়ের মানচিত্র", "বৃত্ত যত বড়, প্রিলিতে নম্বর তত বেশি। নিচের বাঁ দিকের বৃত্ত আগে ধরুন।", svg(W, H, kids));
+}
+
+/* ---------- 4. topic funnel ---------- */
+export function funnelCard(state, routines) {
+  const rows = routines.map((r) => ({ r, f: L.topicFunnel(state, r) })).filter((x) => x.f.total);
+  if (!rows.length) return null;
+  const card0 = card("টপিক কোথায় আটকে আছে", "মোট থেকে ধাপে ধাপে কতগুলো এগিয়েছে।");
+  for (const { r, f } of rows) {
+    if (rows.length > 1) card0.append(h("h3", null, r.name));
+    const steps = [["মোট টপিক", f.total, "a"], ["অন্তত একবার পড়া", f.read1, "y"], [`${toBn(r.targetReads)} বার পড়া (লক্ষ্য)`, f.target, "g"], ["কোনো সমস্যা নেই", f.solid, "g2"]];
+    for (const [label, v, c] of steps) {
+      card0.append(h("div", { class: "frow" },
+        h("span", { class: "flabel small" }, label),
+        h("div", { class: "bar thin" }, h("i", { class: c, style: `width:${(v / f.total) * 100}%` })),
+        h("span", { class: "fnum small" }, toBn(v))));
+    }
+    const lost = f.read1 - f.target;
+    if (f.total - f.read1 > 0 || lost > 0) {
+      card0.append(h("p", { class: "tiny muted", style: "margin-top:6px" },
+        f.total - f.read1 > 0 ? `${toBn(f.total - f.read1)}টা এখনো ছোঁয়াই হয়নি। ` : "",
+        lost > 0 ? `${toBn(lost)}টা একবার পড়ে থেমে আছে, রিভিশন লাগবে।` : ""));
+    }
+  }
+  return card0;
+}
+
+/* ---------- 5. pace ---------- */
+export function paceCard(state, r) {
+  const p = L.paceSeries(state, r);
+  const label = { ahead: ["green", "এগিয়ে"], ok: ["accent", "ঠিক গতিতে"], behind: ["yellow", "পিছিয়ে"], overdue: ["red", "সময় পেরিয়েছে"], done: ["green", "শেষ"] }[p.status] || ["accent", "চলছে"];
+  const c = card(`গতি: ${r.name}`, "সবুজ রেখা আপনার আসল পড়া, ধূসর রেখা পরিকল্পনা।");
+  if (p.total === 0) { c.append(empty("এই রুটিনে টপিক নেই।")); return c; }
+  const W = 320, H = 130, pl = 30, pr = 8, pt = 10, pb = 18;
+  const n = Math.max(p.days, p.elapsed, p.projectedIdx || 0, 1);
+  const x = (i) => pl + (i / n) * (W - pl - pr), y = (v) => pt + (1 - v / p.total) * (H - pt - pb);
+  const kids = [0, p.total / 2, p.total].map((t) => [s("line", { x1: pl, x2: W - pr, y1: y(t), y2: y(t), class: "c-grid" }), s("text", { x: pl - 4, y: y(t) + 4, "text-anchor": "end", class: "c-ax" }, toBn(Math.round(t)))]);
+  kids.push(s("polyline", { points: p.planned.map((v, i) => `${x(i)},${y(v)}`).join(" "), class: "c-plan" }));
+  if (p.projectedIdx != null && p.projectedIdx > p.elapsed) kids.push(s("line", { x1: x(p.elapsed), y1: y(p.done), x2: x(p.projectedIdx), y2: y(p.total), class: "c-proj" }));
+  kids.push(s("polyline", { points: p.actual.map((v, i) => `${x(i)},${y(v)}`).join(" "), class: "c-line" }), s("circle", { cx: x(p.elapsed), cy: y(p.done), r: 4, class: "c-dot" }));
+  kids.push(s("text", { x: pl, y: H - 4, class: "c-ax" }, "১ম দিন"), s("text", { x: W - pr, y: H - 4, "text-anchor": "end", class: "c-ax" }, `${toBn(n)}তম দিন`));
+  c.append(h("div", { class: "row wrap" }, h("span", { class: "pill " + label[0] }, label[1]), h("span", { class: "small muted" }, `${toBn(p.elapsed + 1)}তম দিন · ${toBn(p.done)}/${toBn(p.total)} পড়া হয়েছে`)), svg(W, H, kids));
+  if (p.projectedIdx != null && p.projectedIdx > p.days) c.append(h("p", { class: "tiny muted" }, `এই গতিতে শেষ হবে প্রায় ${toBn(p.projectedIdx)}তম দিনে, পরিকল্পনা ছিল ${toBn(p.days)} দিনের।`));
+  return c;
+}
+
+/* ---------- 6. where marks go ---------- */
+export function lossCard(state) {
+  const l = L.lossStats(state);
+  if (!l.n || l.answered < 10) return null;
+  const tot = l.right + l.wrong + l.skipped;
+  const seg = (v, cls) => h("i", { class: cls, style: `width:${(v / tot) * 100}%` });
+  const c = card("নম্বর কোথায় যাচ্ছে", `ঠিক/ভুল/স্কিপ দেওয়া ${toBn(l.n)}টা ফল মিলিয়ে।`,
+    h("div", { class: "bar" }, seg(l.right, "g"), seg(l.wrong, "r"), seg(l.skipped, "y")),
+    h("div", { class: "row wrap tiny", style: "margin-top:6px" },
+      h("span", { class: "pill green" }, `ঠিক ${toBn(l.right)}`), h("span", { class: "pill red" }, `ভুল ${toBn(l.wrong)}`), h("span", { class: "pill yellow" }, `স্কিপ ${toBn(l.skipped)}`)),
+    h("div", { class: "kv", style: "margin-top:8px" },
+      h("span", null, "উত্তর দেওয়াগুলোর নির্ভুলতা"), h("span", null, pctText(l.accuracy)),
+      l.negLoss ? [h("span", null, "নেগেটিভে গেছে"), h("span", null, `${L.formatMarks(l.negLoss)} নম্বর`)] : null,
+      l.secPerQ != null ? [h("span", null, "প্রশ্নপ্রতি সময়"), h("span", null, `${toBn(Math.round(l.secPerQ))} সেকেন্ড`)] : null));
+  c.append(h("p", { class: "tiny muted", style: "margin-top:6px" }, "০.৫ নেগেটিভে দুটো অপশন বাদ দিয়ে এক-তৃতীয়াংশ নিশ্চিত হলেও উত্তর দেওয়া লাভজনক। এক-চতুর্থাংশ নিশ্চিত হলে ছেড়ে দিন।"));
+  return c;
+}
+
+/* ---------- 7. consistency heat-map ---------- */
+export function activityCard(state, routines) {
+  const g = L.activityGrid(state, routines);
+  const W = 320, cell = 28, gap = 6, left = 4;
+  const kids = [];
+  const days = ["শ", "র", "সো", "ম", "বু", "বৃ", "শু"];
+  const max = Math.max(1, ...g.cols.flat().map((d) => d.reads));
+  const lvl = (n) => (n === 0 ? 0 : n <= max / 3 ? 1 : n <= (2 * max) / 3 ? 2 : 3);
+  g.cols.forEach((col, ci) => col.forEach((d, ri) => {
+    const px = left + 22 + ci * 36, py = ri * 17;
+    kids.push(s("rect", { x: px, y: py, width: 22, height: 14, rx: 3, class: d.future ? "hm-f" : "hm-" + lvl(d.reads) }));
+    if (d.result) kids.push(s("circle", { cx: px + 11, cy: py + 7, r: 2.6, class: "hm-res" }));
+  }));
+  days.forEach((t, i) => kids.push(s("text", { x: 0, y: i * 17 + 11, class: "c-ax" }, t)));
+  const c = card("নিয়মিততা", "গত ৮ সপ্তাহ, শনি থেকে শুক্র। ঘর যত গাঢ়, তত বেশি টপিক পড়া। ডট মানে ঐ দিন ফল জমা দিয়েছেন।",
+    svg(W, 7 * 17, kids),
+    h("p", { class: "small" }, `${toBn(g.countedDays)} দিনের মধ্যে ${toBn(g.studyDays)} দিন পড়েছেন।`));
+  return c;
+}
+
+/* ---------- 8. insights ---------- */
+export function insightsCard(state) {
+  const list = L.insights(state);
+  const c = card("এখন কী করবেন", "আপনার ডেটা থেকে সবচেয়ে জরুরি কয়েকটা কথা।");
+  if (!list.length) { c.append(empty("আরও কিছু পড়া ও ফল জমা পড়লে এখানে পরামর্শ আসবে।")); return c; }
+  const ul = h("ul", { class: "rows" });
+  for (const it of list) ul.append(h("li", { class: "trow ins " + (TONE[it.tone] || "") }, h("span", { class: "dot" }), h("span", { class: "grow small" }, it.text)));
+  c.append(ul);
+  return c;
+}
+
+/* ---------- other-job exams ---------- */
+export function otherCard(state) {
+  const o = L.otherStats(state);
+  if (!o.n) return null;
+  return card("অন্য চাকরির পরীক্ষা", "BCS-এর হিসাবে ধরা হয় না, আলাদা রাখা।",
+    h("div", { class: "kv" }, h("span", null, "মোট"), h("span", null, `${toBn(o.n)} টা`), h("span", null, "গড় স্কোর"), h("span", null, pctText(o.avgPct)),
+      o.accuracy != null ? [h("span", null, "নির্ভুলতা"), h("span", null, pctText(o.accuracy))] : null));
+}
