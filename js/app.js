@@ -193,10 +193,12 @@ function todayScreen() {
 function todayCard(r, showName, idx) {
   const plan = state.today[r.id];
   const pace = L.paceInfo(state, r);
-  const doneToday = S.readsToday(state, r);
   const ctx = L.buildCtx(state, r);
   const goal = plan.ids.length;
   const todayK = dayKey(now());
+  // progress counts only today's planned topics; reading anything else is welcome and shown as a bonus
+  const doneToday = plan.ids.filter((id) => (state.reads[id] || []).some((ts) => dayKey(ts) === todayK)).length;
+  const extraToday = Math.max(0, S.readsToday(state, r) - doneToday);
 
   const card = h("div", { class: "card" });
   card.append(h("div", { class: "spread" },
@@ -206,6 +208,7 @@ function todayCard(r, showName, idx) {
       h("div", { class: "small muted" }, pace.status === "done" ? "লক্ষ্য পূরণ হয়েছে, হালকা রিভিশন" : `দিন ${toBn(Math.min(pace.elapsed + 1, pace.days))} / ${toBn(pace.days)}`)),
     paceChip(pace)));
   card.append(h("div", { class: "bar", style: "margin-top:10px" }, h("i", { class: "a", style: `width:${goal ? Math.min(100, (doneToday / goal) * 100) : 0}%` })));
+  if (extraToday > 0) card.append(h("div", { class: "tiny muted", style: "margin-top:6px" }, `তালিকার বাইরে আরও ${toBn(extraToday)}টা পড়েছেন, এগুলোও মোট হিসাবে ধরা হয়েছে।`));
 
   if (pace.heavy) {
     card.append(h("div", { class: "banner", style: "margin:10px 0 0" },
