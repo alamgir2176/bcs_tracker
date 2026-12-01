@@ -111,7 +111,8 @@ export function addPack(state, pack, now = Date.now()) {
       no: e.no ?? null,
       name: e.name,
       subject: e.subject || "other",
-      marks: e.marks,
+      marks: e.marks > 0 ? e.marks : 1,
+      marksKnown: e.marks > 0,
       note: e.note || "",
       topics: e.topics.map((t) => ({ id: prefix + t.id, name: t.name, grp: t.grp || "" })),
       deletedAt: null,
@@ -129,12 +130,12 @@ export function refreshPack(state, pack) {
     if (!e) {
       state.exams.push({
         id: pe.id, routineId: r.id, no: pe.no ?? null, name: pe.name, subject: pe.subject || "other",
-        marks: pe.marks, note: pe.note || "",
+        marks: pe.marks > 0 ? pe.marks : 1, marksKnown: pe.marks > 0, note: pe.note || "",
         topics: pe.topics.map((t) => ({ id: t.id, name: t.name, grp: t.grp || "" })), deletedAt: null,
       });
       continue;
     }
-    e.name = pe.name; e.marks = pe.marks; e.note = pe.note || ""; e.subject = pe.subject || e.subject;
+    e.name = pe.name; e.marks = pe.marks > 0 ? pe.marks : 1; e.marksKnown = pe.marks > 0; e.note = pe.note || ""; e.subject = pe.subject || e.subject;
     for (const pt of pe.topics) {
       const t = e.topics.find((x) => x.id === pt.id);
       if (t) { t.name = pt.name; t.grp = pt.grp || ""; }

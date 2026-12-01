@@ -8,6 +8,11 @@ import * as D from "./dash.js";
 const { toBn, pctText, formatMarks, fmtDate, dayKey } = L;
 const PACK_URL = "data/important-topics.json";
 const BUILTIN_ID = "important-topics";
+// Ready-made routines shipped with the app. Adding one later is a single tap in Settings.
+const PACKS = [
+  { id: "important-topics", url: PACK_URL, label: "গুরুত্বপূর্ণ টপিকের রুটিন (২৫টা পরীক্ষা)" },
+  { id: "full-100-days", url: "data/full-100-days.json", label: "১০০ দিনের পূর্ণাঙ্গ সিলেবাসের রুটিন (৪৩টা পরীক্ষা)" },
+];
 
 let state;
 let saveFailed = false;
@@ -281,7 +286,7 @@ function takenUnreadCard(list, multi) {
     ul.append(h("li", { class: "trow" },
       h("div", { class: "grow" },
         h("div", { class: "tname" }, x.topic.grp ? h("span", { class: "grp" }, x.topic.grp) : null, x.topic.name),
-        h("div", { class: "tsub" }, `${x.exam.name} · ${formatMarks(x.exam.marks)} নম্বর${multi ? " · " + x.routine.name : ""}`)),
+        h("div", { class: "tsub" }, `${[x.exam.name, L.marksText(x.exam), multi ? x.routine.name : ""].filter(Boolean).join(" · ")}`)),
       h("button", { class: "plus", type: "button", "aria-label": "পড়লাম", on: { click: () => commit(() => S.markRead(state, x.topic.id)) } }, "+১")));
   }
   card.append(ul);
@@ -384,7 +389,7 @@ function examCard(r, e) {
   return h("button", { class: "card exam-card", type: "button", on: { click: () => go("exam/" + encodeURIComponent(e.id)) } },
     h("div", { class: "spread" },
       h("div", { class: "grow" }, h("h3", null, e.name), h("div", { class: "tiny muted" }, subjectName(r, e.subject))),
-      h("span", { class: "marks" }, `${formatMarks(e.marks)} নম্বর`)),
+      h("span", { class: "marks" }, L.marksText(e))),
     verdictBadge(v),
     h("div", { style: "margin:10px 0 6px" }, segBar(st)),
     h("div", { class: "row wrap small" },
@@ -411,7 +416,7 @@ function examScreen(exam) {
   const sum = h("div", { class: "card" },
     h("div", { class: "spread" },
       h("div", { class: "small muted" }, `${subjectName(r, exam.subject)} · ${r.name}`),
-      h("span", { class: "marks" }, `${formatMarks(exam.marks)} নম্বর`)),
+      h("span", { class: "marks" }, L.marksText(exam))),
     h("div", { style: "margin:10px 0 8px" }, segBar(st)),
     h("div", { class: "row wrap small" },
       h("span", null, `${toBn(st.read1)}/${toBn(st.total)} পড়া`),
@@ -635,7 +640,7 @@ function examFormModal(exam) {
   if (!routines.length) { toast("আগে একটা রুটিন যোগ করুন"); return; }
   const err = h("div", { class: "err", role: "alert" });
   const text = h("textarea", { class: "input", placeholder: "প্রথম লাইনে পরীক্ষার নাম\nনম্বর: ৫ (ঐচ্ছিক)\nতারপর প্রতি লাইনে একটা টপিক" });
-  if (exam) text.value = [exam.name, `নম্বর: ${exam.marks}`, ...exam.topics.map((t) => t.name)].join("\n");
+  if (exam) text.value = [exam.name, exam.marksKnown === false ? null : `নম্বর: ${exam.marks}`, ...exam.topics.map((t) => t.name)].filter((x) => x != null).join("\n");
   const preselected = ui.routineId !== "all" && routines.some((r) => r.id === ui.routineId) ? ui.routineId : (exam ? exam.routineId : routines[0].id);
   const rsel = h("select", { class: "input" }, routines.map((r) => h("option", { value: r.id, selected: r.id === preselected }, r.name)));
   const ssel = h("select", { class: "input" });
@@ -716,7 +721,7 @@ function attentionCard(rs) {
     const info = L.VERDICT_INFO[x.v.kind];
     ul.append(h("li", { class: "trow" },
       h("div", { class: "grow" },
-        h("div", { class: "tname" }, x.exam.name, h("span", { class: "muted small" }, ` · ${formatMarks(x.exam.marks)} নম্বর`)),
+        h("div", { class: "tname" }, x.exam.name, L.marksText(x.exam) ? h("span", { class: "muted small" }, ` · ${L.marksText(x.exam)}`) : null),
         h("div", { class: "tsub" }, `${subjectName(x.routine, x.exam.subject)}${multi ? " · " + x.routine.name : ""} · স্কোর ${pctText(x.v.recent)} · পড়া ${pctText(x.v.depth)}`),
         h("div", { class: "reasons" }, h("span", { class: "pill " + info.tone }, info.label + (x.v.tentative ? " · ১ বারের ফল" : "")))),
       h("button", { class: "btn", type: "button", on: { click: () => go("exam/" + encodeURIComponent(x.exam.id)) } }, "খুলুন")));
@@ -971,7 +976,16 @@ function newRoutineCard() {
     if (res.error) { toast(res.error); return; }
     persist(); render(); toast(`“${res.routine.name}” যোগ হলো`);
   } } });
-  const hasBuiltin = state.routines.some((r) => r.packId === BUILTIN_ID);
+  const readyMade = PACKS.filter((p) => !state.routines.some((r) => r.packId === p.id)).map((p) =>
+    h("button", { class: "btn", type: "button", on: { click: async () => {
+      try {
+        const pack = await (await fetch(p.url, { cache: "no-cache" })).json();
+        const res = S.addPack(state, pack);
+        if (res.error) { toast(res.error); return; }
+        ui.routineId = res.routine.id;
+        persist(); render(); toast(`“${res.routine.name}” যোগ হলো। আগের রুটিনের ডাটা যেমন ছিল তেমনই আছে।`);
+      } catch { toast("রুটিন লোড করা যায়নি, ইন্টারনেট দেখুন"); }
+    } } }, `যোগ করুন: ${p.label}`));
   return h("div", { class: "card" },
     h("h2", null, "নতুন রুটিন"),
     h("div", { class: "inline" }, h("label", { class: "field" }, "নাম", name), h("label", { class: "field" }, "কত দিন", days)),
@@ -984,16 +998,9 @@ function newRoutineCard() {
         toast("রুটিন তৈরি হয়েছে। এবার “পরীক্ষা” ট্যাব থেকে পরীক্ষা যোগ করুন।");
       } } }, "ফাঁকা রুটিন বানান"),
       h("button", { class: "btn", type: "button", on: { click: () => file.click() } }, "রুটিন ফাইল (JSON) যোগ করুন"),
-      hasBuiltin ? null : h("button", { class: "btn", type: "button", on: { click: async () => {
-        try {
-          const pack = await (await fetch(PACK_URL, { cache: "no-cache" })).json();
-          const res = S.addPack(state, pack);
-          if (res.error) { toast(res.error); return; }
-          persist(); render(); toast("গুরুত্বপূর্ণ টপিকের রুটিন যোগ হলো");
-        } catch { toast("রুটিন লোড করা যায়নি, ইন্টারনেট দেখুন"); }
-      } } }, "গুরুত্বপূর্ণ টপিকের রুটিন যোগ করুন"),
+      ...readyMade,
       file),
-    h("p", { class: "tiny muted", style: "margin-top:8px" }, "পরে পূর্ণাঙ্গ সিলেবাসের ফাইল এলে “রুটিন ফাইল যোগ করুন” দিয়ে ঢুকাবেন।"));
+    h("p", { class: "tiny muted", style: "margin-top:8px" }, "প্রতিটা রুটিনের পড়া, স্কোর ও পরীক্ষা আলাদা থাকে। উপরের চিপ থেকে রুটিন বদলে দেখা যায়।"));
 }
 
 function doExport() {
@@ -1081,9 +1088,11 @@ async function boot() {
       state.settings.seeded = true;
       persist();
       render();
-    } else if (state.routines.some((r) => r.packId === BUILTIN_ID)) {
-      const pack = await fetchPack();
-      if (S.refreshPack(state, pack)) { persist(); render(); }
+    } else {
+      for (const p of PACKS.filter((x) => state.routines.some((r) => r.packId === x.id))) {
+        const res = await fetch(p.url, { cache: "no-cache" });
+        if (res.ok && S.refreshPack(state, await res.json())) { persist(); render(); }
+      }
     }
   } catch (e) {
     if (!state.routines.length) {

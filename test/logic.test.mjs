@@ -697,3 +697,80 @@ test("exam plan: changing days or planBy rebuilds today's plan", () => {
   S.updateRoutine(st, routine.id, { planBy: "smart" });
   assert.equal(routine.planBy, "smart");
 });
+
+/* ---------- 100-day full-syllabus routine ---------- */
+const pack100 = JSON.parse(readFileSync(new URL("../data/full-100-days.json", import.meta.url), "utf8"));
+
+test("100-day pack: valid, 43 exams, unique ids, marks not invented", () => {
+  assert.deepEqual(L.validatePack(pack100), []);
+  assert.equal(pack100.exams.length, 43);
+  assert.equal(pack100.days, 100);
+  assert.ok(pack100.exams.every((e) => e.marks == null), "no marks stated in the PDF");
+  const ids = pack100.exams.flatMap((e) => e.topics.map((t) => t.id));
+  assert.equal(new Set(ids).size, ids.length);
+  const subj = new Set(pack100.subjects.map((s) => s.id));
+  assert.ok(pack100.exams.every((e) => subj.has(e.subject)));
+});
+
+test("100-day pack: spot-check against the PDF", () => {
+  const ex = (n) => pack100.exams.find((e) => e.no === n);
+  assert.equal(ex(3).topics.length, 1);
+  assert.ok(ex(3).topics[0].name.startsWith("সম্পূর্ণ সিলেবাস"));
+  assert.equal(ex(4).topics.length, 10);                  // 5 computer + 5 IT items
+  assert.equal(ex(5).topics.length, 14);                  // 6 + 8
+  assert.equal(ex(10).topics.length, 4);
+  assert.equal(ex(11).topics.length, 3);
+  assert.deepEqual(ex(33).topics.map((t) => t.grp), ["i", "iii", "iv"]); // numbering as printed
+  assert.deepEqual(ex(36).topics.map((t) => t.grp), ["i", "ii", "iii", "iv", "v"]);
+  assert.equal(ex(13).topics.filter((t) => t.grp === "ভৌত").length, 34);
+  assert.equal(ex(13).topics.filter((t) => t.grp === "আধুনিক").length, 15);
+  assert.equal(ex(14).topics.filter((t) => t.grp === "জীব").length, 20);
+  assert.equal(ex(14).topics.filter((t) => t.grp === "আধুনিক").length, 17);
+  assert.equal(ex(22).topics.length, 7); assert.equal(ex(23).topics.length, 5);
+  assert.equal(ex(37).topics.length, 7); assert.equal(ex(40).topics.length, 5);
+  assert.equal(ex(42).topics.length, 3);
+  assert.ok(ex(14).topics.some((t) => t.name === "ইম্যুনাইজেশন এবং ভ্যাকসিনেশন"));
+  assert.ok(ex(43).topics[0].name.includes("সাম্প্রতিক বিষয়াবলি"));
+});
+
+test("100-day pack lives beside the first routine without touching its progress", () => {
+  const { st, routine } = fresh();
+  S.markRead(st, st.exams.find((e) => e.routineId === routine.id).topics[0].id, NOW);
+  const res = S.addPack(st, pack100, NOW);
+  assert.ok(!res.error, res.error);
+  assert.equal(st.routines.length, 2);
+  assert.equal(res.routine.days, 100);
+  assert.equal(L.routineProgress(st, res.routine).doneUnits, 0);
+  assert.equal(L.routineProgress(st, routine).doneUnits, 1);
+  const e1 = st.exams.find((e) => e.routineId === res.routine.id);
+  assert.equal(e1.marksKnown, false);
+  assert.equal(L.marksText(e1), "");
+  assert.equal(L.marksText(st.exams.find((e) => e.routineId === routine.id)), "৮ নম্বর");
+  assert.ok(S.addPack(st, pack100, NOW).error, "adding twice is refused");
+});
+
+test("100-day plan: one exam a day, a giant science list is taken in chunks", () => {
+  const st = S.emptyState(NOW);
+  const { routine } = S.addPack(st, pack100, NOW);
+  const ids = S.ensureToday(st, routine, NOW).ids;
+  const exam1 = st.exams.find((e) => e.routineId === routine.id && e.no === 1);
+  assert.ok(exam1.topics.every((t) => ids.includes(t.id)));
+  // jump the science exam to the front by reading everything before it
+  for (const e of st.exams.filter((x) => x.no < 13)) for (const t of e.topics) { S.markRead(st, t.id, NOW - DAY); S.markRead(st, t.id, NOW - DAY); }
+  delete st.today[routine.id];
+  const sci = S.ensureToday(st, routine, NOW).ids;
+  assert.ok(sci.length >= 12 && sci.length <= 20, "chunk size: " + sci.length);
+  assert.equal(examsIn(st, sci).size, 1);
+});
+
+test("other-job profile: separate, with trend, accuracy and gap to model tests", () => {
+  const { st } = fresh();
+  for (const [i, sc] of [50, 55, 60, 70, 75].entries()) S.addTest(st, { type: "other", name: "Bank " + i, score: sc, outOf: 100, cutoff: 60 }, NOW - (10 - i) * DAY);
+  S.addTest(st, { type: "model", score: 140 }, NOW);
+  const o = L.otherStats(st);
+  assert.equal(o.n, 5); assert.equal(Math.round(o.avgPct * 100), 62);
+  assert.ok(o.trend > 0.1); assert.equal(o.cutN, 5);
+  assert.ok(o.vsModel < 0, "other scores sit below the model-test average here");
+  assert.equal(L.modelSummary(st).n, 1);
+  assert.equal(L.lossStats(st).n, 0);
+});

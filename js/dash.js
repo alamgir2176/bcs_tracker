@@ -1,6 +1,6 @@
 // Dashboard cards. Pure SVG, no libraries. Every chart answers one question and says so in its title.
 import * as L from "./logic.js";
-import { h } from "./ui.js";
+import { h, sparkline } from "./ui.js";
 import { PRELIM_TOTAL } from "./blueprint.js";
 
 const { toBn, pctText } = L;
@@ -195,11 +195,26 @@ export function insightsCard(state) {
   return c;
 }
 
-/* ---------- other-job exams ---------- */
+/* ---------- other-job exams: a separate profile, never mixed into BCS readiness ---------- */
 export function otherCard(state) {
   const o = L.otherStats(state);
   if (!o.n) return null;
-  return card("অন্য চাকরির পরীক্ষা", "BCS-এর হিসাবে ধরা হয় না, আলাদা রাখা।",
-    h("div", { class: "kv" }, h("span", null, "মোট"), h("span", null, `${toBn(o.n)} টা`), h("span", null, "গড় স্কোর"), h("span", null, pctText(o.avgPct)),
-      o.accuracy != null ? [h("span", null, "নির্ভুলতা"), h("span", null, pctText(o.accuracy))] : null));
+  const c = card("অন্য চাকরির পরীক্ষার প্রোফাইল", "রিয়েল পরীক্ষায় আপনার কাজ কেমন যাচ্ছে। BCS-এর হিসাবে ধরা হয় না।");
+  if (o.pcts.length >= 2) c.append(sparkline(o.pcts));
+  const rows = [["পরীক্ষা দিয়েছেন", `${toBn(o.n)} টা`]];
+  if (o.avgPct != null) rows.push(["গড় স্কোর", pctText(o.avgPct)], ["সেরা / সর্বশেষ", `${pctText(o.best)} / ${pctText(o.last)}`]);
+  if (o.trend != null) rows.push(["শুরুর তুলনায় গতি", (o.trend >= 0 ? "▲ " : "▼ ") + toBn(Math.round(Math.abs(o.trend) * 100)) + " পয়েন্ট"]);
+  if (o.accuracy != null) rows.push(["নির্ভুলতা (উত্তর দেওয়াগুলোর)", pctText(o.accuracy)]);
+  if (o.secPerQ != null) rows.push(["প্রশ্নপ্রতি সময়", `${toBn(Math.round(o.secPerQ))} সেকেন্ড`]);
+  if (o.cutN) rows.push(["আনুমানিক কাট অফের ব্যবধান", (o.cutMargin >= 0 ? "+" : "−") + toBn(Math.round(Math.abs(o.cutMargin) * 100)) + " পয়েন্ট"]);
+  c.append(h("div", { class: "kv", style: "margin-top:8px" }, rows.flat().map((t) => h("span", null, t))));
+  if (o.vsModel != null) {
+    const d = Math.round(o.vsModel * 100);
+    c.append(h("p", { class: "tiny muted", style: "margin-top:8px" },
+      Math.abs(d) < 3 ? "রিয়েল পরীক্ষার ফল আপনার মডেল টেস্টের কাছাকাছি, অর্থাৎ প্রস্তুতির অনুমান বাস্তবের সাথে মিলছে।"
+        : d < 0 ? `রিয়েল পরীক্ষায় স্কোর মডেল টেস্টের চেয়ে ${toBn(-d)} পয়েন্ট কম। চাপে বা সময়ে সমস্যা হচ্ছে কি না দেখুন।`
+          : `রিয়েল পরীক্ষায় স্কোর মডেল টেস্টের চেয়ে ${toBn(d)} পয়েন্ট বেশি। ভালো লক্ষণ।`));
+  }
+  c.append(h("p", { class: "tiny muted" }, "কাট অফ আনুমানিক ও নম্বর কোচিংয়ের উত্তরমালা ধরা হলে এগুলো মোটামুটি ধারণা, সঠিক হিসাব নয়।"));
+  return c;
 }

@@ -265,7 +265,10 @@ function pickByExam(state, routine, size, excludeIds, now, whole) {
   for (const x of exams) {
     if (out.length >= size) break;
     const topics = [...x.todo].sort((a, b) => readCount(state, a.id) - readCount(state, b.id));
-    for (const t of topics) { if (!whole && out.length >= size) break; out.push(t.id); }
+    // a huge exam (e.g. a 50-item science list) is taken in chunks over several days, not all at once
+    const big = topics.length > Math.max(size * 2, 15);
+    const take = !whole ? Math.max(0, size - out.length) : big ? Math.max(size, 12) : topics.length;
+    for (const t of topics.slice(0, take)) out.push(t.id);
   }
   return out;
 }
@@ -421,7 +424,7 @@ export function validatePack(p) {
       const where = `পরীক্ষা #${i + 1}`;
       if (!e.id) errs.push(`${where}: id নেই`);
       if (!e.name) errs.push(`${where}: নাম নেই`);
-      if (!(e.marks > 0)) errs.push(`${where}: নম্বর ঠিক নেই`);
+      if (e.marks != null && !(e.marks > 0)) errs.push(`${where}: নম্বর ঠিক নেই (না জানা থাকলে ফাঁকা রাখুন)`);
       if (!Array.isArray(e.topics) || !e.topics.length) errs.push(`${where}: টপিক নেই`);
       else e.topics.forEach((t) => {
         if (!t.id || !t.name) errs.push(`${where}: একটা টপিকের id বা নাম নেই`);
@@ -436,6 +439,9 @@ export function validatePack(p) {
 /* ---------- misc formatting ---------- */
 
 export const pctText = (x) => (x == null ? "—" : toBn(Math.round(x * 100)) + "%");
+
+/** Weight of an exam in readiness maths; exams whose marks the routine does not state weigh equally. */
+export function marksText(e) { return e && e.marksKnown === false ? "" : `${formatMarks(e.marks)} নম্বর`; }
 
 export function formatMarks(n) {
   const r = Math.round(n * 10) / 10;
@@ -679,8 +685,20 @@ export function lossStats(state) {
 /** Other job exams are kept apart from BCS readiness. */
 export function otherStats(state) {
   const list = allTests(state, "other");
-  const pcts = list.map((t) => resultMeta(t).pct).filter((p) => p != null);
-  return { ...sumCounts(list), n: list.length, avgPct: avg(pcts) };
+  const metas = list.map((t) => ({ t, m: resultMeta(t) }));
+  const pcts = metas.map((x) => x.m.pct).filter((p) => p != null);
+  const margins = metas.filter((x) => x.m.cutMargin != null && x.m.outOf).map((x) => x.m.cutMargin / x.m.outOf);
+  const model = modelSummary(state);
+  const last3 = lastN(pcts, 3), first3 = pcts.slice(0, 3);
+  return {
+    ...sumCounts(list), n: list.length, avgPct: avg(pcts), pcts,
+    best: pcts.length ? Math.max(...pcts) : null,
+    last: pcts.length ? pcts[pcts.length - 1] : null,
+    trend: pcts.length >= 4 ? avg(last3) - avg(first3) : null,
+    cutMargin: avg(margins), cutN: margins.length,
+    vsModel: pcts.length && model.avgPct != null ? avg(last3) - model.avgPct : null,
+    lastAt: list.length ? list[list.length - 1].at : null,
+  };
 }
 
 /** Cumulative reading (capped at the target per topic) against the plan, day by day. */
