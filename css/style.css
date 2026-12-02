@@ -22,7 +22,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #0d1514;
     --card: #162120;
     --ink: #e6efed;
@@ -41,6 +41,26 @@
     --shadow: 0 1px 2px rgba(0, 0, 0, .4);
   }
 }
+:root[data-theme="dark"] {
+  --bg: #0d1514;
+  --card: #162120;
+  --ink: #e6efed;
+  --muted: #9bb0ac;
+  --line: #263634;
+  --accent: #2dd4bf;
+  --accent-ink: #052321;
+  --accent-soft: #123a37;
+  --red: #ff7b72;
+  --red-soft: #3b1d1b;
+  --yellow: #f2c35b;
+  --yellow-soft: #3a2f14;
+  --green: #5fd18f;
+  --green-soft: #15341f;
+  --grey-soft: #202c2b;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .4);
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html { -webkit-text-size-adjust: 100%; }
@@ -382,7 +402,7 @@ dialog.modal::backdrop { background: rgba(0, 0, 0, .45); }
 .ring-mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .ring-pct{font-size:30px;font-weight:700;color:var(--accent)}
 .countdown{flex:1;min-width:180px}
-.cd-num{font-size:44px;font-weight:700;line-height:1.1;color:var(--brand,#0b3f38)}
+.cd-num{font-size:44px;font-weight:700;line-height:1.1;color:var(--ink)}
 .cd-num.red-t{color:var(--red)}
 .timebar{position:relative;height:10px;border-radius:6px;background:var(--line,#e3e8e6);margin:10px 0 4px;overflow:hidden}
 .timebar i{position:absolute;left:0;top:0;bottom:0;border-radius:6px}
@@ -390,3 +410,9 @@ dialog.modal::backdrop { background: rgba(0, 0, 0, .45); }
 .timebar i.p{background:var(--accent);height:50%;top:auto}
 .home-today{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--line,#e3e8e6);padding-top:12px}
 .home-ins{margin-top:14px}
+
+.brandbar{display:flex;align-items:center;gap:10px}
+.brandbar .theme-btn{margin-left:auto}
+.theme-btn{display:inline-flex;align-items:center;gap:6px;background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:5px 10px;font-size:13px}
+.theme-btn:hover{background:var(--accent-soft)}
+.rail-brand .theme-btn{margin-top:10px}

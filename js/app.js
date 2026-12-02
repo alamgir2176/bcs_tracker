@@ -1,6 +1,6 @@
 import * as L from "./logic.js";
 import * as S from "./store.js";
-import { h, clear, toast, openModal, confirmModal, sparkline, logo, icon, ring } from "./ui.js";
+import { h, clear, toast, openModal, confirmModal, sparkline, logo, icon, ring, getTheme, setTheme, nextTheme, THEME_LABEL, applyTheme } from "./ui.js";
 import { openResultForm } from "./forms.js";
 import { subjectInfo } from "./blueprint.js";
 import * as D from "./dash.js";
@@ -137,17 +137,24 @@ function render() {
   app.append(brandBar(), page, tabbar(r.examId ? "exams" : r.tab));
 }
 
-const BRAND = { name: "বৃত্ত", tagline: "প্রতিটা বৃত্ত ভরাট হোক" };
+const BRAND = { name: "সোপানিকা", tagline: "ধাপে ধাপে প্রস্তুতি" };
 
 /** Slim header on phones. On wider screens the same brand sits at the top of the side rail. */
+function themeBtn(compact) {
+  const t = getTheme();
+  const b = h("button", { class: "theme-btn", type: "button", title: `থিম: ${THEME_LABEL[t]} (বদলাতে ট্যাপ করুন)`, "aria-label": `থিম: ${THEME_LABEL[t]}`,
+    on: { click: () => { setTheme(nextTheme()); render(); } } }, icon(t === "dark" ? "moon" : t === "light" ? "sun" : "auto"), compact ? null : THEME_LABEL[t]);
+  return b;
+}
+
 function brandBar() {
-  return h("header", { class: "brandbar" }, logo(30), h("span", { class: "brand-name" }, BRAND.name));
+  return h("header", { class: "brandbar" }, logo(30), h("span", { class: "brand-name" }, BRAND.name), themeBtn(true));
 }
 
 function tabbar(current) {
   const tabs = [["home", "হোম"], ["today", "আজ"], ["exams", "পরীক্ষা"], ["analysis", "বিশ্লেষণ"], ["settings", "সেটিংস"]];
   return h("nav", { class: "tabbar", "aria-label": "প্রধান মেনু" },
-    h("div", { class: "rail-brand" }, logo(40), h("div", null, h("div", { class: "brand-name" }, BRAND.name), h("div", { class: "brand-tag" }, BRAND.tagline))),
+    h("div", { class: "rail-brand" }, logo(40), h("div", null, h("div", { class: "brand-name" }, BRAND.name), h("div", { class: "brand-tag" }, BRAND.tagline), themeBtn(false))),
     h("div", { class: "tabbar-in" },
       tabs.map(([id, label]) =>
         h("button", { class: "tab", type: "button", "aria-current": id === current ? "page" : null, on: { click: () => go(id) } },
@@ -214,7 +221,7 @@ function homeCard(r, idx) {
 
 function homeScreen() {
   const wrap = h("div");
-  wrap.append(pageHead(BRAND.name, h("button", { class: "btn", type: "button", on: { click: () => openResultForm(appApi, {}) } }, "+ ফল জমা")));
+  wrap.append(pageHead("হোম", h("button", { class: "btn", type: "button", on: { click: () => openResultForm(appApi, {}) } }, "+ ফল জমা")));
   if (S.needsBackup(state)) {
     wrap.append(h("div", { class: "banner" },
       h("div", null, "৭ দিনের বেশি হলো ব্যাকআপ নেওয়া হয়নি।"),
@@ -1194,6 +1201,8 @@ async function fetchPack() {
 }
 
 async function boot() {
+  applyTheme();
+  matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => applyTheme());
   const loaded = S.loadState();
   state = loaded.state;
   if (S.purgeTrash(state)) persist();
