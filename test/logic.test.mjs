@@ -895,3 +895,50 @@ test("mixed exam resolves covered topics; pack validates", async () => {
   const bad = { ...pack, exams: [{ ...pack.exams[2] }] };
   assert.ok(L.validatePack(bad).length > 0);
 });
+
+test("heatmap: syllabus data is consistent with the shipped packs", async () => {
+  const H = await import("../js/heat.js");
+  const fs = await import("node:fs");
+  const rd = (f) => JSON.parse(fs.readFileSync(new URL("../data/" + f, import.meta.url)));
+  const tree = rd("syllabus.json");
+  assert.deepEqual(H.validateSyllabus(tree), []);
+  const ids = new Map();
+  for (const f of ["important-topics.json", "full-100-days.json", "micro-140-days.json"])
+    for (const e of rd(f).exams) for (const t of e.topics) ids.set(t.id, e.subject);
+  for (const [tid] of Object.entries(tree.maps)) assert.ok(ids.has(tid), "unknown topic " + tid);
+  // every ICT topic (except the whole-subject test) feeds some node
+  for (const [tid, sub] of ids) if (sub === "ict" && tid !== "full-e06-t01") assert.ok(tree.maps[tid], "unmapped " + tid);
+});
+
+test("heatmap: reads merge across routines, same-day reads count once, results fold in", async () => {
+  const H = await import("../js/heat.js");
+  const tree = { schema: 1, subjects: { s: { macros: [{ id: "s.m", name: "M", micros: [{ id: "s.a", name: "A" }, { id: "s.b", name: "B" }] }] } }, maps: { x1: ["s.a"], y1: ["s.a"], z1: ["s.b"] } };
+  const bp = [{ id: "s", name: "S", short: "S" }, { id: "t", name: "T", short: "T" }];
+  const D = 86400000, t0 = Date.UTC(2026, 11, 1, 6);
+  const st = {
+    settings: { weakPct: 50, goodPct: 70, revisionDays: 7 },
+    routines: [{ id: "r1", name: "R1" }, { id: "r2", name: "R2" }],
+    exams: [
+      { id: "e1", routineId: "r1", topics: [{ id: "x1" }, { id: "z1" }], covers: [] },
+      { id: "e2", routineId: "r2", topics: [{ id: "y1" }], covers: [] }],
+    reads: { x1: [t0], y1: [t0 + 3600000] },        // same day in two routines → 1 read
+    attempts: [], tests: [],
+  };
+  let h = H.heatTree(st, tree, bp, t0 + D);
+  let a = h.subjects[0].macros[0].micros[0], b = h.subjects[0].macros[0].micros[1];
+  assert.equal(a.reads, 1); assert.equal(a.status.reads, "yellow"); assert.equal(a.routines.length, 2);
+  assert.equal(b.reads, 0); assert.equal(b.status.reads, "red");
+  assert.equal(h.subjects[1].mapped, false);
+  st.reads.y1 = [t0 + D];                              // a second day → well read (target 2)
+  h = H.heatTree(st, tree, bp, t0 + 2 * D);
+  a = h.subjects[0].macros[0].micros[0];
+  assert.equal(a.reads, 2); assert.equal(a.status.reads, "green");
+  assert.equal(a.value.score, null); assert.equal(a.status.score, "none");
+  st.attempts = [{ id: "a1", examId: "e2", at: t0 + 2 * D, score: 4, outOf: 10, wrongTopicIds: ["y1"] }];
+  h = H.heatTree(st, tree, bp, t0 + 2 * D);
+  a = h.subjects[0].macros[0].micros[0];
+  assert.ok(Math.abs(a.value.score - (0.4 - 0.08)) < 1e-9); assert.equal(a.status.score, "red");
+  h = H.heatTree(st, tree, bp, t0 + 40 * D);           // long untouched → stale
+  assert.equal(H.heatTree(st, tree, bp, t0 + 40 * D).subjects[0].macros[0].micros[0].stale, true);
+  assert.equal(h.coverage.total, 2);
+});

@@ -4,6 +4,7 @@ import { h, clear, toast, openModal, confirmModal, sparkline, logo, icon, ring, 
 import { openResultForm } from "./forms.js";
 import { subjectInfo } from "./blueprint.js";
 import * as D from "./dash.js";
+import * as H from "./heat.js";
 
 const { toBn, pctText, formatMarks, fmtDate, dayKey } = L;
 const PACK_URL = "data/important-topics.json";
@@ -16,8 +17,9 @@ const PACKS = [
 ];
 
 let state;
+let SYLLABUS = null;
 let saveFailed = false;
-const ui = { routineId: "all", subject: "all", examFilter: "all", list: "unread", more: {}, examsView: "routine", testType: "all" };
+const ui = { heat: { metric: "overall", subject: null, micro: null }, routineId: "all", subject: "all", examFilter: "all", list: "unread", more: {}, examsView: "routine", testType: "all" };
 
 /* ======================= helpers ======================= */
 
@@ -798,6 +800,7 @@ function analysisScreen() {
 
   const grid = h("div", { class: "masonry" });
   wrap.append(grid);
+  if (SYLLABUS) grid.append(D.heatmapCard(state, SYLLABUS, ui.heat, render));
   grid.append(D.estimateCard(state));
   { const cc = D.competitionCard(state); if (cc) grid.append(cc); }
   grid.append(D.insightsCard(state));
@@ -1013,6 +1016,7 @@ function settingsScreen() {
   const rev = h("input", { class: "input", type: "number", min: "1", max: "60", value: st.revisionDays });
   const good = h("input", { class: "input", type: "number", min: "2", max: "100", value: st.goodPct ?? 70 });
   const readHigh = h("input", { class: "input", type: "number", min: "1", max: "100", value: st.readHighPct ?? 80 });
+  const heatT = h("input", { class: "input", type: "number", min: "1", max: "10", value: st.heatTarget ?? 2 });
   const target = h("input", { class: "input", type: "number", min: "1", max: "200", inputMode: "numeric", placeholder: "যেমন ১৪০", value: st.targetScore ?? "" });
   grid.append(h("div", { class: "card" },
     h("h2", null, "অগ্রাধিকারের নিয়ম"),
@@ -1022,11 +1026,13 @@ function settingsScreen() {
     h("div", { class: "inline" },
       h("label", { class: "field" }, "কত শতাংশ হলে স্কোর ভালো", good),
       h("label", { class: "field" }, "কত শতাংশ পড়া হলে “পড়া বেশি”", readHigh)),
+    h("label", { class: "field" }, "হিটম্যাপে কত দিন পড়লে টপিক “ভালো পড়া”", heatT),
     h("label", { class: "field" }, "প্রিলিতে আপনার লক্ষ্য নম্বর (২০০-র মধ্যে, ঐচ্ছিক)", target),
     h("div", { class: "modal-actions" }, h("button", { class: "btn", type: "button", on: { click: () => {
       commit(() => {
         st.weakPct = Math.min(100, Math.max(1, Number(weak.value) || 50));
         st.revisionDays = Math.min(60, Math.max(1, Number(rev.value) || 7));
+        st.heatTarget = Math.min(10, Math.max(1, Math.round(Number(heatT.value)) || 2));
         st.goodPct = Math.min(100, Math.max(st.weakPct + 1, Number(good.value) || 70));
         st.readHighPct = Math.min(100, Math.max(1, Number(readHigh.value) || 80));
         st.targetScore = target.value === "" ? null : Math.min(200, Math.max(1, Number(target.value) || 0)) || null;
@@ -1200,6 +1206,16 @@ async function fetchPack() {
   return res.json();
 }
 
+async function loadSyllabus() {
+  try {
+    const tree = await (await fetch("data/syllabus.json")).json();
+    const errs = H.validateSyllabus(tree);
+    if (errs.length) { console.warn("syllabus.json:", errs); return; }
+    SYLLABUS = tree;
+    if (route().tab === "analysis") render();
+  } catch { /* offline first run: the heatmap simply does not show */ }
+}
+
 async function boot() {
   applyTheme();
   matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => applyTheme());
@@ -1212,6 +1228,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) dayC
 setInterval(dayCheck, 60000);
 window.addEventListener("hashchange", () => { window.scrollTo(0, 0); render(); });
   render();
+  loadSyllabus();
 
   if (loaded.recovered) {
     toast("সংরক্ষিত ডাটা পড়া যায়নি। পুরোনো কপি ব্রাউজারে আলাদা রাখা আছে, নতুন করে শুরু হলো।");

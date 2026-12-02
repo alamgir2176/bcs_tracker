@@ -1,0 +1,346 @@
+{
+ "schema": 1,
+ "rev": 1,
+ "note": "রুটিনের টপিক → সিলেবাসের মাইক্রো নোড। একটা টপিক একাধিক নোডে যেতে পারে।",
+ "subjects": {
+  "ict": {
+   "macros": [
+    {
+     "id": "ict.m1",
+     "name": "কম্পিউটার পরিচিতি",
+     "micros": [
+      {
+       "id": "ict.hist",
+       "name": "ইতিহাস ও বিবর্তন"
+      },
+      {
+       "id": "ict.types",
+       "name": "প্রকারভেদ"
+      },
+      {
+       "id": "ict.embedded",
+       "name": "এমবেডেড কম্পিউটার"
+      }
+     ]
+    },
+    {
+     "id": "ict.m2",
+     "name": "হার্ডওয়্যার",
+     "micros": [
+      {
+       "id": "ict.periph",
+       "name": "পেরিফেরালস"
+      },
+      {
+       "id": "ict.arch",
+       "name": "অঙ্গসংগঠন"
+      },
+      {
+       "id": "ict.perf",
+       "name": "পারঙ্গমতা"
+      }
+     ]
+    },
+    {
+     "id": "ict.m3",
+     "name": "সফটওয়্যার ও নিরাপত্তা",
+     "micros": [
+      {
+       "id": "ict.os",
+       "name": "অপারেটিং সিস্টেম"
+      },
+      {
+       "id": "ict.sw",
+       "name": "সফটওয়্যার"
+      },
+      {
+       "id": "ict.virus",
+       "name": "ভাইরাস ও ফায়ারওয়াল"
+      },
+      {
+       "id": "ict.cyber",
+       "name": "সাইবার অপরাধ"
+      }
+     ]
+    },
+    {
+     "id": "ict.m4",
+     "name": "সংখ্যা পদ্ধতি ও লজিক",
+     "micros": [
+      {
+       "id": "ict.numsys",
+       "name": "সংখ্যা পদ্ধতি"
+      },
+      {
+       "id": "ict.logic",
+       "name": "লজিক গেইট"
+      }
+     ]
+    },
+    {
+     "id": "ict.m5",
+     "name": "ডেটাবেজ",
+     "micros": [
+      {
+       "id": "ict.db",
+       "name": "ডেটাবেজ সিস্টেম"
+      }
+     ]
+    },
+    {
+     "id": "ict.m6",
+     "name": "নেটওয়ার্ক ও ইন্টারনেট",
+     "micros": [
+      {
+       "id": "ict.net",
+       "name": "কম্পিউটার নেটওয়ার্ক"
+      },
+      {
+       "id": "ict.topology",
+       "name": "টপোলজি"
+      },
+      {
+       "id": "ict.mobile",
+       "name": "মোবাইল প্রযুক্তি ও সেলুলার নেটওয়ার্ক"
+      },
+      {
+       "id": "ict.web",
+       "name": "ইন্টারনেট, WWW ও স্মার্টফোন"
+      },
+      {
+       "id": "ict.email",
+       "name": "ই-মেইল ও নিত্য কম্পিউটিং প্রযুক্তি"
+      }
+     ]
+    },
+    {
+     "id": "ict.m7",
+     "name": "প্রয়োগ ও আধুনিক প্রযুক্তি",
+     "micros": [
+      {
+       "id": "ict.ecom",
+       "name": "ই-কমার্স"
+      },
+      {
+       "id": "ict.daily",
+       "name": "দৈনন্দিন জীবনে কম্পিউটার ও তথ্যপ্রযুক্তি"
+      },
+      {
+       "id": "ict.cs",
+       "name": "ক্লায়েন্ট-সার্ভার"
+      },
+      {
+       "id": "ict.cloud",
+       "name": "ক্লাউড কম্পিউটিং"
+      },
+      {
+       "id": "ict.giants",
+       "name": "তথ্যপ্রযুক্তির বড় প্রতিষ্ঠান"
+      },
+      {
+       "id": "ict.social",
+       "name": "সোশ্যাল নেটওয়ার্কিং"
+      },
+      {
+       "id": "ict.robot",
+       "name": "রোবটিক্স"
+      },
+      {
+       "id": "ict.issues",
+       "name": "সমসাময়িক ইস্যু"
+      },
+      {
+       "id": "ict.prog",
+       "name": "ডিজাইন ও প্রোগ্রামিং ভাষা"
+      },
+      {
+       "id": "ict.abbr",
+       "name": "সংক্ষিপ্ত রূপ (Abbreviation)"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "maps": {
+  "full-e05-t03": [
+   "ict.hist"
+  ],
+  "m140-e62-t01": [
+   "ict.hist"
+  ],
+  "full-e05-t04": [
+   "ict.types"
+  ],
+  "m140-e62-t02": [
+   "ict.types",
+   "ict.embedded"
+  ],
+  "full-e05-t02": [
+   "ict.embedded"
+  ],
+  "full-e04-t01": [
+   "ict.periph"
+  ],
+  "imp-e25-t08": [
+   "ict.periph"
+  ],
+  "m140-e35-t01": [
+   "ict.periph"
+  ],
+  "full-e04-t02": [
+   "ict.arch"
+  ],
+  "m140-e35-t02": [
+   "ict.arch"
+  ],
+  "m140-e62-t03": [
+   "ict.arch",
+   "ict.os"
+  ],
+  "full-e04-t03": [
+   "ict.perf"
+  ],
+  "m140-e35-t03": [
+   "ict.perf",
+   "ict.daily"
+  ],
+  "full-e05-t01": [
+   "ict.os"
+  ],
+  "imp-e25-t09": [
+   "ict.sw"
+  ],
+  "m140-e62-t04": [
+   "ict.sw",
+   "ict.virus"
+  ],
+  "full-e05-t05": [
+   "ict.virus"
+  ],
+  "full-e05-t14": [
+   "ict.cyber"
+  ],
+  "imp-e25-t06": [
+   "ict.cyber"
+  ],
+  "m140-e91-t02": [
+   "ict.cyber"
+  ],
+  "full-e04-t05": [
+   "ict.numsys"
+  ],
+  "imp-e25-t04": [
+   "ict.numsys"
+  ],
+  "m140-e35-t04": [
+   "ict.numsys",
+   "ict.logic"
+  ],
+  "imp-e25-t05": [
+   "ict.logic"
+  ],
+  "full-e05-t06": [
+   "ict.db"
+  ],
+  "imp-e25-t03": [
+   "ict.db"
+  ],
+  "m140-e91-t01": [
+   "ict.db"
+  ],
+  "full-e04-t08": [
+   "ict.net"
+  ],
+  "imp-e25-t01": [
+   "ict.net",
+   "ict.mobile"
+  ],
+  "m140-e91-t03": [
+   "ict.net"
+  ],
+  "imp-e25-t02": [
+   "ict.topology"
+  ],
+  "full-e04-t07": [
+   "ict.mobile"
+  ],
+  "full-e05-t09": [
+   "ict.mobile"
+  ],
+  "m140-e15-t02": [
+   "ict.mobile"
+  ],
+  "full-e04-t10": [
+   "ict.web"
+  ],
+  "m140-e91-t04": [
+   "ict.web",
+   "ict.email"
+  ],
+  "m140-e15-t01": [
+   "ict.web"
+  ],
+  "full-e05-t07": [
+   "ict.email"
+  ],
+  "full-e04-t06": [
+   "ict.ecom"
+  ],
+  "full-e04-t04": [
+   "ict.daily"
+  ],
+  "full-e04-t09": [
+   "ict.daily"
+  ],
+  "m140-e91-t05": [
+   "ict.daily"
+  ],
+  "m140-e15-t06": [
+   "ict.daily"
+  ],
+  "full-e05-t08": [
+   "ict.cs"
+  ],
+  "m140-e15-t04": [
+   "ict.cs",
+   "ict.cloud"
+  ],
+  "full-e05-t11": [
+   "ict.cloud"
+  ],
+  "imp-e25-t07": [
+   "ict.cloud"
+  ],
+  "full-e05-t10": [
+   "ict.giants"
+  ],
+  "imp-e25-t10": [
+   "ict.giants"
+  ],
+  "m140-e15-t03": [
+   "ict.giants"
+  ],
+  "full-e05-t12": [
+   "ict.social"
+  ],
+  "m140-e15-t05": [
+   "ict.social"
+  ],
+  "full-e05-t13": [
+   "ict.robot"
+  ],
+  "m140-e15-t08": [
+   "ict.robot"
+  ],
+  "m140-e15-t07": [
+   "ict.issues"
+  ],
+  "m140-e15-t09": [
+   "ict.prog"
+  ],
+  "imp-e25-t11": [
+   "ict.abbr"
+  ]
+ }
+}

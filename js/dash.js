@@ -1,7 +1,8 @@
 // Dashboard cards. Pure SVG, no libraries. Every chart answers one question and says so in its title.
 import * as L from "./logic.js";
 import { h, sparkline } from "./ui.js";
-import { PRELIM_TOTAL } from "./blueprint.js";
+import { PRELIM_TOTAL, BLUEPRINT } from "./blueprint.js";
+import { heatTree, METRICS } from "./heat.js";
 
 const { toBn, pctText } = L;
 const NS = "http://www.w3.org/2000/svg";
@@ -244,4 +245,92 @@ export function competitionCard(state) {
   lines.push("কোচিংয়ে নামমাত্র পরীক্ষার্থী বেশি থাকলে কাট অফ নরম হয়, আবার কম থাকলে কঠিন। তাই এটাকে শুধু ধারার সংকেত ধরুন। আসল মাপকাঠি মডেল টেস্টে ২০০-র মধ্যে আপনার নিজের স্কোর।");
   for (const t of lines) out.append(h("p", { class: "tiny muted", style: "margin-top:4px" }, t));
   return out;
+}
+
+
+/* ---------- syllabus heatmap: subject → macro topic → micro topic, all routines merged ---------- */
+const HM_WORD = {
+  overall: { red: "দুর্বল", yellow: "মাঝামাঝি", green: "ভালো", none: "ডেটা নেই" },
+  reads: { red: "পড়া হয়নি", yellow: "আংশিক", green: "লক্ষ্য পূরণ", none: "রুটিনে নেই" },
+  score: { red: "ফল দুর্বল", yellow: "মাঝামাঝি", green: "ফল ভালো", none: "পরীক্ষা হয়নি" },
+};
+const HM_HINT = {
+  overall: "পড়া আর পরীক্ষার ফল মিলিয়ে। অনেক দিন না পড়লে রঙ ফিকে হয়।",
+  reads: "সব রুটিনের পড়া মিলিয়ে। একই দিনে একই টপিক দুই রুটিনে টিক দিলে একবার ধরা হয়।",
+  score: "যে পরীক্ষায় টপিকটা ছিল তার ফল। ভুল-টপিক ট্যাগ করলে আরও কমে। ফলটা পুরো পরীক্ষার, তাই আনুমানিক।",
+};
+
+function hmPct(v) { return v == null ? "—" : pctText(v); }
+
+function hmDaysAgo(ts, now) {
+  if (!ts) return "কখনও না";
+  const d = Math.floor((now - ts) / L.DAY);
+  return d <= 0 ? "আজ" : `${toBn(d)} দিন আগে`;
+}
+
+function hmCell(cell, metric, kind, onClick, now) {
+  const st = cell.status[metric];
+  const label = `${cell.name}: ${HM_WORD[metric][st]}${cell.value[metric] != null ? ", " + hmPct(cell.value[metric]) : ""}`;
+  const staleOne = kind === "micro" ? cell.stale : cell.stale > 0;
+  return h("button", {
+    class: `hmc hmc-${kind} ${st}${staleOne ? " stale" : ""}`, type: "button", "aria-label": label, title: label,
+    "aria-pressed": kind === "micro" && cell._open ? "true" : null, on: { click: onClick },
+  }, h("span", { class: "hmc-name" }, kind === "subject" ? cell.short || cell.name : cell.name),
+    kind === "subject" ? h("span", { class: "hmc-val" }, cell.mapped ? hmPct(cell.value[metric]) : "শীঘ্রই") : null,
+    kind === "subject" && cell.mapped ? h("span", { class: "hmc-sub" }, `${toBn(cell.started)}/${toBn(cell.cells)} শুরু`) : null);
+}
+
+function hmDetail(c, now) {
+  const rows = [];
+  rows.push(h("div", { class: "hmd-row" }, h("b", null, "পড়া"),
+    h("span", null, c.inPlan ? `${toBn(c.reads)} দিনে পড়া (লক্ষ্য ${toBn(c.target)}) · শেষ ${hmDaysAgo(c.last, now)}` : "কোনো রুটিনে এই টপিক নেই")));
+  if (c.routines.length) rows.push(h("div", { class: "hmd-row" }, h("b", null, "রুটিন অনুযায়ী"),
+    h("span", null, c.routines.map((r) => `${r.name}: ${toBn(r.count)} বার`).join(" · "))));
+  rows.push(h("div", { class: "hmd-row" }, h("b", null, "পরীক্ষা"),
+    h("span", null, c.exams ? `${toBn(c.exams)}টা পরীক্ষায় ছিল · গড় ${hmPct(c.examAvg)}${c.misses ? ` · ${toBn(c.misses)} বার ভুল ট্যাগ` : ""}` : "এখনো কোনো পরীক্ষা নেই")));
+  if (c.stale) rows.push(h("div", { class: "hmd-row warn" }, h("b", null, "রিভিশন"), h("span", null, "অনেক দিন পড়া হয়নি। আবার একবার দেখে নিন।")));
+  return h("div", { class: "hm-detail", role: "region", "aria-label": c.name + " এর বিস্তারিত" }, h("h3", null, c.name), ...rows);
+}
+
+/** hs = { metric, subject, micro } kept by the caller; rerender() redraws the page. */
+export function heatmapCard(state, tree, hs, rerender, now = Date.now()) {
+  const ht = heatTree(state, tree, BLUEPRINT, now);
+  const metric = hs.metric || "overall";
+  const cov = ht.coverage;
+  const wrap = card("সিলেবাসের হিটম্যাপ", `${toBn(cov.mappedSubjects)}/${toBn(BLUEPRINT.length)} বিষয় সাজানো হয়েছে · ${toBn(cov.planned)}/${toBn(cov.total)} টপিক আপনার রুটিনে আছে, ${toBn(cov.started)}টা পড়া শুরু হয়েছে`);
+
+  wrap.append(h("div", { class: "chips", style: "padding:0 0 8px", role: "group", "aria-label": "কীসের রঙ" },
+    METRICS.map((m) => h("button", { class: "chip-btn", type: "button", "aria-pressed": metric === m.id ? "true" : "false",
+      on: { click: () => { hs.metric = m.id; rerender(); } } }, m.label))));
+  wrap.append(h("div", { class: "hm-legend" },
+    ["red", "yellow", "green", "none"].map((k) => h("span", { class: "hm-key" }, h("i", { class: "hmc-sw " + k }), HM_WORD[metric][k])),
+    h("span", { class: "hm-key" }, h("i", { class: "hmc-sw stale" }), "বাসি (অনেক দিন পড়া হয়নি)")));
+  wrap.append(h("p", { class: "tiny muted", style: "margin:6px 0 10px" }, HM_HINT[metric]));
+
+  const sub = ht.subjects.find((x) => x.id === hs.subject && x.mapped);
+  if (!sub) {
+    hs.subject = null; hs.micro = null;
+    wrap.append(h("div", { class: "hm-subjects" }, ht.subjects.map((sj) =>
+      sj.mapped ? hmCell(sj, metric, "subject", () => { hs.subject = sj.id; hs.micro = null; rerender(); }, now)
+        : h("div", { class: "hmc hmc-subject none soon", "aria-label": sj.name + ": শীঘ্রই আসছে" }, h("span", { class: "hmc-name" }, sj.short || sj.name), h("span", { class: "hmc-val" }, "শীঘ্রই")))));
+    return wrap;
+  }
+
+  wrap.append(h("div", { class: "hm-crumb" },
+    h("button", { class: "btn small", type: "button", on: { click: () => { hs.subject = null; hs.micro = null; rerender(); } } }, "← সব বিষয়"),
+    h("b", null, sub.name), h("span", { class: "tiny muted" }, `${hmPct(sub.value[metric])} · ${toBn(sub.started)}/${toBn(sub.cells)} শুরু${sub.stale ? ` · ${toBn(sub.stale)}টা বাসি` : ""}`)));
+  for (const mac of sub.macros) {
+    let open = null;
+    const chips = mac.micros.map((mi) => {
+      mi._open = hs.micro === mi.id;
+      if (mi._open) open = mi;
+      return hmCell(mi, metric, "micro", () => { hs.micro = hs.micro === mi.id ? null : mi.id; rerender(); }, now);
+    });
+    wrap.append(h("section", { class: "hm-macro" },
+      h("div", { class: "hm-macro-head" }, h("span", { class: "hmc-sw " + mac.status[metric] }), h("b", null, mac.name),
+        h("span", { class: "tiny muted" }, `${hmPct(mac.value[metric])} · ${toBn(mac.started)}/${toBn(mac.cells)}`)),
+      h("div", { class: "hm-micros" }, chips),
+      open ? hmDetail(open, now) : null));
+  }
+  return wrap;
 }
