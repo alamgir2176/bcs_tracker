@@ -123,10 +123,23 @@ export function latestAttempt(state, examId) {
 
 /* ---------- exam / routine stats ---------- */
 
+/** Topics an exam is about: its own, plus those of the exams it re-tests (mixed / revision exams carry `covers`). */
+export function effTopics(state, exam) {
+  if (!exam.covers || !exam.covers.length) return exam.topics;
+  const seen = new Set(), out = [];
+  for (const t of exam.topics) if (!seen.has(t.id)) { seen.add(t.id); out.push(t); }
+  for (const id of exam.covers) {
+    const c = state.exams.find((x) => x.id === id);
+    if (c) for (const t of c.topics) if (!seen.has(t.id)) { seen.add(t.id); out.push(t); }
+  }
+  return out;
+}
+
 export function examStats(state, exam, target) {
-  const total = exam.topics.length;
+  const topics = effTopics(state, exam);
+  const total = topics.length;
   let read1 = 0, good = 0, depthSum = 0, unread = 0, partial = 0;
-  for (const t of exam.topics) {
+  for (const t of topics) {
     const c = readCount(state, t.id);
     if (c >= 1) read1++;
     if (c >= target) good++;
@@ -412,6 +425,7 @@ export function subjectSummary(state, routine) {
   const target = routine.targetReads;
   const map = new Map();
   for (const e of routineExams(state, routine.id)) {
+    if (e.covers && e.covers.length) continue; // re-test exams add no topics of their own
     const st = examStats(state, e, target);
     const row = map.get(e.subject) || { subject: e.subject, topics: 0, read1: 0, marks: 0, covered: 0, pcts: [] };
     row.topics += st.total;
@@ -489,14 +503,20 @@ export function validatePack(p) {
   if (!p.name || typeof p.name !== "string") errs.push("রুটিনের নাম নেই");
   if (!Array.isArray(p.exams) || !p.exams.length) errs.push("কোনো পরীক্ষা নেই");
   else {
-    const seen = new Set();
+    const seen = new Set(), prior = new Set();
     p.exams.forEach((e, i) => {
       const where = `পরীক্ষা #${i + 1}`;
       if (!e.id) errs.push(`${where}: id নেই`);
       if (!e.name) errs.push(`${where}: নাম নেই`);
       if (e.day != null && !(e.day >= 0)) errs.push(`${where}: day অফসেট ঠিক নেই`);
       if (e.marks != null && !(e.marks > 0)) errs.push(`${where}: নম্বর ঠিক নেই (না জানা থাকলে ফাঁকা রাখুন)`);
-      if (!Array.isArray(e.topics) || !e.topics.length) errs.push(`${where}: টপিক নেই`);
+      const hasCovers = Array.isArray(e.covers) && e.covers.length > 0;
+      if (hasCovers) {
+        const bad = e.covers.filter((id) => !prior.has(id));
+        if (bad.length) errs.push(`${where}: covers এ অচেনা/পরের পরীক্ষা (${bad.join(", ")})`);
+      }
+      prior.add(e.id);
+      if (!Array.isArray(e.topics) || (!e.topics.length && !hasCovers)) errs.push(`${where}: টপিক নেই`);
       else e.topics.forEach((t) => {
         if (!t.id || !t.name) errs.push(`${where}: একটা টপিকের id বা নাম নেই`);
         else if (seen.has(t.id)) errs.push(`${where}: টপিক id দুইবার (${t.id})`);

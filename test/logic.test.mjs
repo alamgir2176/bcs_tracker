@@ -881,3 +881,17 @@ test("calendar schedule: 100-day offsets scale to 30 days keeping order", async 
   assert.ok(sc.due.get("e1") > sc.due.get("e0") && sc.due.get("e1") < 29);
   assert.ok(sc.warn.length >= 1);
 });
+
+test("mixed exam resolves covered topics; pack validates", async () => {
+  const L = await import("../js/logic.js");
+  const fs = await import("node:fs");
+  const pack = JSON.parse(fs.readFileSync(new URL("../data/micro-140-days.json", import.meta.url)));
+  assert.deepEqual(L.validatePack(pack), []);
+  const st = { exams: [
+    { id: "a", routineId: "r", topics: [{ id: "t1", name: "x" }], covers: [] },
+    { id: "m", routineId: "r", topics: [], covers: ["a"] }], reads: { t1: [1] }, attempts: [], routines: [{ id: "r", targetReads: 2 }], settings: {} };
+  assert.equal(L.effTopics(st, st.exams[1]).length, 1);
+  assert.equal(L.examStats(st, st.exams[1], 2).read1, 1);
+  const bad = { ...pack, exams: [{ ...pack.exams[2] }] };
+  assert.ok(L.validatePack(bad).length > 0);
+});

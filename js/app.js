@@ -12,6 +12,7 @@ const BUILTIN_ID = "important-topics";
 const PACKS = [
   { id: "important-topics", url: PACK_URL, label: "গুরুত্বপূর্ণ টপিকের রুটিন (২৫টা পরীক্ষা)" },
   { id: "full-100-days", url: "data/full-100-days.json", label: "১০০ দিনের পূর্ণাঙ্গ সিলেবাসের রুটিন (৪৩টা পরীক্ষা)" },
+  { id: "micro-140-days", url: "data/micro-140-days.json", label: "১৪০ দিনের মাইক্রো রুটিন (৬০টা কুইজ + মিক্সড/রিভিশন, ১০০টা পরীক্ষা)" },
 ];
 
 let state;
@@ -533,8 +534,10 @@ function examScreen(exam) {
 
   const ctx = L.buildCtx(state, r);
   const list = h("ul", { class: "rows" });
-  for (const t of exam.topics) {
-    const sc = L.scoreTopic(ctx, exam, t);
+  const effT = L.effTopics(state, exam), homeIdx = buildIndex();
+  if (exam.covers && exam.covers.length) wrap.append(h("div", { class: "card small" }, exam.kind === "revision" ? "রিভিশন পরীক্ষা — এর আগের কয়েকটা পরীক্ষার এই টপিকগুলো থেকে:" : "মিক্সড পরীক্ষা — আগের পরীক্ষাগুলোর এই টপিকগুলো থেকে:"));
+  for (const t of effT) {
+    const sc = L.scoreTopic(ctx, (homeIdx.get(t.id) || {}).exam || exam, t);
     list.append(h("li", { class: "trow" },
       h("div", { class: "cnt " + sc.status, title: `${toBn(sc.count)} বার` }, toBn(sc.count)),
       h("div", { class: "grow" },
@@ -544,7 +547,7 @@ function examScreen(exam) {
       sc.count ? h("button", { class: "minus", type: "button", "aria-label": "একবার কমান", on: { click: () => commit(() => S.undoRead(state, t.id)) } }, "−") : null,
       h("button", { class: "plus", type: "button", "aria-label": "পড়লাম", on: { click: () => commit(() => S.markRead(state, t.id)) } }, "+১")));
   }
-  wrap.append(h("div", { class: "card" }, h("h2", null, `টপিক (${toBn(exam.topics.length)})`), list));
+  wrap.append(h("div", { class: "card" }, h("h2", null, `টপিক (${toBn(effT.length)})`), list));
 
   wrap.append(attemptsCard(exam));
 
@@ -598,10 +601,10 @@ function verdictCard(exam, r) {
 function readAll(exam) {
   const stamp = now();
   commit(() => S.readWholeExam(state, exam.id, stamp));
-  toast(`${toBn(exam.topics.length)}টা টপিকে একবার করে যোগ হলো`, {
+  toast(`${toBn(L.effTopics(state, exam).length)}টা টপিকে একবার করে যোগ হলো`, {
     label: "ফেরান",
     run: () => commit(() => {
-      for (const t of exam.topics) {
+      for (const t of L.effTopics(state, exam)) {
         const l = state.reads[t.id];
         if (!l) continue;
         const i = l.lastIndexOf(stamp);
@@ -632,7 +635,7 @@ function attemptsCard(exam) {
           res.outOf ? null : h("span", { class: "tiny muted" }, "মোট দেওয়া হয়নি"),
           res.pct != null ? h("span", { class: "pill " + (res.pct >= 0.7 ? "green" : res.pct >= 0.5 ? "yellow" : "red") }, pctText(res.pct)) : null,
           h("span", { class: "tiny muted" }, fmtDate(dayKey(a.at)))),
-        h("div", { class: "tsub" }, `দেওয়ার সময় ${toBn(a.snap?.read ?? 0)}/${toBn(a.snap?.total ?? exam.topics.length)} টপিক পড়া ছিল`),
+        h("div", { class: "tsub" }, `দেওয়ার সময় ${toBn(a.snap?.read ?? 0)}/${toBn(a.snap?.total ?? L.effTopics(state, exam).length)} টপিক পড়া ছিল`),
         extrasLine(a),
         h("div", { class: "reasons" },
           res.outOf ? null : h("button", { class: "pill yellow", type: "button", style: "border:0;cursor:pointer", on: { click: () => attemptModal(exam, a) } }, "মোট যোগ করুন"),
@@ -725,7 +728,7 @@ function tagWrongModal(exam, attempt) {
   return openModal((close) => h("div", null,
     h("h2", null, "কোন টপিক থেকে ভুল হয়েছে?"),
     h("p", { class: "small muted" }, "ঐচ্ছিক। বাছলে ওই টপিকগুলো আজকের তালিকায় আগে আসবে, আর পড়লে নিজে থেকে সরে যাবে।"),
-    h("div", { class: "pick" }, exam.topics.map((t) => {
+    h("div", { class: "pick" }, L.effTopics(state, exam).map((t) => {
       const cb = h("input", { type: "checkbox", checked: picked.has(t.id), on: { change: (e) => { if (e.target.checked) picked.add(t.id); else picked.delete(t.id); } } });
       return h("label", null, cb, t.name);
     })),

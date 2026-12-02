@@ -2,7 +2,7 @@
 
 import {
   DAY, dayKey, uid, readList, routineExams, examAttempts, examStats,
-  paceInfo, pickToday, todaySize, validatePack, attemptResult, deriveCounts, negRateOf,
+  paceInfo, pickToday, todaySize, validatePack, attemptResult, deriveCounts, negRateOf, effTopics,
 } from "./logic.js";
 import { subjectInfo, PRELIM_TOTAL } from "./blueprint.js";
 
@@ -114,6 +114,7 @@ export function addPack(state, pack, now = Date.now()) {
       marks: e.marks > 0 ? e.marks : 1,
       marksKnown: e.marks > 0, day: Number.isFinite(e.day) ? e.day : null,
       note: e.note || "",
+      kind: e.kind || "quiz", covers: (e.covers || []).map((c) => prefix + c),
       topics: e.topics.map((t) => ({ id: prefix + t.id, name: t.name, grp: t.grp || "" })),
       deletedAt: null,
     });
@@ -131,11 +132,12 @@ export function refreshPack(state, pack) {
       state.exams.push({
         id: pe.id, routineId: r.id, no: pe.no ?? null, name: pe.name, subject: pe.subject || "other",
         marks: pe.marks > 0 ? pe.marks : 1, marksKnown: pe.marks > 0, day: Number.isFinite(pe.day) ? pe.day : null, note: pe.note || "",
+        kind: pe.kind || "quiz", covers: pe.covers || [],
         topics: pe.topics.map((t) => ({ id: t.id, name: t.name, grp: t.grp || "" })), deletedAt: null,
       });
       continue;
     }
-    e.name = pe.name; e.marks = pe.marks > 0 ? pe.marks : 1; e.marksKnown = pe.marks > 0; e.day = Number.isFinite(pe.day) ? pe.day : null; e.note = pe.note || ""; e.subject = pe.subject || e.subject;
+    e.name = pe.name; e.marks = pe.marks > 0 ? pe.marks : 1; e.marksKnown = pe.marks > 0; e.day = Number.isFinite(pe.day) ? pe.day : null; e.note = pe.note || ""; e.kind = pe.kind || e.kind || "quiz"; e.covers = pe.covers || e.covers || []; e.subject = pe.subject || e.subject;
     for (const pt of pe.topics) {
       const t = e.topics.find((x) => x.id === pt.id);
       if (t) { t.name = pt.name; t.grp = pt.grp || ""; }
@@ -280,8 +282,9 @@ export function undoRead(state, topicId) {
 export function readWholeExam(state, examId, now = Date.now()) {
   const e = state.exams.find((x) => x.id === examId);
   if (!e) return 0;
-  for (const t of e.topics) markRead(state, t.id, now);
-  return e.topics.length;
+  const tp = effTopics(state, e);
+  for (const t of tp) markRead(state, t.id, now);
+  return tp.length;
 }
 
 /* ---------- attempts ---------- */
@@ -343,7 +346,7 @@ export function addAttempt(state, input, routine, now = Date.now()) {
     at: now,
     ...r.fields,
     wrongTopicIds: input.wrongTopicIds || [],
-    snap: { read: e.topics.filter((t) => readList(state, t.id).length > 0).length, total: e.topics.length },
+    snap: (() => { const tp = effTopics(state, e); return { read: tp.filter((t) => readList(state, t.id).length > 0).length, total: tp.length }; })(),
   };
   state.attempts.push(a);
   void routine;
