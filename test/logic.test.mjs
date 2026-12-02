@@ -522,8 +522,59 @@ test("result input: right + wrong (+ skipped) give net score and the total", () 
   assert.equal(b.fields.score, 26); assert.equal(b.fields.outOf, null);
   const c = S.readResultInput({ right: 30, wrong: 8, skipped: 2, neg: false });
   assert.equal(c.fields.score, 30); assert.equal(c.fields.outOf, 40);
-  const d = S.readResultInput({ right: 30, wrong: 8, skipped: 2, neg: true, outOf: 100 }); // explicit total wins
-  assert.equal(d.fields.outOf, 100);
+  // right + wrong + skipped must add up to the total: a clash is reported, not silently stored
+  const d = S.readResultInput({ right: 30, wrong: 8, skipped: 2, neg: true, outOf: 100 });
+  assert.ok(d.error && d.error.includes("মোট"));
+  const e = S.readResultInput({ right: 30, wrong: 8, neg: true, outOf: 100 }); // skipped is worked out: 62
+  assert.equal(e.fields.skipped, 62); assert.deepEqual(e.fields.auto, ["skipped"]);
+});
+
+test("auto skip: total, right and wrong (or net score) give the skipped count", () => {
+  // 200 questions, 120 right, 40 wrong, 0.5 negative -> net 100, skipped 40
+  const a = S.readResultInput({ outOf: 200, right: 120, wrong: 40, neg: true });
+  assert.equal(a.fields.score, 100); assert.equal(a.fields.skipped, 40);
+  // only net score + right + total: wrong = (right - net) / 0.5, then skipped
+  const b = S.readResultInput({ outOf: 200, score: 100, right: 120, neg: true });
+  assert.equal(b.fields.wrong, 40); assert.equal(b.fields.skipped, 40);
+  // net score + wrong + total: right = net + 0.5 * wrong
+  const c = S.readResultInput({ outOf: 200, score: 100, wrong: 40, neg: true });
+  assert.equal(c.fields.right, 120); assert.equal(c.fields.skipped, 40);
+  // no negative marking: wrong = total - right - skipped
+  const d = S.readResultInput({ outOf: 100, right: 70, skipped: 10 });
+  assert.equal(d.fields.wrong, 20); assert.equal(d.fields.score, 70);
+  // other exams: 0.25 negative
+  const e = S.readResultInput({ outOf: 100, right: 60, wrong: 20, neg: true, negRate: 0.25 });
+  assert.equal(e.fields.score, 55); assert.equal(e.fields.skipped, 20); assert.equal(e.fields.negRate, 0.25);
+});
+
+test("auto skip: not guessed when two pieces are missing; impossible numbers are refused", () => {
+  const a = S.readResultInput({ outOf: 200, score: 100, neg: true });   // score + total only
+  assert.equal(a.fields.right, null); assert.equal(a.fields.skipped, null);
+  assert.ok(S.readResultInput({ outOf: 50, right: 40, wrong: 20 }).error);                       // 60 answered out of 50
+  assert.ok(S.readResultInput({ outOf: 200, score: 100, right: 120, wrong: 10, neg: true }).error); // net would be 115
+  assert.ok(S.readResultInput({ outOf: 200, score: 101, right: 120, neg: true }).fields.wrong === 38); // (120-101)/0.5
+});
+
+test("typed net score with the negative box left unticked is recognised, or reported", () => {
+  const a = S.readResultInput({ outOf: 200, score: 100, right: 120, wrong: 40 }); // 120 - 0.5*40 = 100
+  assert.equal(a.fields.neg, true); assert.equal(a.fields.score, 100);
+  const b = S.readResultInput({ outOf: 200, score: 95, right: 120, wrong: 40 });  // matches no rule
+  assert.ok(b.error && b.error.includes("নেট"));
+});
+
+test("old results with blank skipped never produce wrong numbers", () => {
+  const old = { score: 80, outOf: 100, right: 90, wrong: 20, neg: true };      // skipped blank, total 100
+  const m = L.resultMeta(old);
+  assert.equal(m.skipped, null);                                               // 90 + 20 > 100: inconsistent, no skip derived
+  assert.ok(m.issue);
+  const ok = L.resultMeta({ score: 80, outOf: 100, right: 85, wrong: 10, neg: true });
+  assert.equal(ok.skipped, 5); assert.equal(Math.round(ok.accuracy * 100), 89);
+  const bare = L.resultMeta({ score: 40, outOf: 100 });                         // only net + total
+  assert.equal(bare.accuracy, null); assert.equal(bare.skipped, null);
+  // loss stats skip inconsistent / incomplete rows instead of inflating counts
+  const { st } = fresh();
+  S.addTest(st, { type: "model", score: 100, outOf: 200 }, NOW);
+  assert.equal(L.lossStats(st).n, 0);
 });
 
 test("result input: optional details are validated and kept", () => {
@@ -790,4 +841,43 @@ test("follow switch: unfollowed routine stays tracked but never nags", () => {
   assert.equal(L.routineProgress(st, routine).doneUnits, 1);
   S.updateRoutine(st, routine.id, { follow: true });
   assert.equal(routine.follow, true);
+});
+
+/* ---------- standing against the field ---------- */
+test("outcome: explicit answer beats rank, rank beats cut-off, nothing known gives nothing", () => {
+  assert.equal(L.resultOutcome({ score: 50, outOf: 100, cutoff: 60, passed: "yes" }).passed, true);
+  assert.equal(L.resultOutcome({ score: 50, outOf: 100, cutoff: 40, rank: 90, examinees: 100, selectPct: 10 }).passed, false);
+  const byRank = L.resultOutcome({ score: 50, outOf: 100, rank: 5, examinees: 100, selectPct: 10 });
+  assert.equal(byRank.passed, true); assert.ok(byRank.ratio < 1);
+  assert.equal(L.resultOutcome({ score: 50, outOf: 100, cutoff: 60 }).passed, false);
+  assert.equal(L.resultOutcome({ score: 50, outOf: 100 }), null);
+  assert.equal(L.resultOutcome({ score: 50, outOf: 100, passed: "" }), null);
+});
+
+test("competition: pass rate, level and confidence grow with evidence; passed/selectPct are stored", () => {
+  const { st } = fresh();
+  assert.equal(L.competition(st), null);
+  const mk = (i, passed) => S.addTest(st, { type: "other", name: "T" + i, score: 50, outOf: 100, passed }, NOW - (10 - i) * DAY);
+  mk(1, "no"); mk(2, "no");
+  assert.equal(L.competition(st).level, "early"); assert.equal(L.competition(st).confidence, "low");
+  mk(3, "no"); mk(4, "yes");
+  let c = L.competition(st);
+  assert.equal(c.n, 4); assert.equal(c.passes, 1); assert.equal(c.level, "behind");
+  assert.ok(L.insights(st, NOW).some((i) => i.text.includes("কাট অফ ছুঁতে পারেননি")));
+  mk(5, "yes"); mk(6, "yes"); mk(7, "yes"); mk(8, "yes");
+  c = L.competition(st);
+  assert.equal(c.confidence, "high"); assert.ok(c.rate >= 0.5);
+  assert.equal(st.tests[0].passed, "no");
+  const t = S.addTest(st, { type: "other", score: 40, outOf: 100, rank: 3, examinees: 50, selectPct: 10 }, NOW);
+  assert.equal(t.test.selectPct, 10);
+});
+
+test("calendar schedule: 100-day offsets scale to 30 days keeping order", async () => {
+  const L = await import("../js/logic.js");
+  const st = { routines: [{ id: "r", days: 30, startDate: "2026-11-16", targetReads: 2 }], exams: [0, 40, 101].map((d, i) => ({ id: "e" + i, routineId: "r", no: i + 1, day: d, marks: 1, topics: [{ id: "t" + i, name: "x" }] })), reads: {}, attempts: [], settings: {} };
+  const sc = L.scheduleOf(st, st.routines[0]);
+  assert.equal(sc.due.get("e0"), 0);
+  assert.equal(sc.due.get("e2"), 29);
+  assert.ok(sc.due.get("e1") > sc.due.get("e0") && sc.due.get("e1") < 29);
+  assert.ok(sc.warn.length >= 1);
 });

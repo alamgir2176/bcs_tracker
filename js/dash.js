@@ -218,3 +218,30 @@ export function otherCard(state) {
   c.append(h("p", { class: "tiny muted" }, "কাট অফ আনুমানিক ও নম্বর কোচিংয়ের উত্তরমালা ধরা হলে এগুলো মোটামুটি ধারণা, সঠিক হিসাব নয়।"));
   return c;
 }
+
+
+/* ---------- standing against the field ---------- */
+export function competitionCard(state) {
+  const c = L.competition(state);
+  const hasResults = state.attempts.length + (state.tests || []).length > 0;
+  if (!c) {
+    if (!hasResults) return null;
+    return card("প্রতিযোগিতায় অবস্থান", null, empty("ফল জমা দেওয়ার সময় “টিকেছি কি না” অথবা কাট অফ, অথবা র‍্যাংক ও কত শতাংশ টেকে তা দিলে এখানে আপনার অবস্থান দেখা যাবে। সবই ঐচ্ছিক।"));
+  }
+  const tone = { ahead: ["green", "এগিয়ে আছেন"], border: ["yellow", "সীমারেখার কাছে"], behind: ["red", "এখনো পিছিয়ে"], early: ["", "তথ্য কম"] }[c.level];
+  const dots = h("div", { class: "bubbles", role: "img", "aria-label": `${c.passes}/${c.n}` }, c.rows.map((r) => h("i", { class: r.passed ? "on" : "miss", title: r.passed ? "টিকেছি" : "টিকিনি" })));
+  const conf = { high: "ভরসাযোগ্য", medium: "মোটামুটি", low: "আন্দাজ মাত্র" }[c.confidence];
+  const out = card("প্রতিযোগিতায় অবস্থান", `শেষ ${toBn(c.n)}টা ফলে (ভরাট বৃত্ত = টিকেছেন)`,
+    h("div", { class: "row wrap", style: "align-items:baseline" },
+      h("span", { class: "big" }, `${toBn(c.passes)}/${toBn(c.n)}`),
+      h("span", { class: "pill " + tone[0] }, tone[1]),
+      h("span", { class: "tiny muted" }, `নির্ভরযোগ্যতা: ${conf}`)),
+    dots);
+  const lines = [];
+  if (c.medianRatio != null) lines.push(c.medianRatio <= 0.6 ? "র‍্যাংক নির্বাচিত অংশের ভেতরে বেশ নিরাপদ জায়গায়।" : c.medianRatio <= 1 ? "র‍্যাংক নির্বাচিত অংশের একেবারে ধারে, সামান্য পিছলালেই বাদ।" : "র‍্যাংক নির্বাচিত অংশের বাইরে।");
+  if (c.avgMargin != null) lines.push(`কাট অফের তুলনায় গড় ব্যবধান ${c.avgMargin >= 0 ? "+" : "−"}${toBn(Math.round(Math.abs(c.avgMargin) * 100))} পয়েন্ট।`);
+  lines.push(`ভিত্তি: ${c.bases.join(", ")}।`);
+  lines.push("কোচিংয়ে নামমাত্র পরীক্ষার্থী বেশি থাকলে কাট অফ নরম হয়, আবার কম থাকলে কঠিন। তাই এটাকে শুধু ধারার সংকেত ধরুন। আসল মাপকাঠি মডেল টেস্টে ২০০-র মধ্যে আপনার নিজের স্কোর।");
+  for (const t of lines) out.append(h("p", { class: "tiny muted", style: "margin-top:4px" }, t));
+  return out;
+}

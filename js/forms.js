@@ -78,6 +78,12 @@ export function openResultForm(app, opts = {}) {
     const cutoff = numInput("cutoff", { min: "0" });
     const rank = numInput("rank", { min: "1", step: "1", inputMode: "numeric" });
     const examinees = numInput("examinees", { min: "1", step: "1", inputMode: "numeric" });
+    const negRate = h("select", { class: "input mini", "aria-label": "ভুলে কত কাটা যায়" },
+      [["0.5", "০.৫"], ["0.25", "০.২৫"], [String(1 / 3), "০.৩৩"], ["1", "১"]].map(([v, t]) =>
+        h("option", { value: v, selected: Math.abs(Number(pick("negRate") || 0.5) - Number(v)) < 1e-6 }, t)));
+    const passed = h("select", { class: "input" },
+      [["", "জানি না / দেওয়া নেই"], ["yes", "টিকেছি (কাট অফ পেরিয়েছি)"], ["no", "টিকিনি"]].map(([v, t]) => h("option", { value: v, selected: pick("passed") === v }, t)));
+    const selectPct = numInput("selectPct", { min: "0", max: "100", placeholder: "যেমন ১০" });
     const neg = h("input", { type: "checkbox", checked: src.neg !== undefined && src.neg !== "" ? !!src.neg : kind !== "other" });
     const dateInp = h("input", { class: "input", type: "date", max: todayKey, value: existing ? L.dayKey(existing.at) : vals.date || todayKey });
 
@@ -110,22 +116,35 @@ export function openResultForm(app, opts = {}) {
     const hint = h("p", { class: "tiny muted", style: "margin-top:6px" }, defaultHint);
 
     // ---- live calculation
+    // Boxes the app filled in itself (shown in italics). They are recomputed until the person types in them.
+    const auto = new Set();
+    const boxes = { right, wrong, skipped: skip };
+    for (const k of Object.keys(boxes)) boxes[k].addEventListener("input", () => { auto.delete(k); boxes[k].classList.remove("auto"); });
     function recompute() {
-      const rr = right.value, ww = wrong.value, ss = skip.value;
-      if (rr !== "" && ww !== "") {
-        const netv = Number(rr) - (neg.checked ? Number(ww) * 0.5 : 0);
-        score.value = String(netv);
-        if (ss !== "") {
-          const total = Number(rr) + Number(ww) + Number(ss);
-          outOf.value = String(total);
-          note.textContent = `নেট ${L.formatMarks(netv)} / মোট ${toBn(total)}, নির্ভুলতা ${L.pctText(Number(rr) / Math.max(1, Number(rr) + Number(ww)))}`;
-        } else {
-          note.textContent = `নেট ${L.formatMarks(netv)}। “ছেড়েছি” দিলে মোটও নিজে বের হবে।`;
+      const raw = (k) => (auto.has(k) ? "" : boxes[k].value);
+      const rr = raw("right"), ww = raw("wrong"), ss = raw("skipped");
+      const net = (rr !== "" && ww !== "") ? "" : (scoreManual ? score.value : "");
+      const d = L.deriveCounts({ outOf: outTouched || outOf.value !== "" ? outOf.value : "", score: net, right: rr, wrong: ww, skipped: ss, neg: neg.checked, negRate: negRate.value });
+      for (const k of Object.keys(boxes)) {
+        if (auto.has(k) || boxes[k].value === "") {
+          if (d.derived.includes(k) && d[k] != null) { boxes[k].value = String(d[k]); auto.add(k); boxes[k].classList.add("auto"); }
+          else if (auto.has(k)) { boxes[k].value = ""; auto.delete(k); boxes[k].classList.remove("auto"); }
         }
-      } else {
-        note.textContent = "";
-        sumSubjects();
       }
+      if (d.derived.includes("outOf") && !outTouched) outOf.value = String(d.outOf);
+      if (d.right != null && d.wrong != null) score.value = String(d.right - d.rate * d.wrong);
+      else sumSubjects();
+      if (d.issue) { note.textContent = d.issue; note.classList.add("bad"); return; }
+      note.classList.remove("bad");
+      if (d.right != null && d.wrong != null) {
+        const netv = d.right - d.rate * d.wrong;
+        const bits = [`নেট ${L.formatMarks(netv)}`];
+        if (d.outOf != null) bits[0] += ` / মোট ${toBn(d.outOf)}`;
+        if (d.right + d.wrong > 0) bits.push(`নির্ভুলতা ${L.pctText(d.right / (d.right + d.wrong))}`);
+        if (d.skipped != null) bits.push(`ছেড়েছেন ${toBn(d.skipped)}${auto.has("skipped") ? " (নিজে বের হয়েছে)" : ""}`);
+        else bits.push("“কতর মধ্যে” দিলে ছাড়ার সংখ্যাও নিজে বের হবে");
+        note.textContent = bits.join(" · ");
+      } else note.textContent = "";
     }
     function sumSubjects() {
       if (kind !== "model" || scoreManual) return;
@@ -135,8 +154,9 @@ export function openResultForm(app, opts = {}) {
     }
     score.addEventListener("input", () => { scoreManual = true; });
     outOf.addEventListener("input", () => { outTouched = true; hint.textContent = defaultHint; });
-    [right, wrong, skip].forEach((i) => i.addEventListener("input", recompute));
+    [right, wrong, skip, outOf, score].forEach((i) => i.addEventListener("input", recompute));
     neg.addEventListener("change", recompute);
+    negRate.addEventListener("change", recompute);
     Object.values(subjInputs).forEach((i) => i.addEventListener("input", () => { scoreManual = false; sumSubjects(); }));
     if (examSel) examSel.addEventListener("change", refreshOutOf);
     if (subjSel) subjSel.addEventListener("change", refreshOutOf);
@@ -149,7 +169,7 @@ export function openResultForm(app, opts = {}) {
       return {
         __fromUser: true, __outTouched: outTouched, __scoreManual: scoreManual,
         score: score.value, outOf: outOf.value, right: right.value, wrong: wrong.value, skipped: skip.value,
-        neg: neg.checked, timeMin: timeMin.value, cutoff: cutoff.value, rank: rank.value, examinees: examinees.value,
+        neg: neg.checked, negRate: negRate.value, passed: passed.value, selectPct: selectPct.value, timeMin: timeMin.value, cutoff: cutoff.value, rank: rank.value, examinees: examinees.value,
         date: dateInp.value, name: nameInp ? nameInp.value : vals.name || "",
         subject: subjSel ? subjSel.value : vals.subject, examId: examSel ? examSel.value : vals.examId,
         bySubject,
@@ -211,11 +231,14 @@ export function openResultForm(app, opts = {}) {
           h("label", { class: "field" }, "সঠিক", right),
           h("label", { class: "field" }, "ভুল", wrong),
           h("label", { class: "field" }, "ছেড়েছি", skip)),
-        h("label", { class: "check-row" }, neg, "প্রতি ভুলে ০.৫ কাটা যায় (নেগেটিভ মার্কিং)"),
+        h("div", { class: "check-row" }, h("label", { class: "check-row", style: "margin:0" }, neg, "ভুলে নম্বর কাটা যায়, প্রতিটায়"), negRate),
         note,
         h("div", { class: "inline" },
           h("label", { class: "field" }, "সময় (মিনিট)", timeMin),
           h("label", { class: "field" }, kind === "other" ? "কাট অফ (আনুমানিক হলেও চলবে)" : "কাট অফ", cutoff)),
+        h("div", { class: "inline" },
+          h("label", { class: "field" }, "টিকেছি কি না", passed),
+          h("label", { class: "field" }, "কত শতাংশ টেকে (আনুমানিক)", selectPct)),
         h("div", { class: "inline" },
           h("label", { class: "field" }, "আপনার র‍্যাংক", rank),
           h("label", { class: "field" }, "মোট পরীক্ষার্থী", examinees)),

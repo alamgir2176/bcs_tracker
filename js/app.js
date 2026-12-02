@@ -224,10 +224,11 @@ function todayCard(r, showName, idx) {
   const plan = state.today[r.id];
   const pace = L.paceInfo(state, r);
   const ctx = L.buildCtx(state, r);
-  const goal = plan.ids.length;
+  const live = plan.ids.filter((id) => idx.has(id));
+  const goal = live.length;
   const todayK = dayKey(now());
   // progress counts only today's planned topics; reading anything else is welcome and shown as a bonus
-  const readNow = new Set(plan.ids.filter((id) => (state.reads[id] || []).some((ts) => dayKey(ts) === todayK)));
+  const readNow = new Set(live.filter((id) => (state.reads[id] || []).some((ts) => dayKey(ts) === todayK)));
   const doneToday = readNow.size;
   const extraToday = Math.max(0, S.readsToday(state, r) - doneToday);
 
@@ -240,7 +241,7 @@ function todayCard(r, showName, idx) {
     paceChip(pace)));
   // one bubble per planned topic, filled in as it is read (like shading an OMR sheet)
   card.append(goal && goal <= 48
-    ? h("div", { class: "bubbles", role: "img", "aria-label": `${doneToday}/${goal}` }, plan.ids.map((id) => h("i", { class: readNow.has(id) ? "on" : "" })))
+    ? h("div", { class: "bubbles", role: "img", "aria-label": `${doneToday}/${goal}` }, live.map((id) => h("i", { class: readNow.has(id) ? "on" : "" })))
     : h("div", { class: "bar", style: "margin-top:10px" }, h("i", { class: "a", style: `width:${goal ? Math.min(100, (doneToday / goal) * 100) : 0}%` })));
   if (extraToday > 0) card.append(h("div", { class: "tiny muted", style: "margin-top:6px" }, `তালিকার বাইরে আরও ${toBn(extraToday)}টা পড়েছেন, এগুলোও মোট হিসাবে ধরা হয়েছে।`));
 
@@ -255,6 +256,16 @@ function todayCard(r, showName, idx) {
     card.append(h("div", { class: "tiny muted", style: "margin-top:8px" }, `শেষ ৭ দিনের গতিতে শেষ হবে ${fmtDate(pace.projectedKey)}`));
   }
 
+  if (pace.status !== "done") {
+    const endKey = L.addDays(r.startDate, Math.max(0, pace.days - 1));
+    const leftDays = Math.max(0, pace.days - pace.elapsed);
+    card.append(h("div", { class: "timeline small", style: "margin-top:10px" },
+      h("span", null, `বাকি পড়া: ${toBn(pace.remainingUnits)}টা`),
+      h("span", null, `সময় বাকি: ${toBn(leftDays)} দিন (শেষ ${fmtDate(endKey)})`),
+      h("span", null, `দিনে গড়ে ${toBn(pace.quota)}টা`)));
+    const sc = L.scheduleOf(state, r);
+    if (sc && sc.warn.length) card.append(h("div", { class: "tiny muted", style: "margin-top:6px" }, sc.warn.join(" ")));
+  }
   const byExam = r.planBy !== "smart";
   if (byExam && plan.ids.length) {
     const exs = new Set(plan.ids.map((id) => idx.get(id)?.exam.id));
@@ -718,6 +729,7 @@ function analysisScreen() {
   const grid = h("div", { class: "masonry" });
   wrap.append(grid);
   grid.append(D.estimateCard(state));
+  { const cc = D.competitionCard(state); if (cc) grid.append(cc); }
   grid.append(D.insightsCard(state));
   grid.append(D.modelTrendCard(state));
   grid.append(D.subjectMapCard(state));
@@ -791,7 +803,11 @@ function readinessCard(r, named) {
       h("div", { class: "big" }, pctText(rd.value))),
     paceChip(pace, r)));
   card.append(h("div", { class: "bar", style: "margin:10px 0 8px" }, h("i", { class: "a", style: `width:${rd.value * 100}%` })));
-  card.append(h("div", { class: "small" }, `আনুমানিক ${formatMarks(rd.coveredMarks)} / ${formatMarks(rd.totalMarks)} নম্বরের টপিক কভার হয়েছে`));
+  const exs = L.routineExams(state, r.id);
+  const known = exs.length && exs.every((e) => e.marksKnown !== false);
+  card.append(h("div", { class: "small" }, known
+    ? `আনুমানিক ${formatMarks(rd.coveredMarks)} / ${formatMarks(rd.totalMarks)} নম্বরের টপিক কভার হয়েছে`
+    : `${toBn(Math.round(rd.coveredMarks * 10) / 10)} / ${toBn(exs.length)} পরীক্ষার টপিক কভার হয়েছে (সমতুল্য)`));
   if (rd.approx) card.append(h("div", { class: "tiny muted", style: "margin-top:4px" }, "এটা আনুমানিক। এখনো বেশি পরীক্ষার স্কোর জমা হয়নি, তাই শুধু পড়ার হিসাবে বের করা।"));
   card.append(h("div", { class: "tiny muted", style: "margin-top:4px" }, `এটা শুধু “${r.name}” রুটিনের হিসাব, পুরো প্রিলির প্রস্তুতি নয়।`));
   card.append(h("button", { class: "btn ghost", type: "button", on: { click: () => readinessModal(r, rd) } }, "হিসাব কীভাবে হলো"));
@@ -965,12 +981,22 @@ function routineSettingsCard(r) {
     h("option", { value: "exam", selected: r.planBy !== "smart" }, "পরীক্ষা ধরে (একটা একটা করে পরীক্ষার সব টপিক)"),
     h("option", { value: "smart", selected: r.planBy === "smart" }, "স্মার্ট (দুর্বল ও ভুল টপিক আগে, মিশিয়ে)"));
   const followBox = h("input", { type: "checkbox", checked: r.follow !== false });
+  const endNote = h("div", { class: "tiny muted", style: "margin-top:4px" });
+  const upd = () => {
+    const n = Math.max(1, Number(days.value) || 1);
+    const total = prog.totalUnits - prog.doneUnits;
+    endNote.textContent = start.value ? `শেষ হবে ${fmtDate(L.addDays(start.value, n - 1))} · দিনে প্রায় ${toBn(Math.ceil(total / n))}টা পড়া` : "";
+  };
+  days.addEventListener("input", upd); start.addEventListener("input", upd); upd();
   const card = h("div", { class: "card" },
     h("div", { class: "spread" }, h("h2", { style: "margin:0" }, r.name), r.archived ? h("span", { class: "pill" }, "আর্কাইভ") : null),
     h("p", { class: "small muted" }, `${toBn(prog.exams)}টা পরীক্ষা · ${toBn(prog.topics)}টা টপিক`),
     h("label", { class: "field" }, "নাম", name),
     h("div", { class: "inline" },
-      h("label", { class: "field" }, "কত দিনে শেষ করবেন", days),
+      h("label", { class: "field" }, "কত দিনে শেষ করবেন", days,
+        h("div", { class: "row wrap", style: "margin-top:6px" }, [30, 50, 80, 100, 150, 200].map((n) =>
+          h("button", { class: "btn small", type: "button", on: { click: () => { days.value = n; upd(); } } }, `${toBn(n)}`))),
+        endNote),
       h("label", { class: "field" }, "শুরুর তারিখ", start)),
     h("label", { class: "field" }, "প্রতিটা টপিক কতবার পড়লে “ভালো” (লক্ষ্য)", target),
     h("label", { class: "check-row" }, followBox, "এই রুটিন অনুসরণ করছি"),
@@ -1108,7 +1134,11 @@ async function boot() {
   const loaded = S.loadState();
   state = loaded.state;
   if (S.purgeTrash(state)) persist();
-  window.addEventListener("hashchange", () => { window.scrollTo(0, 0); render(); });
+  let lastDay = dayKey(now());
+const dayCheck = () => { if (dayKey(now()) !== lastDay) { lastDay = dayKey(now()); render(); } };
+document.addEventListener("visibilitychange", () => { if (!document.hidden) dayCheck(); });
+setInterval(dayCheck, 60000);
+window.addEventListener("hashchange", () => { window.scrollTo(0, 0); render(); });
   render();
 
   if (loaded.recovered) {

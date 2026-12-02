@@ -2,7 +2,7 @@
 
 import {
   DAY, dayKey, uid, readList, routineExams, examAttempts, examStats,
-  paceInfo, pickToday, todaySize, validatePack, attemptResult,
+  paceInfo, pickToday, todaySize, validatePack, attemptResult, deriveCounts, negRateOf,
 } from "./logic.js";
 import { subjectInfo, PRELIM_TOTAL } from "./blueprint.js";
 
@@ -112,7 +112,7 @@ export function addPack(state, pack, now = Date.now()) {
       name: e.name,
       subject: e.subject || "other",
       marks: e.marks > 0 ? e.marks : 1,
-      marksKnown: e.marks > 0,
+      marksKnown: e.marks > 0, day: Number.isFinite(e.day) ? e.day : null,
       note: e.note || "",
       topics: e.topics.map((t) => ({ id: prefix + t.id, name: t.name, grp: t.grp || "" })),
       deletedAt: null,
@@ -130,12 +130,12 @@ export function refreshPack(state, pack) {
     if (!e) {
       state.exams.push({
         id: pe.id, routineId: r.id, no: pe.no ?? null, name: pe.name, subject: pe.subject || "other",
-        marks: pe.marks > 0 ? pe.marks : 1, marksKnown: pe.marks > 0, note: pe.note || "",
+        marks: pe.marks > 0 ? pe.marks : 1, marksKnown: pe.marks > 0, day: Number.isFinite(pe.day) ? pe.day : null, note: pe.note || "",
         topics: pe.topics.map((t) => ({ id: t.id, name: t.name, grp: t.grp || "" })), deletedAt: null,
       });
       continue;
     }
-    e.name = pe.name; e.marks = pe.marks > 0 ? pe.marks : 1; e.marksKnown = pe.marks > 0; e.note = pe.note || ""; e.subject = pe.subject || e.subject;
+    e.name = pe.name; e.marks = pe.marks > 0 ? pe.marks : 1; e.marksKnown = pe.marks > 0; e.day = Number.isFinite(pe.day) ? pe.day : null; e.note = pe.note || ""; e.subject = pe.subject || e.subject;
     for (const pt of pe.topics) {
       const t = e.topics.find((x) => x.id === pt.id);
       if (t) { t.name = pt.name; t.grp = pt.grp || ""; }
@@ -293,26 +293,40 @@ const num = (v) => (v === "" || v == null || !Number.isFinite(Number(v)) ? null 
  * Only the obtained score is required. Right + wrong give the net score; adding "skipped" gives the total.
  */
 export function readResultInput(input) {
-  const right = num(input.right), wrong = num(input.wrong), skipped = num(input.skipped);
-  const neg = !!input.neg;
-  let score = num(input.score);
-  let outOf = num(input.outOf);
-  if (right != null && wrong != null) {
-    score = right - (neg ? wrong * 0.5 : 0);
-    if (outOf == null && skipped != null && right + wrong + skipped > 0) outOf = right + wrong + skipped;
+  let neg = !!input.neg;
+  let negRate = num(input.negRate);
+  if (negRate != null && !(negRate > 0 && negRate <= 5)) negRate = null;
+  const asNums = () => ({
+    outOf: input.outOf, score: input.score, right: input.right, wrong: input.wrong, skipped: input.skipped, neg, negRate,
+  });
+  let d = deriveCounts(asNums());
+  // typed net score disagrees with right/wrong while "negative" is off: maybe the penalty was simply not ticked
+  if (d.issue && !neg && d.right != null && d.wrong != null && num(input.score) != null) {
+    for (const rate of [0.5, 0.25, 1 / 3, 1]) {
+      if (Math.abs(d.right - rate * d.wrong - num(input.score)) < 1e-6) { neg = true; negRate = rate; d = deriveCounts(asNums()); break; }
+    }
   }
+  if (d.issue) return { error: d.issue };
+  let score = num(input.score);
+  if (d.right != null && d.wrong != null) score = d.right - (neg ? d.wrong * negRateOf({ neg, negRate }) : 0);
   if (score == null) return { error: "প্রাপ্ত নম্বর (বা সঠিক ও ভুলের সংখ্যা) দিন" };
+  let outOf = d.outOf;
   if (outOf != null && outOf <= 0) outOf = null;
   if (outOf != null && score > outOf) return { error: "প্রাপ্ত নম্বর মোট নম্বরের বেশি হতে পারে না" };
   const timeMin = num(input.timeMin), cutoff = num(input.cutoff), rank = num(input.rank), examinees = num(input.examinees);
   if (rank != null && rank < 1) return { error: "র‍্যাংক ১ বা তার বেশি হতে হবে" };
   if (rank != null && examinees != null && rank > examinees) return { error: "র‍্যাংক মোট পরীক্ষার্থীর বেশি হতে পারে না" };
+  const selectPct = num(input.selectPct);
+  if (selectPct != null && !(selectPct > 0 && selectPct <= 100)) return { error: "কত শতাংশ টেকে তা ০ থেকে ১০০-র মধ্যে দিন" };
+  const passed = input.passed === "yes" || input.passed === "no" ? input.passed : null;
   return {
     fields: {
-      score, outOf, right, wrong, skipped, neg,
+      score, outOf, right: d.right, wrong: d.wrong, skipped: d.skipped, neg,
+      negRate: neg && negRate != null && negRate !== 0.5 ? negRate : null,
+      auto: d.derived.filter((x) => x !== "outOf" || num(input.outOf) == null),
       timeMin: timeMin != null && timeMin > 0 ? timeMin : null,
       cutoff: cutoff != null && cutoff >= 0 ? cutoff : null,
-      rank, examinees,
+      rank, examinees, selectPct, passed,
     },
   };
 }
@@ -341,7 +355,7 @@ export function updateAttempt(state, id, patch) {
   if (!a) return null;
   Object.assign(a, patch);
   if (Number.isFinite(a.right) && Number.isFinite(a.wrong)) {
-    a.score = a.right - (a.neg ? a.wrong * 0.5 : 0);
+    a.score = a.right - (a.neg ? a.wrong * negRateOf(a) : 0);
   }
   return a;
 }

@@ -363,3 +363,11 @@ dialog.modal::backdrop { background: rgba(0, 0, 0, .45); }
 }
 
 .list-scroll { max-height: 440px; overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; }
+
+.input.mini { width: auto; margin: 0; padding: 6px 8px; }
+.input.auto { font-style: italic; background: var(--accent-soft); }
+.tiny.bad { color: var(--red); }
+.bubbles i.miss { border-color: var(--red); background: repeating-linear-gradient(45deg, transparent 0 3px, var(--red-soft) 3px 6px); }
+
+.timeline{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--muted,#555)}
+.btn.small{padding:3px 9px;font-size:13px}

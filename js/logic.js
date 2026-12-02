@@ -64,13 +64,52 @@ export function topicStatus(count, target) {
 /* ---------- attempts ---------- */
 
 /** Resolve an attempt's marks. If right/wrong are given the score is computed from them. */
+/** Marks cut per wrong answer. BCS prelim is 0.5; other exams may differ, so it is stored per result. */
+export function negRateOf(a) {
+  if (!a || !a.neg) return 0;
+  return Number.isFinite(a.negRate) && a.negRate > 0 ? a.negRate : 0.5;
+}
+
+const nn = (v) => (v === "" || v == null || !Number.isFinite(Number(v)) ? null : Number(v));
+const isInt = (x) => Math.abs(x - Math.round(x)) < 1e-6;
+
+/**
+ * Fills in whatever can be worked out from what was entered. One mark per question is assumed.
+ *   net = right - rate * wrong        total = right + wrong + skipped
+ * Any one missing piece is derived; nothing is ever guessed when two pieces are missing.
+ * Returns { right, wrong, skipped, outOf, derived: [field names], issue: message | null }.
+ */
+export function deriveCounts(a) {
+  const rate = negRateOf(a);
+  let o = nn(a.outOf), s = nn(a.score), r = nn(a.right), w = nn(a.wrong), k = nn(a.skipped);
+  const derived = [];
+  const take = (name, v) => ({ right: () => (r = v), wrong: () => (w = v), skipped: () => (k = v), outOf: () => (o = v) }[name](), derived.push(name));
+  if (r == null && w != null && s != null && isInt(s + rate * w) && s + rate * w >= 0) take("right", Math.round(s + rate * w));
+  if (w == null && r != null && s != null && rate > 0 && isInt((r - s) / rate) && (r - s) / rate >= 0) take("wrong", Math.round((r - s) / rate));
+  if (w == null && r != null && o != null && k != null && o - r - k >= 0) take("wrong", o - r - k);
+  if (r == null && w != null && o != null && k != null && o - w - k >= 0) take("right", o - w - k);
+  if (k == null && o != null && r != null && w != null && o - r - w >= 0) take("skipped", o - r - w);
+  if (o == null && r != null && w != null && k != null) take("outOf", r + w + k);
+  let issue = null;
+  if (r != null && w != null) {
+    const net = r - rate * w;
+    if (s != null && Math.abs(s - net) > 1e-6 && !derived.includes("right") && !derived.includes("wrong")) {
+      issue = `ঠিক ${formatMarks(r)} আর ভুল ${formatMarks(w)} হলে নেট ${formatMarks(net)} হয়${rate ? ` (ভুলে ${formatMarks(rate)} করে কাটলে)` : " (নেগেটিভ ছাড়া)"}, কিন্তু প্রাপ্ত নম্বর ${formatMarks(s)} দেওয়া আছে।`;
+    }
+    if (!issue && o != null && r + w > o) issue = `ঠিক ও ভুল মিলিয়ে ${formatMarks(r + w)}, যা মোট ${formatMarks(o)}-এর বেশি।`;
+    if (!issue && o != null && k != null && r + w + k !== o) issue = `ঠিক, ভুল ও ছেড়েছি মিলিয়ে ${formatMarks(r + w + k)}, কিন্তু মোট ${formatMarks(o)} দেওয়া আছে।`;
+  }
+  if (!issue && o != null && s != null && s > o) issue = "প্রাপ্ত নম্বর মোট নম্বরের বেশি হতে পারে না।";
+  return { right: r, wrong: w, skipped: k, outOf: o, rate, derived, issue };
+}
+
 export function attemptResult(a) {
   const hasCounts = Number.isFinite(a.right) && Number.isFinite(a.wrong);
   let score = a.score;
   let negApplied = false;
   if (hasCounts) {
     negApplied = !!a.neg;
-    score = a.right - (negApplied ? a.wrong * 0.5 : 0);
+    score = a.right - (negApplied ? a.wrong * negRateOf(a) : 0);
   }
   const outOf = Number.isFinite(a.outOf) && a.outOf > 0 ? a.outOf : null;
   const pct = outOf != null && Number.isFinite(score) ? Math.max(0, Math.min(1, score / outOf)) : null;
@@ -248,6 +287,34 @@ export function todaySize(pace) {
 }
 
 
+/* ---------- calendar-aware schedule ---------- */
+
+/** Pack exams may carry `day` (offset from the first exam). Scale them onto the routine's own length. */
+export function scheduleOf(state, routine) {
+  const exams = routineExams(state, routine.id);
+  const dated = exams.filter((e) => e.day != null);
+  if (!dated.length) return null;
+  const span = Math.max(...dated.map((e) => e.day));
+  const days = Math.max(1, routine.days);
+  const scale = span > 0 ? Math.max(0, days - 1) / span : 0;
+  const due = new Map(dated.map((e) => [e.id, Math.round(e.day * scale)]));
+  const gaps = dated.map((e, i) => (i ? e.day - dated[i - 1].day : 0)).filter((g) => g > 0);
+  const minGap = gaps.length ? Math.min(...gaps) * scale : 1;
+  const perDay = dated.length / days;
+  const warn = [];
+  if (span + 1 !== days) warn.push(`মূল রুটিনের ব্যাপ্তি ${toBn(span + 1)} দিন, আপনার সেট ${toBn(days)} দিন; তারিখ সমানুপাতে বসানো হয়েছে।`);
+  if (perDay > 2) warn.push(`দিনে গড়ে ${toBn(Math.round(perDay * 10) / 10)}টা পরীক্ষার পড়া — চাপ বেশি, সময় বাড়ানো ভালো।`);
+  return { span, scale, due, minGap, perDay, warn };
+}
+
+/** Exams whose scaled due day has arrived (elapsed is 0 on the first day). */
+export function dueExams(state, routine, now = Date.now()) {
+  const sc = scheduleOf(state, routine);
+  if (!sc) return null;
+  const elapsed = Math.max(0, daysBetweenKeys(routine.startDate, dayKey(now)));
+  return { sc, elapsed, ids: new Set([...sc.due].filter(([, d]) => d <= elapsed).map(([id]) => id)) };
+}
+
 /**
  * Exam-wise plan: whole exams, in routine order, until today's quota is met.
  * 80 days -> about one exam a day; 10 days -> several exams a day. Exams already started come first,
@@ -260,7 +327,10 @@ function pickByExam(state, routine, size, excludeIds, now, whole) {
     const started = e.topics.some((t) => readCount(state, t.id) > 0);
     return { e, i, todo, started };
   }).filter((x) => x.todo.length);
-  exams.sort((a, b) => (b.started - a.started) || (a.i - b.i));
+  const du = dueExams(state, routine, now);
+  // due or overdue exams come before read-ahead ones; within a group, started exams first, then routine order
+  for (const x of exams) x.late = du ? (du.ids.has(x.e.id) ? 0 : 1) : 0;
+  exams.sort((a, b) => (a.late - b.late) || (b.started - a.started) || (a.i - b.i));
   const out = [];
   for (const x of exams) {
     if (out.length >= size) break;
@@ -424,6 +494,7 @@ export function validatePack(p) {
       const where = `পরীক্ষা #${i + 1}`;
       if (!e.id) errs.push(`${where}: id নেই`);
       if (!e.name) errs.push(`${where}: নাম নেই`);
+      if (e.day != null && !(e.day >= 0)) errs.push(`${where}: day অফসেট ঠিক নেই`);
       if (e.marks != null && !(e.marks > 0)) errs.push(`${where}: নম্বর ঠিক নেই (না জানা থাকলে ফাঁকা রাখুন)`);
       if (!Array.isArray(e.topics) || !e.topics.length) errs.push(`${where}: টপিক নেই`);
       else e.topics.forEach((t) => {
@@ -553,17 +624,19 @@ const isNum = (v) => Number.isFinite(v);
 /** Everything we can say about one result (attempt or test). Missing optional data stays null. */
 export function resultMeta(a) {
   const res = attemptResult(a);
-  const hasRW = isNum(a.right) && isNum(a.wrong);
-  const questions = hasRW && isNum(a.skipped) ? a.right + a.wrong + a.skipped : res.outOf;
-  const answered = hasRW ? a.right + a.wrong : null;
+  const d = deriveCounts(a);
+  const hasRW = d.right != null && d.wrong != null;
+  const questions = d.outOf != null ? d.outOf : hasRW && d.skipped != null ? d.right + d.wrong + d.skipped : res.outOf;
+  const answered = hasRW ? d.right + d.wrong : null;
   return {
     ...res,
     questions,
-    accuracy: answered > 0 ? a.right / answered : null,
+    right: d.right, wrong: d.wrong, skipped: d.skipped, derived: d.derived, issue: d.issue,
+    accuracy: answered > 0 ? d.right / answered : null,
     secPerQ: isNum(a.timeMin) && a.timeMin > 0 && questions > 0 ? (a.timeMin * 60) / questions : null,
     cutMargin: isNum(a.cutoff) && res.score != null ? res.score - a.cutoff : null,
     topPct: isNum(a.rank) && isNum(a.examinees) && a.examinees > 0 ? a.rank / a.examinees : null,
-    negLoss: hasRW && a.neg ? a.wrong * 0.5 : null,
+    negLoss: hasRW && a.neg ? d.wrong * negRateOf(a) : null,
   };
 }
 
@@ -660,19 +733,20 @@ export function prelimEstimate(state) {
 }
 
 function sumCounts(list) {
-  let right = 0, wrong = 0, skipped = 0, negLoss = 0, n = 0, secs = [];
+  let right = 0, wrong = 0, skipped = 0, negLoss = 0, n = 0, secs = [], skRight = 0, skWrong = 0;
   for (const a of list) {
     const m = resultMeta(a);
     if (m.secPerQ != null) secs.push(m.secPerQ);
-    if (!(isNum(a.right) && isNum(a.wrong))) continue;
-    n++; right += a.right; wrong += a.wrong; skipped += isNum(a.skipped) ? a.skipped : 0;
-    if (a.neg) negLoss += a.wrong * 0.5;
+    if (m.right == null || m.wrong == null || m.issue) continue;
+    n++; right += m.right; wrong += m.wrong;
+    if (m.skipped != null) { skipped += m.skipped; skRight += m.right; skWrong += m.wrong; } // skip rate only from results that know it
+    if (m.negLoss) negLoss += m.negLoss;
   }
   const answered = right + wrong;
   return {
     n, right, wrong, skipped, negLoss, answered,
     accuracy: answered ? right / answered : null,
-    skipRate: answered + skipped ? skipped / (answered + skipped) : null,
+    skipRate: skRight + skWrong + skipped ? skipped / (skRight + skWrong + skipped) : null,
     secPerQ: avg(secs),
   };
 }
@@ -818,6 +892,11 @@ export function insights(state, now = Date.now()) {
     if (margin >= 0) out.push({ pri: 5, tone: "green", text: `শেষ মডেল টেস্টে কাট অফের চেয়ে প্রায় ${toBn(Math.round(margin))} নম্বর ওপরে (২০০-র স্কেলে)। আসল BCS কাট অফ আরও কঠিন, তাই ব্যবধান বাড়ান।` });
     else out.push({ pri: 1, tone: "red", text: `শেষ মডেল টেস্টে কাট অফের চেয়ে প্রায় ${toBn(Math.round(-margin))} নম্বর নিচে (২০০-র স্কেলে)।` });
   }
+  const comp = competition(state);
+  if (comp && comp.n >= 4) {
+    if (comp.level === "behind") out.push({ pri: 2, tone: "red", text: `শেষ ${toBn(comp.n)}টা ফলের ${toBn(comp.n - comp.passes)}টায় কাট অফ ছুঁতে পারেননি। স্কোর ও নির্ভুলতা বাড়ানোর দিকে জোর দিন।` });
+    else if (comp.level === "ahead") out.push({ pri: 6, tone: "green", text: `শেষ ${toBn(comp.n)}টার ${toBn(comp.passes)}টায় টিকেছেন। কোচিংয়ের কাট অফ আসলের চেয়ে নরম হতে পারে, তাই ব্যবধান বাড়িয়ে রাখুন।` });
+  }
   if (est && est.target != null && est.target - est.value > 5) {
     out.push({ pri: 2, tone: "yellow", text: `লক্ষ্য ${toBn(est.target)} থেকে প্রায় ${toBn(Math.round(est.target - est.value))} নম্বর পিছিয়ে আছেন।` });
   }
@@ -830,4 +909,49 @@ export function insights(state, now = Date.now()) {
   }
   out.sort((a, b) => a.pri - b.pri);
   return out.slice(0, 4);
+}
+
+
+/**
+ * Standing against the field, from whatever the person knew about each result: an explicit "passed / not passed",
+ * the cut-off, or rank among examinees compared with the share that gets selected. Any of these may be missing,
+ * and cut-offs from coaching are soft (thin or bot-filled rooms lower them), so every outcome carries its basis.
+ */
+export function resultOutcome(a) {
+  const m = resultMeta(a);
+  if (a.passed === "yes" || a.passed === "no") return { passed: a.passed === "yes", basis: "নিজে জানিয়েছেন", ratio: null };
+  if (m.topPct != null && isNum(a.selectPct) && a.selectPct > 0) {
+    const ratio = m.topPct / (a.selectPct / 100);       // <= 1: inside the selected share
+    return { passed: ratio <= 1, basis: "র‍্যাংক ও নির্বাচনের হার", ratio };
+  }
+  if (m.cutMargin != null) return { passed: m.cutMargin >= 0, basis: "কাট অফ", ratio: null, margin: m.outOf ? m.cutMargin / m.outOf : null };
+  return null;
+}
+
+export function competition(state, take = 8) {
+  const all = [
+    ...state.attempts.map((a) => ({ a, kind: "routine" })),
+    ...(state.tests || []).map((a) => ({ a, kind: a.type })),
+  ].sort((x, y) => x.a.at - y.a.at);
+  const rows = [];
+  for (const { a, kind } of all) {
+    const o = resultOutcome(a);
+    if (o) rows.push({ at: a.at, kind, ...o });
+  }
+  const last = rows.slice(-take);
+  if (!last.length) return null;
+  const passes = last.filter((r) => r.passed).length;
+  const ratios = last.map((r) => r.ratio).filter((v) => v != null).sort((x, y) => x - y);
+  const margins = last.map((r) => r.margin).filter((v) => v != null);
+  const rate = passes / last.length;
+  const rec = last.slice(-3);
+  const recRate = rec.filter((r) => r.passed).length / rec.length;
+  const confidence = last.length >= 6 ? "high" : last.length >= 3 ? "medium" : "low";
+  const bases = [...new Set(last.map((r) => r.basis))];
+  const level = last.length < 3 ? "early" : rate >= 0.75 && recRate >= 0.67 ? "ahead" : rate >= 0.4 ? "border" : "behind";
+  return {
+    rows: last, n: last.length, passes, rate, recRate, confidence, bases, level,
+    medianRatio: ratios.length ? ratios[Math.floor(ratios.length / 2)] : null,
+    avgMargin: avg(margins),
+  };
 }
