@@ -130,7 +130,7 @@ export function funnelCard(state, routines) {
 /* ---------- 5. pace ---------- */
 export function paceCard(state, r) {
   const p = L.paceSeries(state, r);
-  const label = { ahead: ["green", "এগিয়ে"], ok: ["accent", "ঠিক গতিতে"], behind: ["yellow", "পিছিয়ে"], overdue: ["red", "সময় পেরিয়েছে"], done: ["green", "শেষ"] }[p.status] || ["accent", "চলছে"];
+  const label = r.follow === false ? ["", "নিজের মতো পড়ছেন"] : { ahead: ["green", "এগিয়ে"], ok: ["accent", "ঠিক গতিতে"], behind: ["yellow", "পিছিয়ে"], overdue: ["red", "সময় পেরিয়েছে"], done: ["green", "শেষ"] }[p.status] || ["accent", "চলছে"];
   const c = card(`গতি: ${r.name}`, "সবুজ রেখা আপনার আসল পড়া, ধূসর রেখা পরিকল্পনা।");
   if (p.total === 0) { c.append(empty("এই রুটিনে টপিক নেই।")); return c; }
   const W = 320, H = 130, pl = 30, pr = 8, pt = 10, pb = 18;

@@ -774,3 +774,20 @@ test("other-job profile: separate, with trend, accuracy and gap to model tests",
   assert.equal(L.modelSummary(st).n, 1);
   assert.equal(L.lossStats(st).n, 0);
 });
+
+/* ---------- following a routine is optional ---------- */
+test("follow switch: unfollowed routine stays tracked but never nags", () => {
+  const st = S.emptyState(NOW);
+  const { routine } = S.addPack(st, pack100, NOW + 0);
+  const late = NOW + 30 * DAY;                         // a month in, nothing read: clearly behind
+  assert.ok(L.insights(st, late).some((i) => i.text.includes("পিছিয়ে")));
+  S.updateRoutine(st, routine.id, { follow: false });
+  assert.equal(routine.follow, false);
+  assert.ok(!L.insights(st, late).some((i) => i.text.includes("পিছিয়ে")));
+  // reading still counts
+  const t = st.exams.find((e) => e.routineId === routine.id).topics[0];
+  S.markRead(st, t.id, late);
+  assert.equal(L.routineProgress(st, routine).doneUnits, 1);
+  S.updateRoutine(st, routine.id, { follow: true });
+  assert.equal(routine.follow, true);
+});

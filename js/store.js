@@ -157,6 +157,7 @@ export function addRoutine(state, { name, days, startDate, targetReads }, now = 
     startDate: startDate || dayKey(now),
     targetReads: Math.min(5, Math.max(1, Math.round(targetReads) || 2)),
     planBy: "exam",
+    follow: true,
     archived: false,
     subjects: [],
   };
@@ -172,6 +173,7 @@ export function updateRoutine(state, id, patch) {
   if (patch.startDate) r.startDate = patch.startDate;
   if (patch.targetReads != null) r.targetReads = Math.min(5, Math.max(1, Math.round(patch.targetReads) || r.targetReads));
   if (patch.archived != null) r.archived = !!patch.archived;
+  if (patch.follow != null) r.follow = !!patch.follow;
   if (patch.planBy) r.planBy = patch.planBy === "smart" ? "smart" : "exam";
   delete state.today[id]; // plan depends on pace and target
   return r;
@@ -184,6 +186,7 @@ export function duplicateRoutine(state, id, now = Date.now()) {
     name: src.name + " (নতুন রাউন্ড)", days: src.days, startDate: dayKey(now), targetReads: src.targetReads,
   }, now);
   copy.planBy = src.planBy === "smart" ? "smart" : "exam";
+  copy.follow = src.follow !== false;
   copy.subjects = JSON.parse(JSON.stringify(src.subjects || []));
   for (const e of routineExams(state, id)) {
     const eid = uid("e-");

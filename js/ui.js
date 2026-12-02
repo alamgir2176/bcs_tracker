@@ -100,3 +100,32 @@ export function sparkline(values) {
   svg.append(dot);
   return svg;
 }
+
+/* ---------- brand mark and tab icons (inline SVG, inherit currentColor) ---------- */
+const NS = "http://www.w3.org/2000/svg";
+function svgEl(tag, attrs, kids = []) {
+  const el = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, v);
+  for (const c of kids) el.append(c);
+  return el;
+}
+/** The half-shaded bubble: an OMR circle that is being filled in. */
+export function logo(size = 32) {
+  return svgEl("svg", { viewBox: "0 0 512 512", width: size, height: size, class: "logo", "aria-hidden": "true" }, [
+    svgEl("defs", {}, [svgEl("linearGradient", { id: "lg", x1: 0, y1: 0, x2: 1, y2: 1 }, [
+      svgEl("stop", { offset: 0, "stop-color": "#0f5c52" }), svgEl("stop", { offset: 1, "stop-color": "#082e29" })])]),
+    svgEl("rect", { width: 512, height: 512, rx: 116, fill: "url(#lg)" }),
+    svgEl("circle", { cx: 256, cy: 256, r: 150, fill: "none", stroke: "#f3f7f5", "stroke-width": 34 }),
+    svgEl("path", { d: "M256 140a116 116 0 0 0 0 232z", fill: "#f5b301" }),
+  ]);
+}
+const ICONS = {
+  today: [["circle", { cx: 12, cy: 12, r: 9 }], ["path", { d: "M8 12.5l2.8 2.8L16.5 9.5" }]],
+  exams: [["rect", { x: 5, y: 3.5, width: 14, height: 17, rx: 2.5 }], ["path", { d: "M8.5 8.5h7M8.5 12h7M8.5 15.5h4" }]],
+  analysis: [["path", { d: "M4 20V10M10 20V4M16 20v-7M22 20H2" }]],
+  settings: [["circle", { cx: 12, cy: 12, r: 3 }], ["path", { d: "M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1" }]],
+};
+export function icon(name) {
+  return svgEl("svg", { viewBox: "0 0 24 24", width: 22, height: 22, fill: "none", stroke: "currentColor", "stroke-width": 1.8, "stroke-linecap": "round", "stroke-linejoin": "round", class: "ico", "aria-hidden": "true" },
+    (ICONS[name] || []).map(([t, a]) => svgEl(t, a)));
+}

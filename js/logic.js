@@ -826,7 +826,7 @@ export function insights(state, now = Date.now()) {
   if (tbu > 0) out.push({ pri: 3, tone: "yellow", text: `${toBn(tbu)}টা টপিকে পরীক্ষা দেওয়া হয়ে গেছে, কিন্তু একবারও পড়া হয়নি।` });
   for (const r of routines) {
     const pace = paceInfo(state, r, now);
-    if (pace.status === "behind") out.push({ pri: 3, tone: "yellow", text: `“${r.name}” রুটিনে ${toBn(-pace.diffDays)} দিন পিছিয়ে। আজ ${toBn(pace.quota)}টা পড়লে ধরা যাবে।` });
+    if (r.follow !== false && pace.status === "behind") out.push({ pri: 3, tone: "yellow", text: `“${r.name}” রুটিনে ${toBn(-pace.diffDays)} দিন পিছিয়ে। আজ ${toBn(pace.quota)}টা পড়লে ধরা যাবে।` });
   }
   out.sort((a, b) => a.pri - b.pri);
   return out.slice(0, 4);
