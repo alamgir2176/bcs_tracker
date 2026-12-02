@@ -120,6 +120,7 @@ export function logo(size = 32) {
   ]);
 }
 const ICONS = {
+  home: [["path", { d: "M3.5 11.5L12 4l8.5 7.5" }], ["path", { d: "M6 10v9.5h12V10" }]],
   today: [["circle", { cx: 12, cy: 12, r: 9 }], ["path", { d: "M8 12.5l2.8 2.8L16.5 9.5" }]],
   exams: [["rect", { x: 5, y: 3.5, width: 14, height: 17, rx: 2.5 }], ["path", { d: "M8.5 8.5h7M8.5 12h7M8.5 15.5h4" }]],
   analysis: [["path", { d: "M4 20V10M10 20V4M16 20v-7M22 20H2" }]],
@@ -128,4 +129,12 @@ const ICONS = {
 export function icon(name) {
   return svgEl("svg", { viewBox: "0 0 24 24", width: 22, height: 22, fill: "none", stroke: "currentColor", "stroke-width": 1.8, "stroke-linecap": "round", "stroke-linejoin": "round", class: "ico", "aria-hidden": "true" },
     (ICONS[name] || []).map(([t, a]) => svgEl(t, a)));
+}
+
+/** Progress ring: a circle that fills clockwise, with the % in the middle. */
+export function ring(frac, size = 168, label = "") {
+  const r = 52, c = 2 * Math.PI * r, f = Math.max(0, Math.min(1, frac || 0));
+  return svgEl("svg", { viewBox: "0 0 120 120", width: size, height: size, class: "ring", role: "img", "aria-label": label },
+    [svgEl("circle", { cx: 60, cy: 60, r, class: "ring-bg" }),
+     svgEl("circle", { cx: 60, cy: 60, r, class: "ring-fg", "stroke-opacity": f > 0 ? 1 : 0, "stroke-dasharray": `${c * f} ${c}`, transform: "rotate(-90 60 60)" })]);
 }

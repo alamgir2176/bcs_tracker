@@ -124,7 +124,10 @@ export function openResultForm(app, opts = {}) {
       const raw = (k) => (auto.has(k) ? "" : boxes[k].value);
       const rr = raw("right"), ww = raw("wrong"), ss = raw("skipped");
       const net = (rr !== "" && ww !== "") ? "" : (scoreManual ? score.value : "");
-      const d = L.deriveCounts({ outOf: outTouched || outOf.value !== "" ? outOf.value : "", score: net, right: rr, wrong: ww, skipped: ss, neg: neg.checked, negRate: negRate.value });
+      const mk = (o) => L.deriveCounts({ outOf: o, score: net, right: rr, wrong: ww, skipped: ss, neg: neg.checked, negRate: negRate.value });
+      let d = mk(outTouched || outOf.value !== "" ? outOf.value : "");
+      // a prefilled or earlier-derived total is only a default: if it clashes with the counts, recompute the total
+      if (d.issue && !outTouched) d = mk("");
       for (const k of Object.keys(boxes)) {
         if (auto.has(k) || boxes[k].value === "") {
           if (d.derived.includes(k) && d[k] != null) { boxes[k].value = String(d[k]); auto.add(k); boxes[k].classList.add("auto"); }

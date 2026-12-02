@@ -1,6 +1,6 @@
 import * as L from "./logic.js";
 import * as S from "./store.js";
-import { h, clear, toast, openModal, confirmModal, sparkline, logo, icon } from "./ui.js";
+import { h, clear, toast, openModal, confirmModal, sparkline, logo, icon, ring } from "./ui.js";
 import { openResultForm } from "./forms.js";
 import { subjectInfo } from "./blueprint.js";
 import * as D from "./dash.js";
@@ -104,8 +104,8 @@ function downloadFile(name, text, type = "application/json") {
 function route() {
   const hash = location.hash.replace(/^#/, "");
   if (hash.startsWith("exam/")) return { tab: "exams", examId: decodeURIComponent(hash.slice(5)) };
-  if (["today", "exams", "analysis", "settings"].includes(hash)) return { tab: hash, examId: null };
-  return { tab: "today", examId: null };
+  if (["home", "today", "exams", "analysis", "settings"].includes(hash)) return { tab: hash, examId: null };
+  return { tab: "home", examId: null };
 }
 
 function go(hash) {
@@ -128,7 +128,8 @@ function render() {
     const exam = state.exams.find((e) => e.id === r.examId && !e.deletedAt);
     if (exam) page.append(examScreen(exam));
     else { go("exams"); return; }
-  } else if (r.tab === "today") page.append(todayScreen());
+  } else if (r.tab === "home") page.append(homeScreen());
+  else if (r.tab === "today") page.append(todayScreen());
   else if (r.tab === "exams") page.append(examsScreen());
   else if (r.tab === "analysis") page.append(analysisScreen());
   else page.append(settingsScreen());
@@ -143,7 +144,7 @@ function brandBar() {
 }
 
 function tabbar(current) {
-  const tabs = [["today", "আজ"], ["exams", "পরীক্ষা"], ["analysis", "বিশ্লেষণ"], ["settings", "সেটিংস"]];
+  const tabs = [["home", "হোম"], ["today", "আজ"], ["exams", "পরীক্ষা"], ["analysis", "বিশ্লেষণ"], ["settings", "সেটিংস"]];
   return h("nav", { class: "tabbar", "aria-label": "প্রধান মেনু" },
     h("div", { class: "rail-brand" }, logo(40), h("div", null, h("div", { class: "brand-name" }, BRAND.name), h("div", { class: "brand-tag" }, BRAND.tagline))),
     h("div", { class: "tabbar-in" },
@@ -171,6 +172,65 @@ function noRoutineCard() {
     h("p", null, "কোনো সক্রিয় রুটিন নেই।"),
     h("p", { class: "small" }, "সেটিংস থেকে রুটিন যোগ করুন বা আর্কাইভ করাটা ফিরিয়ে আনুন।"),
     h("div", { style: "margin-top:12px" }, h("button", { class: "btn primary", type: "button", on: { click: () => go("settings") } }, "সেটিংসে যান")));
+}
+
+/* ======================= HOME ======================= */
+
+function homeCard(r, idx) {
+  const pace = L.paceInfo(state, r);
+  const frac = pace.totalUnits ? pace.doneUnits / pace.totalUnits : 0;
+  const endKey = L.addDays(r.startDate, Math.max(0, pace.days - 1));
+  const leftDays = Math.max(0, pace.days - pace.elapsed);
+  const timeFrac = Math.min(1, (pace.elapsed + 1) / pace.days);
+  const card = h("div", { class: "card home-card" });
+  card.append(h("div", { class: "spread" }, h("h2", { style: "margin:0" }, r.name), paceChip(pace, r)));
+  const ringWrap = h("div", { class: "ring-wrap" },
+    ring(frac, 168, `অগ্রগতি ${pctText(frac)}`),
+    h("div", { class: "ring-mid" }, h("div", { class: "ring-pct" }, pctText(frac)), h("div", { class: "tiny muted" }, `${toBn(pace.doneUnits)} / ${toBn(pace.totalUnits)} পড়া`)));
+  const count = h("div", { class: "countdown" },
+    pace.status === "overdue"
+      ? [h("div", { class: "cd-num red-t" }, toBn(pace.remainingUnits)), h("div", { class: "small" }, `টা পড়া বাকি, ${toBn(pace.days)} দিন পার`)]
+      : pace.status === "done"
+        ? [h("div", { class: "cd-num" }, "✓"), h("div", { class: "small" }, "লক্ষ্য পূরণ হয়েছে")]
+        : [h("div", { class: "cd-num" }, toBn(leftDays)), h("div", { class: "small" }, `দিন বাকি · শেষ ${fmtDate(endKey)}`)],
+    h("div", { class: "tiny muted", style: "margin-top:6px" }, `দিন ${toBn(Math.min(pace.elapsed + 1, pace.days))} / ${toBn(pace.days)}`),
+    h("div", { class: "timebar", role: "img", "aria-label": "সময় বনাম অগ্রগতি" },
+      h("i", { class: "t", style: `width:${timeFrac * 100}%` }), h("i", { class: "p", style: `width:${frac * 100}%` })),
+    h("div", { class: "tiny muted" }, "ওপরে সময়, নিচে পড়ার অগ্রগতি"));
+  card.append(h("div", { class: "home-hero" }, ringWrap, count));
+  if (r.follow === false) { card.append(h("p", { class: "tiny muted" }, "এই রুটিন অনুসরণ করা হচ্ছে না, তাই আজকের তালিকা নেই।")); return card; }
+  S.ensureToday(state, r);
+  const plan = state.today[r.id];
+  const todayK = dayKey(now());
+  const live = plan.ids.filter((id) => idx.has(id));
+  const done = live.filter((id) => (state.reads[id] || []).some((ts) => dayKey(ts) === todayK)).length;
+  card.append(h("div", { class: "home-today" },
+    h("div", null, h("div", { class: "small" }, `আজকের লক্ষ্য: ${toBn(done)} / ${toBn(live.length)} টা`),
+      live.length && live.length <= 30 ? h("div", { class: "bubbles" }, live.map((id) => h("i", { class: (state.reads[id] || []).some((ts) => dayKey(ts) === todayK) ? "on" : "" }))) : null),
+    h("button", { class: "btn primary", type: "button", on: { click: () => go("today") } }, live.length && done >= live.length ? "আজকের তালিকা দেখুন" : "পড়া শুরু করুন")));
+  return card;
+}
+
+function homeScreen() {
+  const wrap = h("div");
+  wrap.append(pageHead(BRAND.name, h("button", { class: "btn", type: "button", on: { click: () => openResultForm(appApi, {}) } }, "+ ফল জমা")));
+  if (S.needsBackup(state)) {
+    wrap.append(h("div", { class: "banner" },
+      h("div", null, "৭ দিনের বেশি হলো ব্যাকআপ নেওয়া হয়নি।"),
+      h("div", { style: "margin-top:8px" }, h("button", { class: "btn primary", type: "button", on: { click: doExport } }, "এখনই ব্যাকআপ নিন"))));
+  }
+  const chips = routineChips();
+  if (chips) wrap.append(chips);
+  const rs = selectedRoutines();
+  if (!rs.length) { wrap.append(noRoutineCard()); return wrap; }
+  const idx = buildIndex();
+  const grid = h("div", { class: "home-grid" });
+  for (const r of rs) grid.append(homeCard(r, idx));
+  wrap.append(grid);
+  const ins = L.insights(state)[0];
+  if (ins) wrap.append(h("div", { class: "card home-ins" }, h("div", { class: "tiny muted" }, "এখন সবচেয়ে জরুরি"), h("div", null, ins.text),
+    h("button", { class: "btn small", type: "button", style: "margin-top:8px", on: { click: () => go("analysis") } }, "সব বিশ্লেষণ")));
+  return wrap;
 }
 
 /* ======================= TODAY ======================= */
