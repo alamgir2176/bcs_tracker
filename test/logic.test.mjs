@@ -906,8 +906,13 @@ test("heatmap: syllabus data is consistent with the shipped packs", async () => 
   for (const f of ["important-topics.json", "full-100-days.json", "micro-140-days.json"])
     for (const e of rd(f).exams) for (const t of e.topics) ids.set(t.id, e.subject);
   for (const [tid] of Object.entries(tree.maps)) assert.ok(ids.has(tid), "unknown topic " + tid);
-  // every ICT topic (except the whole-subject test) feeds some node
-  for (const [tid, sub] of ids) if (sub === "ict" && tid !== "full-e06-t01") assert.ok(tree.maps[tid], "unmapped " + tid);
+  // every topic of every mapped subject (except whole-subject tests) feeds some node
+  const names = new Map();
+  for (const f of ["important-topics.json", "full-100-days.json", "micro-140-days.json"])
+    for (const e of rd(f).exams) for (const t of e.topics) names.set(t.id, t.name);
+  for (const [tid, sub] of ids) if (tree.subjects[sub] && !names.get(tid).startsWith("সম্পূর্ণ সিলেবাস")) assert.ok(tree.maps[tid], "unmapped " + tid);
+  // a topic only feeds nodes of its own subject
+  for (const [tid, nodes] of Object.entries(tree.maps)) for (const n of nodes) assert.ok(n.startsWith(ids.get(tid) + "."), `${tid} → ${n}`);
 });
 
 test("heatmap: reads merge across routines, same-day reads count once, results fold in", async () => {

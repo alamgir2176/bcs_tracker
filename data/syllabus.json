@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "rev": 1,
+ "rev": 2,
  "note": "রুটিনের টপিক → সিলেবাসের মাইক্রো নোড। একটা টপিক একাধিক নোডে যেতে পারে।",
  "subjects": {
   "ict": {
@@ -156,6 +156,1642 @@
       {
        "id": "ict.abbr",
        "name": "সংক্ষিপ্ত রূপ (Abbreviation)"
+      }
+     ]
+    }
+   ]
+  },
+  "bn-lit": {
+   "macros": [
+    {
+     "id": "bn-lit.m1",
+     "name": "যুগ বিভাগ, প্রাচীন ও মধ্যযুগ",
+     "micros": [
+      {
+       "id": "bn-lit.yugobibhag",
+       "name": "বাংলা সাহিত্যের যুগ বিভাগ"
+      },
+      {
+       "id": "bn-lit.prachin",
+       "name": "প্রাচীন যুগ"
+      },
+      {
+       "id": "bn-lit.andhokar",
+       "name": "অন্ধকার যুগ"
+      },
+      {
+       "id": "bn-lit.madhya",
+       "name": "মধ্যযুগের সাহিত্য"
+      }
+     ]
+    },
+    {
+     "id": "bn-lit.m2",
+     "name": "আধুনিক যুগ, গদ্য ও নাটক",
+     "micros": [
+      {
+       "id": "bn-lit.adhunik",
+       "name": "আধুনিক যুগের সাহিত্য"
+      },
+      {
+       "id": "bn-lit.gadya",
+       "name": "বাংলা গদ্যের উৎপত্তি ও বিকাশ"
+      },
+      {
+       "id": "bn-lit.natok",
+       "name": "বাংলা নাটকের উৎপত্তি ও বিকাশ"
+      }
+     ]
+    },
+    {
+     "id": "bn-lit.m3",
+     "name": "সাহিত্যবিষয়ক সাধারণ জ্ঞান",
+     "micros": [
+      {
+       "id": "bn-lit.patrika",
+       "name": "সাহিত্য পত্রিকা ও সাময়িকী"
+      },
+      {
+       "id": "bn-lit.chhadmonam",
+       "name": "ছদ্মনাম ও উপাধি"
+      },
+      {
+       "id": "bn-lit.charitra",
+       "name": "সাহিত্যের গুরুত্বপূর্ণ চরিত্র"
+      },
+      {
+       "id": "bn-lit.ukti",
+       "name": "সংলাপ ও উক্তি"
+      },
+      {
+       "id": "bn-lit.bhasha-muktijuddho",
+       "name": "ভাষা আন্দোলন ও মুক্তিযুদ্ধের সাহিত্য"
+      }
+     ]
+    },
+    {
+     "id": "bn-lit.m4",
+     "name": "রবীন্দ্রনাথ ও নজরুল",
+     "micros": [
+      {
+       "id": "bn-lit.rabindranath",
+       "name": "রবীন্দ্রনাথ ঠাকুর"
+      },
+      {
+       "id": "bn-lit.nazrul",
+       "name": "কাজী নজরুল ইসলাম"
+      }
+     ]
+    },
+    {
+     "id": "bn-lit.m5",
+     "name": "উনিশ শতকের লেখক",
+     "micros": [
+      {
+       "id": "bn-lit.madhusudan",
+       "name": "মাইকেল মধুসূদন দত্ত"
+      },
+      {
+       "id": "bn-lit.bankim",
+       "name": "বঙ্কিমচন্দ্র চট্টোপাধ্যায়"
+      },
+      {
+       "id": "bn-lit.bidyasagar",
+       "name": "ঈশ্বরচন্দ্র বিদ্যাসাগর"
+      },
+      {
+       "id": "bn-lit.dinabandhu",
+       "name": "দীনবন্ধু মিত্র"
+      },
+      {
+       "id": "bn-lit.mosharraf",
+       "name": "মীর মশাররফ হোসেন"
+      },
+      {
+       "id": "bn-lit.kaykobad",
+       "name": "কায়কোবাদ"
+      },
+      {
+       "id": "bn-lit.unish-others",
+       "name": "উনিশ শতকের অন্যান্য লেখক"
+      },
+      {
+       "id": "bn-lit.european",
+       "name": "ইউরোপীয় ও মিশনারি লেখক"
+      }
+     ]
+    },
+    {
+     "id": "bn-lit.m6",
+     "name": "বিশ শতকের কবি",
+     "micros": [
+      {
+       "id": "bn-lit.jasimuddin",
+       "name": "জসীমউদ্দীন"
+      },
+      {
+       "id": "bn-lit.jibanananda",
+       "name": "জীবনানন্দ দাশ"
+      },
+      {
+       "id": "bn-lit.trish-kobi",
+       "name": "ত্রিশের কবিগণ"
+      },
+      {
+       "id": "bn-lit.farrukh",
+       "name": "ফররুখ আহমদ"
+      },
+      {
+       "id": "bn-lit.shamsur",
+       "name": "শামসুর রাহমান"
+      },
+      {
+       "id": "bn-lit.bd-kobi",
+       "name": "বাংলাদেশের অন্যান্য কবি"
+      },
+      {
+       "id": "bn-lit.kobi-others",
+       "name": "অন্যান্য কবি"
+      }
+     ]
+    },
+    {
+     "id": "bn-lit.m7",
+     "name": "ভারতীয় বাংলা কথাসাহিত্যিক",
+     "micros": [
+      {
+       "id": "bn-lit.sharat",
+       "name": "শরৎচন্দ্র চট্টোপাধ্যায়"
+      },
+      {
+       "id": "bn-lit.bibhuti",
+       "name": "বিভূতিভূষণ বন্দ্যোপাধ্যায়"
+      },
+      {
+       "id": "bn-lit.tarashankar",
+       "name": "তারাশঙ্কর বন্দ্যোপাধ্যায়"
+      },
+      {
+       "id": "bn-lit.manik",
+       "name": "মানিক বন্দ্যোপাধ্যায়"
+      }
+     ]
+    },
+    {
+     "id": "bn-lit.m8",
+     "name": "বাংলাদেশের কথাসাহিত্যিক",
+     "micros": [
+      {
+       "id": "bn-lit.walliullah",
+       "name": "সৈয়দ ওয়ালীউল্লাহ"
+      },
+      {
+       "id": "bn-lit.shawkat-osman",
+       "name": "শওকত ওসমান"
+      },
+      {
+       "id": "bn-lit.ilias",
+       "name": "আখতারুজ্জামান ইলিয়াস"
+      },
+      {
+       "id": "bn-lit.zahir",
+       "name": "জহির রায়হান"
+      },
+      {
+       "id": "bn-lit.humayun-ahmed",
+       "name": "হুমায়ূন আহমেদ"
+      },
+      {
+       "id": "bn-lit.humayun-azad",
+       "name": "হুমায়ুন আজাদ"
+      },
+      {
+       "id": "bn-lit.hasan-azizul",
+       "name": "হাসান আজিজুল হক"
+      },
+      {
+       "id": "bn-lit.syed-haq",
+       "name": "সৈয়দ শামসুল হক"
+      },
+      {
+       "id": "bn-lit.fiction-others",
+       "name": "অন্যান্য কথাসাহিত্যিক"
+      }
+     ]
+    },
+    {
+     "id": "bn-lit.m9",
+     "name": "প্রাবন্ধিক ও নাট্যকার",
+     "micros": [
+      {
+       "id": "bn-lit.pramatha",
+       "name": "প্রমথ চৌধুরী"
+      },
+      {
+       "id": "bn-lit.rokeya",
+       "name": "বেগম রোকেয়া"
+      },
+      {
+       "id": "bn-lit.munir",
+       "name": "মুনীর চৌধুরী"
+      },
+      {
+       "id": "bn-lit.prabandhik",
+       "name": "প্রাবন্ধিক ও গবেষক"
+      },
+      {
+       "id": "bn-lit.natyakar-others",
+       "name": "অন্যান্য নাট্যকার"
+      }
+     ]
+    }
+   ]
+  },
+  "bn-gram": {
+   "macros": [
+    {
+     "id": "bn-gram.m1",
+     "name": "ভাষা ও ধ্বনিতত্ত্ব",
+     "micros": [
+      {
+       "id": "bn-gram.bhasha",
+       "name": "বাংলা ভাষা ও ব্যাকরণ"
+      },
+      {
+       "id": "bn-gram.dhoni",
+       "name": "ধ্বনি"
+      },
+      {
+       "id": "bn-gram.borno",
+       "name": "বর্ণ ও যুক্তবর্ণ"
+      },
+      {
+       "id": "bn-gram.no-sho",
+       "name": "ণ-ত্ব ও ষ-ত্ব বিধান"
+      }
+     ]
+    },
+    {
+     "id": "bn-gram.m2",
+     "name": "শব্দ ও পদ প্রকরণ",
+     "micros": [
+      {
+       "id": "bn-gram.shobdo",
+       "name": "শব্দ"
+      },
+      {
+       "id": "bn-gram.ling-bachan",
+       "name": "লিঙ্গ, বচন ও সংখ্যাবাচক শব্দ"
+      },
+      {
+       "id": "bn-gram.prottoy",
+       "name": "প্রত্যয়"
+      },
+      {
+       "id": "bn-gram.pod",
+       "name": "পদ"
+      },
+      {
+       "id": "bn-gram.kriya-kal",
+       "name": "ধাতু ও ক্রিয়ার কাল"
+      }
+     ]
+    },
+    {
+     "id": "bn-gram.m3",
+     "name": "সন্ধি, সমাস ও উপসর্গ",
+     "micros": [
+      {
+       "id": "bn-gram.sondhi",
+       "name": "সন্ধি"
+      },
+      {
+       "id": "bn-gram.samas",
+       "name": "সমাস"
+      },
+      {
+       "id": "bn-gram.upasorgo",
+       "name": "উপসর্গ ও অনুসর্গ"
+      }
+     ]
+    },
+    {
+     "id": "bn-gram.m4",
+     "name": "বাক্য প্রকরণ",
+     "micros": [
+      {
+       "id": "bn-gram.bakyo",
+       "name": "বাক্য ও বাক্যের প্রকারভেদ"
+      },
+      {
+       "id": "bn-gram.ukti-poriborton",
+       "name": "বাক্য ও উক্তির পরিবর্তন"
+      },
+      {
+       "id": "bn-gram.karok-bibhokti",
+       "name": "কারক ও বিভক্তি"
+      },
+      {
+       "id": "bn-gram.bachya",
+       "name": "বাচ্য ও বাচ্য পরিবর্তন"
+      },
+      {
+       "id": "bn-gram.jotichinho",
+       "name": "যতিচিহ্ন ও এর ব্যবহার"
+      }
+     ]
+    },
+    {
+     "id": "bn-gram.m5",
+     "name": "শুদ্ধ প্রয়োগ ও শব্দভাণ্ডার",
+     "micros": [
+      {
+       "id": "bn-gram.banan",
+       "name": "বানান ও বাক্যশুদ্ধি"
+      },
+      {
+       "id": "bn-gram.prayog",
+       "name": "প্রয়োগ-অপপ্রয়োগ"
+      },
+      {
+       "id": "bn-gram.porivasha",
+       "name": "পরিভাষা"
+      },
+      {
+       "id": "bn-gram.shomarthok",
+       "name": "সমার্থক ও বিপরীতার্থক শব্দ"
+      },
+      {
+       "id": "bn-gram.bagdhara",
+       "name": "বাগধারা"
+      },
+      {
+       "id": "bn-gram.ek-kothay",
+       "name": "এক কথায় প্রকাশ"
+      },
+      {
+       "id": "bn-gram.shobdojor",
+       "name": "শব্দজোড় ও সমোচ্চারিত শব্দ"
+      }
+     ]
+    }
+   ]
+  },
+  "en-gram": {
+   "macros": [
+    {
+     "id": "en-gram.m1",
+     "name": "Parts of Speech",
+     "micros": [
+      {
+       "id": "en-gram.noun",
+       "name": "Noun, Number, Gender ও Determiner"
+      },
+      {
+       "id": "en-gram.pronoun",
+       "name": "Pronoun"
+      },
+      {
+       "id": "en-gram.verb",
+       "name": "Verb (Finite, Non-Finite, Modals)"
+      },
+      {
+       "id": "en-gram.adj-adv",
+       "name": "Adjective ও Adverb"
+      },
+      {
+       "id": "en-gram.prep",
+       "name": "Preposition"
+      },
+      {
+       "id": "en-gram.conj-interj",
+       "name": "Conjunction ও Interjection"
+      }
+     ]
+    },
+    {
+     "id": "en-gram.m2",
+     "name": "Sentence ও Clause",
+     "micros": [
+      {
+       "id": "en-gram.clause",
+       "name": "Clause"
+      },
+      {
+       "id": "en-gram.sent-type",
+       "name": "Simple, Compound, Complex Sentence"
+      },
+      {
+       "id": "en-gram.voice",
+       "name": "Active ও Passive Voice"
+      },
+      {
+       "id": "en-gram.degree",
+       "name": "Degree (Positive, Comparative, Superlative)"
+      }
+     ]
+    },
+    {
+     "id": "en-gram.m3",
+     "name": "Correction ও Composition",
+     "micros": [
+      {
+       "id": "en-gram.correction",
+       "name": "Sentence Correction"
+      },
+      {
+       "id": "en-gram.composition",
+       "name": "Composition (Paragraph, Letter, Application)"
+      }
+     ]
+    },
+    {
+     "id": "en-gram.m4",
+     "name": "Words ও Idioms",
+     "micros": [
+      {
+       "id": "en-gram.idioms",
+       "name": "Idioms ও Phrases"
+      },
+      {
+       "id": "en-gram.words-a-h",
+       "name": "Words (A-H)"
+      },
+      {
+       "id": "en-gram.words-i-q",
+       "name": "Words (I-Q)"
+      },
+      {
+       "id": "en-gram.words-r-z",
+       "name": "Words (R-Z)"
+      }
+     ]
+    }
+   ]
+  },
+  "en-lit": {
+   "macros": [
+    {
+     "id": "en-lit.m1",
+     "name": "যুগ বিভাগ ও প্রাচীন-মধ্য ইংরেজি",
+     "micros": [
+      {
+       "id": "en-lit.periods",
+       "name": "Periods of English Literature"
+      },
+      {
+       "id": "en-lit.old-middle",
+       "name": "Old ও Middle English Period"
+      }
+     ]
+    },
+    {
+     "id": "en-lit.m2",
+     "name": "Renaissance Period",
+     "micros": [
+      {
+       "id": "en-lit.renaissance",
+       "name": "Renaissance Period ও লেখকগণ"
+      },
+      {
+       "id": "en-lit.shakespeare",
+       "name": "William Shakespeare"
+      },
+      {
+       "id": "en-lit.marlowe",
+       "name": "Marlowe ও University Wits"
+      },
+      {
+       "id": "en-lit.donne",
+       "name": "John Donne ও Metaphysical Poets"
+      },
+      {
+       "id": "en-lit.milton",
+       "name": "John Milton"
+      }
+     ]
+    },
+    {
+     "id": "en-lit.m3",
+     "name": "Neoclassical ও Romantic Period",
+     "micros": [
+      {
+       "id": "en-lit.neoclassical",
+       "name": "Neoclassical Period ও লেখকগণ"
+      },
+      {
+       "id": "en-lit.pope",
+       "name": "Alexander Pope"
+      },
+      {
+       "id": "en-lit.swift",
+       "name": "Jonathan Swift"
+      },
+      {
+       "id": "en-lit.romantic",
+       "name": "Romantic Period ও লেখকগণ"
+      },
+      {
+       "id": "en-lit.wordsworth",
+       "name": "William Wordsworth"
+      },
+      {
+       "id": "en-lit.coleridge",
+       "name": "S. T. Coleridge"
+      },
+      {
+       "id": "en-lit.byron",
+       "name": "Lord Byron"
+      },
+      {
+       "id": "en-lit.shelley",
+       "name": "P. B. Shelley"
+      },
+      {
+       "id": "en-lit.keats",
+       "name": "John Keats"
+      }
+     ]
+    },
+    {
+     "id": "en-lit.m4",
+     "name": "Victorian Period",
+     "micros": [
+      {
+       "id": "en-lit.victorian",
+       "name": "Victorian Period ও লেখকগণ"
+      },
+      {
+       "id": "en-lit.dickens",
+       "name": "Charles Dickens"
+      },
+      {
+       "id": "en-lit.tennyson",
+       "name": "Alfred Tennyson"
+      }
+     ]
+    },
+    {
+     "id": "en-lit.m5",
+     "name": "Modern ও Postmodern Period",
+     "micros": [
+      {
+       "id": "en-lit.modern",
+       "name": "Modern ও Postmodern Period"
+      },
+      {
+       "id": "en-lit.shaw",
+       "name": "G. B. Shaw"
+      },
+      {
+       "id": "en-lit.yeats",
+       "name": "W. B. Yeats"
+      },
+      {
+       "id": "en-lit.eliot",
+       "name": "T. S. Eliot"
+      },
+      {
+       "id": "en-lit.modern-others",
+       "name": "অন্যান্য আধুনিক লেখক"
+      }
+     ]
+    },
+    {
+     "id": "en-lit.m6",
+     "name": "অন্যান্য দেশের সাহিত্য",
+     "micros": [
+      {
+       "id": "en-lit.american",
+       "name": "American Literature"
+      },
+      {
+       "id": "en-lit.european",
+       "name": "ফরাসি, রুশ ও জার্মান সাহিত্য"
+      },
+      {
+       "id": "en-lit.afro-asian",
+       "name": "আফ্রিকান, এশীয় ও অন্যান্য সাহিত্য"
+      }
+     ]
+    },
+    {
+     "id": "en-lit.m7",
+     "name": "Literary Terms, Genres ও উক্তি",
+     "micros": [
+      {
+       "id": "en-lit.genres",
+       "name": "Literary Genres"
+      },
+      {
+       "id": "en-lit.terms",
+       "name": "Literary Terms"
+      },
+      {
+       "id": "en-lit.quotes",
+       "name": "বিখ্যাত উক্তি ও চরিত্র"
+      }
+     ]
+    }
+   ]
+  },
+  "bd": {
+   "macros": [
+    {
+     "id": "bd.m1",
+     "name": "প্রাচীন ও মধ্যযুগীয় ইতিহাস",
+     "micros": [
+      {
+       "id": "bd.ancient",
+       "name": "প্রাচীন জনপদ ও রাজবংশ"
+      },
+      {
+       "id": "bd.medieval",
+       "name": "সুলতানি, মুঘল ও নবাবী আমল"
+      },
+      {
+       "id": "bd.british",
+       "name": "ইউরোপীয় আগমন ও ব্রিটিশ শাসন"
+      }
+     ]
+    },
+    {
+     "id": "bd.m2",
+     "name": "পাকিস্তান আমল ও মুক্তিযুদ্ধ",
+     "micros": [
+      {
+       "id": "bd.language",
+       "name": "ভাষা আন্দোলন"
+      },
+      {
+       "id": "bd.unitedfront",
+       "name": "যুক্তফ্রন্ট ও ৫৬-এর শাসনতন্ত্র আন্দোলন"
+      },
+      {
+       "id": "bd.edumil",
+       "name": "সামরিক শাসন ও ৬২-এর শিক্ষা আন্দোলন"
+      },
+      {
+       "id": "bd.mass69",
+       "name": "ঊনসত্তরের গণঅভ্যুত্থান"
+      },
+      {
+       "id": "bd.war",
+       "name": "মুক্তিযুদ্ধ ও রণকৌশল"
+      },
+      {
+       "id": "bd.warforeign",
+       "name": "মুক্তিযুদ্ধে বহিঃশক্তির ভূমিকা"
+      },
+      {
+       "id": "bd.recog",
+       "name": "স্বীকৃতি ও আন্তর্জাতিক সদস্যপদ"
+      },
+      {
+       "id": "bd.postind",
+       "name": "স্বাধীনতা-পরবর্তী ও সমসাময়িক ইতিহাস"
+      }
+     ]
+    },
+    {
+     "id": "bd.m3",
+     "name": "সংবিধান ও রাজনীতি",
+     "micros": [
+      {
+       "id": "bd.constitution",
+       "name": "বাংলাদেশের সংবিধান"
+      },
+      {
+       "id": "bd.constreform",
+       "name": "সংবিধান সংস্কার কমিশন"
+      },
+      {
+       "id": "bd.govt",
+       "name": "সরকার ব্যবস্থা ও প্রশাসন"
+      },
+      {
+       "id": "bd.parties",
+       "name": "রাজনৈতিক দল ও চাপ সৃষ্টিকারী গোষ্ঠী"
+      }
+     ]
+    },
+    {
+     "id": "bd.m4",
+     "name": "অর্থনীতি, শিল্প ও কৃষি",
+     "micros": [
+      {
+       "id": "bd.econsurvey",
+       "name": "অর্থনৈতিক সমীক্ষা ও বাজেট"
+      },
+      {
+       "id": "bd.devplan",
+       "name": "উন্নয়ন পরিকল্পনা ও দারিদ্র্য বিমোচন"
+      },
+      {
+       "id": "bd.industrytrade",
+       "name": "শিল্প, বাণিজ্য ও বৈদেশিক লেনদেন"
+      },
+      {
+       "id": "bd.agri",
+       "name": "কৃষিজ সম্পদ ও পরিসংখ্যান"
+      },
+      {
+       "id": "bd.cropvar",
+       "name": "ফসলের উন্নত জাত"
+      }
+     ]
+    },
+    {
+     "id": "bd.m5",
+     "name": "জনসংখ্যা ও জাতিগোষ্ঠী",
+     "micros": [
+      {
+       "id": "bd.census",
+       "name": "জনসংখ্যা ও জনশুমারি"
+      },
+      {
+       "id": "bd.ethnic",
+       "name": "জাতিগোষ্ঠী ও ক্ষুদ্র নৃগোষ্ঠী"
+      }
+     ]
+    },
+    {
+     "id": "bd.m6",
+     "name": "জাতীয় অর্জন ও সংস্কৃতি",
+     "micros": [
+      {
+       "id": "bd.achieve",
+       "name": "জাতীয় অর্জন"
+      },
+      {
+       "id": "bd.persons",
+       "name": "বিশিষ্ট ব্যক্তিত্ব ও সমাজ সংস্কারক"
+      },
+      {
+       "id": "bd.institutions",
+       "name": "গুরুত্বপূর্ণ প্রতিষ্ঠান ও স্থাপনা"
+      },
+      {
+       "id": "bd.awardsmedia",
+       "name": "জাতীয় পুরস্কার, খেলাধুলা ও গণমাধ্যম"
+      },
+      {
+       "id": "bd.liberationculture",
+       "name": "আন্দোলন-সংগ্রামভিত্তিক সাহিত্য, গান ও চলচ্চিত্র"
+      }
+     ]
+    }
+   ]
+  },
+  "intl": {
+   "macros": [
+    {
+     "id": "intl.m1",
+     "name": "বৈশ্বিক ইতিহাস",
+     "micros": [
+      {
+       "id": "intl.ancient",
+       "name": "প্রাচীন সভ্যতা"
+      },
+      {
+       "id": "intl.empires",
+       "name": "সাম্রাজ্যসমূহ"
+      },
+      {
+       "id": "intl.events",
+       "name": "যুদ্ধ, বিপ্লব ও সংস্কার আন্দোলন"
+      },
+      {
+       "id": "intl.religion",
+       "name": "ধর্মের ইতিহাস ও ঐতিহাসিক ব্যক্তিবর্গ"
+      }
+     ]
+    },
+    {
+     "id": "intl.m2",
+     "name": "দেশ, ভূ-রাজনীতি ও সাম্প্রতিক ঘটনা",
+     "micros": [
+      {
+       "id": "intl.countries",
+       "name": "মহাদেশ ও দেশের সাধারণ তথ্য"
+      },
+      {
+       "id": "intl.conflicts",
+       "name": "বৈশ্বিক দ্বন্দ্ব ও বিরোধপূর্ণ অঞ্চল"
+      },
+      {
+       "id": "intl.current",
+       "name": "সাম্প্রতিক আন্তর্জাতিক ঘটনাপ্রবাহ"
+      }
+     ]
+    },
+    {
+     "id": "intl.m3",
+     "name": "আন্তর্জাতিক নিরাপত্তা",
+     "micros": [
+      {
+       "id": "intl.sectreaties",
+       "name": "নিরাপত্তা ও নিরস্ত্রীকরণ চুক্তি"
+      },
+      {
+       "id": "intl.alliances",
+       "name": "সামরিক জোট ও নিরাপত্তা সংস্থা"
+      },
+      {
+       "id": "intl.intel",
+       "name": "গোয়েন্দা, গেরিলা ও জঙ্গী সংগঠন"
+      }
+     ]
+    },
+    {
+     "id": "intl.m4",
+     "name": "পরিবেশ ও কূটনীতি",
+     "micros": [
+      {
+       "id": "intl.envissues",
+       "name": "পরিবেশগত গুরুত্বপূর্ণ ইস্যু"
+      },
+      {
+       "id": "intl.envorgs",
+       "name": "পরিবেশ বিষয়ক সংস্থা ও জোট"
+      },
+      {
+       "id": "intl.envtreaties",
+       "name": "পরিবেশ চুক্তি ও সম্মেলন"
+      }
+     ]
+    },
+    {
+     "id": "intl.m5",
+     "name": "জাতিসংঘ ও বৈশ্বিক অর্থনৈতিক প্রতিষ্ঠান",
+     "micros": [
+      {
+       "id": "intl.un",
+       "name": "জাতিসংঘ: ইতিহাস, অঙ্গ ও কার্যক্রম"
+      },
+      {
+       "id": "intl.unagencies",
+       "name": "জাতিসংঘের সংস্থা, তহবিল ও কর্মসূচি"
+      },
+      {
+       "id": "intl.bretton",
+       "name": "বিশ্বব্যাংক, IMF ও WTO"
+      }
+     ]
+    },
+    {
+     "id": "intl.m6",
+     "name": "আঞ্চলিক সংস্থা ও জোট",
+     "micros": [
+      {
+       "id": "intl.westorgs",
+       "name": "EU, কমনওয়েলথ ও NAM"
+      },
+      {
+       "id": "intl.ggroups",
+       "name": "G-7, G-20, G-77 ও BRICS"
+      },
+      {
+       "id": "intl.asiaorgs",
+       "name": "এশিয়া-প্যাসিফিক আঞ্চলিক সংস্থা"
+      },
+      {
+       "id": "intl.mideastorgs",
+       "name": "মধ্যপ্রাচ্য ও তেলভিত্তিক সংস্থা"
+      },
+      {
+       "id": "intl.econblocs",
+       "name": "বাণিজ্য জোট ও উন্নয়ন ব্যাংক"
+      },
+      {
+       "id": "intl.ngo",
+       "name": "আন্তর্জাতিক স্বেচ্ছাসেবী সংস্থা"
+      }
+     ]
+    }
+   ]
+  },
+  "geo": {
+   "macros": [
+    {
+     "id": "geo.m1",
+     "name": "বাংলাদেশের অবস্থান ও ভূ-রাজনীতি",
+     "micros": [
+      {
+       "id": "geo.location-boundary",
+       "name": "ভৌগোলিক অবস্থান ও সীমানা"
+      }
+     ]
+    },
+    {
+     "id": "geo.m2",
+     "name": "বাংলাদেশের ভৌত ও প্রাকৃতিক পরিবেশ",
+     "micros": [
+      {
+       "id": "geo.regional-physical",
+       "name": "অঞ্চলভিত্তিক ভূ-প্রাকৃতিক পরিবেশ"
+      },
+      {
+       "id": "geo.rivers-haor",
+       "name": "নদ-নদী, হাওড় ও জলাভূমি"
+      },
+      {
+       "id": "geo.bd-env-resources",
+       "name": "পরিবেশ, সম্পদ ও চ্যালেঞ্জ"
+      }
+     ]
+    },
+    {
+     "id": "geo.m3",
+     "name": "আবহাওয়া, জলবায়ু ও জোয়ার-ভাটা",
+     "micros": [
+      {
+       "id": "geo.weather-climate",
+       "name": "আবহাওয়া ও জলবায়ু"
+      },
+      {
+       "id": "geo.climate-change",
+       "name": "জলবায়ু পরিবর্তনের প্রভাব"
+      },
+      {
+       "id": "geo.tides",
+       "name": "জোয়ার-ভাটা"
+      }
+     ]
+    },
+    {
+     "id": "geo.m4",
+     "name": "প্রাকৃতিক দুর্যোগ ও ব্যবস্থাপনা",
+     "micros": [
+      {
+       "id": "geo.disaster",
+       "name": "দুর্যোগের ধরন ও ব্যবস্থাপনা"
+      }
+     ]
+    },
+    {
+     "id": "geo.m5",
+     "name": "বিশ্ব ও আধুনিক ভূগোল",
+     "micros": [
+      {
+       "id": "geo.oceans",
+       "name": "সাগর-মহাসাগর"
+      },
+      {
+       "id": "geo.islands",
+       "name": "দ্বীপ"
+      },
+      {
+       "id": "geo.world-records",
+       "name": "বিশ্বের বৃহত্তম-ক্ষুদ্রতম"
+      },
+      {
+       "id": "geo.modern-geo",
+       "name": "আধুনিক ভূগোল"
+      }
+     ]
+    }
+   ]
+  },
+  "ethics": {
+   "macros": [
+    {
+     "id": "ethics.m1",
+     "name": "মৌলিক ধারণা",
+     "micros": [
+      {
+       "id": "ethics.definition",
+       "name": "সংজ্ঞা, উৎপত্তি ও উপাদান"
+      },
+      {
+       "id": "ethics.relation",
+       "name": "মূল্যবোধ ও সুশাসনের সম্পর্ক"
+      },
+      {
+       "id": "ethics.perception",
+       "name": "সাধারণ ধারণা"
+      },
+      {
+       "id": "ethics.philosophers",
+       "name": "দার্শনিকদের মতবাদ"
+      }
+     ]
+    },
+    {
+     "id": "ethics.m2",
+     "name": "গুরুত্ব ও প্রভাব",
+     "micros": [
+      {
+       "id": "ethics.importance",
+       "name": "ব্যক্তি ও সমাজে গুরুত্ব"
+      },
+      {
+       "id": "ethics.impact",
+       "name": "জাতীয় উন্নয়নে প্রভাব"
+      }
+     ]
+    },
+    {
+     "id": "ethics.m3",
+     "name": "প্রতিষ্ঠা ও ফলাফল",
+     "micros": [
+      {
+       "id": "ethics.establish",
+       "name": "সমাজে প্রতিষ্ঠার উপায়"
+      },
+      {
+       "id": "ethics.benefitcost",
+       "name": "সুফল ও অভাবের মূল্য"
+      }
+     ]
+    }
+   ]
+  },
+  "math": {
+   "macros": [
+    {
+     "id": "math.m1",
+     "name": "পাটিগণিত",
+     "micros": [
+      {
+       "id": "math.real",
+       "name": "বাস্তব সংখ্যা"
+      },
+      {
+       "id": "math.lcm",
+       "name": "ল.সা.গু"
+      },
+      {
+       "id": "math.gcd",
+       "name": "গ.সা.গু"
+      },
+      {
+       "id": "math.percentage",
+       "name": "শতকরা"
+      },
+      {
+       "id": "math.interest",
+       "name": "সরল ও যৌগিক মুনাফা"
+      },
+      {
+       "id": "math.ratio",
+       "name": "অনুপাত ও সমানুপাত"
+      },
+      {
+       "id": "math.profitloss",
+       "name": "লাভ ও ক্ষতি"
+      }
+     ]
+    },
+    {
+     "id": "math.m2",
+     "name": "জ্যামিতি ও পরিমিতি",
+     "micros": [
+      {
+       "id": "math.line",
+       "name": "রেখা"
+      },
+      {
+       "id": "math.angle",
+       "name": "কোণ"
+      },
+      {
+       "id": "math.trigquad",
+       "name": "ত্রিভুজ ও চতুর্ভুজ"
+      },
+      {
+       "id": "math.pythagoras",
+       "name": "পিথাগোরাসের উপপাদ্য"
+      },
+      {
+       "id": "math.circle",
+       "name": "বৃত্ত"
+      },
+      {
+       "id": "math.mensuration",
+       "name": "পরিমিতি"
+      },
+      {
+       "id": "math.trig",
+       "name": "ত্রিকোণমিতির মৌলিক বিষয়"
+      }
+     ]
+    },
+    {
+     "id": "math.m3",
+     "name": "বীজগণিত",
+     "micros": [
+      {
+       "id": "math.formulas",
+       "name": "বীজগাণিতিক সূত্রাবলি"
+      },
+      {
+       "id": "math.factor",
+       "name": "বহুপদী উৎপাদক"
+      },
+      {
+       "id": "math.equation",
+       "name": "সরল ও দ্বিপদী সমীকরণ"
+      },
+      {
+       "id": "math.simul",
+       "name": "সরল সহসমীকরণ"
+      },
+      {
+       "id": "math.inequality",
+       "name": "সরল ও দ্বিপদী অসমতা"
+      }
+     ]
+    },
+    {
+     "id": "math.m4",
+     "name": "সূচক, লগারিদম ও ধারা",
+     "micros": [
+      {
+       "id": "math.exp_log",
+       "name": "সূচক ও লগারিদম"
+      },
+      {
+       "id": "math.sequence",
+       "name": "সমান্তর ও গুণোত্তর ধারা"
+      }
+     ]
+    },
+    {
+     "id": "math.m5",
+     "name": "সেট, গণনা ও সম্ভাব্যতা",
+     "micros": [
+      {
+       "id": "math.set",
+       "name": "সেট"
+      },
+      {
+       "id": "math.permcomb",
+       "name": "বিন্যাস ও সমাবেশ"
+      },
+      {
+       "id": "math.statistics",
+       "name": "পরিসংখ্যান"
+      },
+      {
+       "id": "math.probability",
+       "name": "সম্ভাব্যতা"
+      }
+     ]
+    }
+   ]
+  },
+  "mental": {
+   "macros": [
+    {
+     "id": "mental.m1",
+     "name": "ভাষাগত দক্ষতা",
+     "micros": [
+      {
+       "id": "mental.verbal",
+       "name": "ভাষাগত যৌক্তিক বিচার"
+      },
+      {
+       "id": "mental.spelling",
+       "name": "বানান ও ভাষা"
+      }
+     ]
+    },
+    {
+     "id": "mental.m2",
+     "name": "গাণিতিক দক্ষতা",
+     "micros": [
+      {
+       "id": "mental.problem",
+       "name": "সমস্যা সমাধান"
+      },
+      {
+       "id": "mental.numerical",
+       "name": "সংখ্যাগত ক্ষমতা"
+      }
+     ]
+    },
+    {
+     "id": "mental.m3",
+     "name": "স্থানিক ও যান্ত্রিক দক্ষতা",
+     "micros": [
+      {
+       "id": "mental.mechanical",
+       "name": "যান্ত্রিক দক্ষতা"
+      },
+      {
+       "id": "mental.space",
+       "name": "স্থানাঙ্ক সম্পর্ক"
+      }
+     ]
+    }
+   ]
+  },
+  "sci": {
+   "macros": [
+    {
+     "id": "sci.m1",
+     "name": "বিজ্ঞান পরিচিতি ও পরিমাপ",
+     "micros": [
+      {
+       "id": "sci.branches",
+       "name": "বিজ্ঞানের শাখা-প্রশাখা"
+      },
+      {
+       "id": "sci.measurement",
+       "name": "ভৌত রাশি ও পরিমাপক যন্ত্র"
+      },
+      {
+       "id": "sci.physical-dev",
+       "name": "ভৌত বিজ্ঞানের উন্নয়ন"
+      }
+     ]
+    },
+    {
+     "id": "sci.m2",
+     "name": "বল, তাপ, তরঙ্গ ও আলো",
+     "micros": [
+      {
+       "id": "sci.gravity",
+       "name": "মহাকর্ষ ও অভিকর্ষ"
+      },
+      {
+       "id": "sci.work-power",
+       "name": "কাজ, শক্তি ও ক্ষমতা"
+      },
+      {
+       "id": "sci.heat",
+       "name": "তাপ ও তাপগতিবিদ্যা"
+      },
+      {
+       "id": "sci.wave-sound",
+       "name": "তরঙ্গ ও শব্দ"
+      },
+      {
+       "id": "sci.light",
+       "name": "আলোর প্রকৃতি"
+      },
+      {
+       "id": "sci.optical-instr",
+       "name": "আলোক যন্ত্রপাতি"
+      }
+     ]
+    },
+    {
+     "id": "sci.m3",
+     "name": "তড়িৎ, চৌম্বকত্ব ও ইলেকট্রনিক্স",
+     "micros": [
+      {
+       "id": "sci.magnetism",
+       "name": "চৌম্বকত্ব"
+      },
+      {
+       "id": "sci.electricity",
+       "name": "স্থির ও চল তড়িৎ"
+      },
+      {
+       "id": "sci.electromagnetism",
+       "name": "তড়িৎ চৌম্বক ও আবেশ"
+      },
+      {
+       "id": "sci.transformer",
+       "name": "ট্রান্সফরমার"
+      },
+      {
+       "id": "sci.electronics",
+       "name": "ইলেকট্রনিক্স"
+      },
+      {
+       "id": "sci.semiconductor",
+       "name": "ডায়োড, ট্রানজিস্টর ও আইসি"
+      },
+      {
+       "id": "sci.communication",
+       "name": "আধুনিক যোগাযোগ ব্যবস্থা"
+      }
+     ]
+    },
+    {
+     "id": "sci.m4",
+     "name": "আধুনিক পদার্থবিজ্ঞান ও বিকিরণ",
+     "micros": [
+      {
+       "id": "sci.modern-physics",
+       "name": "আধুনিক পদার্থবিজ্ঞান"
+      },
+      {
+       "id": "sci.particles",
+       "name": "মৌলিক কণা ও হিগের কণা"
+      },
+      {
+       "id": "sci.relativity-photon",
+       "name": "আপেক্ষিক তত্ত্ব ও ফোটন"
+      },
+      {
+       "id": "sci.radioactivity",
+       "name": "তেজস্ক্রিয়তা"
+      },
+      {
+       "id": "sci.xray-imaging",
+       "name": "এক্স-রে, MRI ও CT স্ক্যান"
+      },
+      {
+       "id": "sci.cosmic-ray",
+       "name": "কসমিক রে"
+      },
+      {
+       "id": "sci.black-hole",
+       "name": "ব্লাক হোল ও মহাকাশ"
+      }
+     ]
+    },
+    {
+     "id": "sci.m5",
+     "name": "শক্তি ও সম্পদ",
+     "micros": [
+      {
+       "id": "sci.energy-sources",
+       "name": "শক্তির উৎস ও প্রয়োগ"
+      },
+      {
+       "id": "sci.energy-transform",
+       "name": "শক্তির রূপান্তর"
+      },
+      {
+       "id": "sci.renewable",
+       "name": "নবায়নযোগ্য শক্তি"
+      },
+      {
+       "id": "sci.nuclear",
+       "name": "পারমাণবিক শক্তি"
+      },
+      {
+       "id": "sci.minerals",
+       "name": "খনিজ ও জীবাশ্ম উৎস"
+      }
+     ]
+    },
+    {
+     "id": "sci.m6",
+     "name": "পদার্থ, এসিড-ক্ষার ও বিক্রিয়া",
+     "micros": [
+      {
+       "id": "sci.states-matter",
+       "name": "পদার্থের অবস্থা ও ধর্ম"
+      },
+      {
+       "id": "sci.atom",
+       "name": "এটমের গঠন"
+      },
+      {
+       "id": "sci.chem-changes",
+       "name": "ভৌত-রাসায়নিক পরিবর্তন ও বিক্রিয়া"
+      },
+      {
+       "id": "sci.solution",
+       "name": "দ্রবণ ও দ্রাব্যতা"
+      },
+      {
+       "id": "sci.redox",
+       "name": "জারণ-বিজারণ"
+      },
+      {
+       "id": "sci.electro-cell",
+       "name": "তড়িৎ কোষ"
+      },
+      {
+       "id": "sci.acid-base",
+       "name": "এসিড ও ক্ষার"
+      },
+      {
+       "id": "sci.salt",
+       "name": "লবণ"
+      },
+      {
+       "id": "sci.corrosion",
+       "name": "পদার্থের ক্ষয়"
+      },
+      {
+       "id": "sci.soap",
+       "name": "সাবানের কাজ"
+      }
+     ]
+    },
+    {
+     "id": "sci.m7",
+     "name": "মৌল, যৌগ ও কার্বন",
+     "micros": [
+      {
+       "id": "sci.metals",
+       "name": "ধাতব পদার্থ ও যৌগ"
+      },
+      {
+       "id": "sci.nonmetals",
+       "name": "অধাতব পদার্থ"
+      },
+      {
+       "id": "sci.inorganic",
+       "name": "অজৈব যৌগ ও রাসায়নিক সংকেত"
+      },
+      {
+       "id": "sci.carbon",
+       "name": "কার্বন ও এর ব্যবহার"
+      },
+      {
+       "id": "sci.organic",
+       "name": "জৈব যৌগ ও পলিমার"
+      }
+     ]
+    },
+    {
+     "id": "sci.m8",
+     "name": "জীববৈচিত্র্য, বংশগতি ও বিবর্তন",
+     "micros": [
+      {
+       "id": "sci.bio-properties",
+       "name": "জীববিজ্ঞান-বিষয়ক ধর্ম"
+      },
+      {
+       "id": "sci.tissue",
+       "name": "টিস্যু"
+      },
+      {
+       "id": "sci.organ-systems",
+       "name": "অর্গান ও অর্গান সিস্টেম"
+      },
+      {
+       "id": "sci.biodiversity",
+       "name": "জীববৈচিত্র্য"
+      },
+      {
+       "id": "sci.animal-diversity",
+       "name": "প্রাণিজগৎ ও এনিম্যাল ডাইভারসিটি"
+      },
+      {
+       "id": "sci.plant-diversity",
+       "name": "উদ্ভিদ ও প্লান্ট ডাইভারসিটি"
+      },
+      {
+       "id": "sci.nomenclature",
+       "name": "নমেনক্লেচার"
+      },
+      {
+       "id": "sci.genetics",
+       "name": "জেনেটিকস"
+      },
+      {
+       "id": "sci.evolution",
+       "name": "বিবর্তন"
+      },
+      {
+       "id": "sci.marine-life",
+       "name": "সামুদ্রিক জীবন"
+      }
+     ]
+    },
+    {
+     "id": "sci.m9",
+     "name": "উদ্ভিদ ও আধুনিক চাষাবাদ",
+     "micros": [
+      {
+       "id": "sci.photosynthesis",
+       "name": "সালোকসংশ্লেষণ"
+      },
+      {
+       "id": "sci.plant-nutrition",
+       "name": "উদ্ভিদের পুষ্টি"
+      },
+      {
+       "id": "sci.diffusion-osmosis",
+       "name": "ব্যাপন, অভিস্রবণ ও প্রস্বেদন"
+      },
+      {
+       "id": "sci.pollination",
+       "name": "পরাগায়ন ও প্রজনন"
+      },
+      {
+       "id": "sci.flower-fruit",
+       "name": "ফুল ও ফল"
+      },
+      {
+       "id": "sci.apiculture",
+       "name": "এপিকালচার"
+      },
+      {
+       "id": "sci.sericulture",
+       "name": "সেরিকালচার"
+      },
+      {
+       "id": "sci.pisciculture",
+       "name": "পিসিকালচার"
+      },
+      {
+       "id": "sci.horticulture",
+       "name": "হর্টিকালচার"
+      }
+     ]
+    },
+    {
+     "id": "sci.m10",
+     "name": "মানবদেহ ও রোগ",
+     "micros": [
+      {
+       "id": "sci.human-body",
+       "name": "মানবদেহ ও শারীরবৃত্ত"
+      },
+      {
+       "id": "sci.blood",
+       "name": "রক্ত ও রক্ত সঞ্চালন"
+      },
+      {
+       "id": "sci.blood-pressure",
+       "name": "রক্তচাপ"
+      },
+      {
+       "id": "sci.heart",
+       "name": "হৃদপিণ্ড ও হৃদরোগ"
+      },
+      {
+       "id": "sci.nervous",
+       "name": "স্নায়ুতন্ত্র ও স্নায়ুরোগ"
+      },
+      {
+       "id": "sci.food-nutrition",
+       "name": "খাদ্য, পুষ্টি ও ভিটামিন"
+      },
+      {
+       "id": "sci.maternal-child",
+       "name": "মা ও শিশু স্বাস্থ্য"
+      },
+      {
+       "id": "sci.disease-causes",
+       "name": "রোগের কারণ ও প্রতিকার"
+      },
+      {
+       "id": "sci.infectious",
+       "name": "সংক্রামক রোগ ও জীবাণু"
+      },
+      {
+       "id": "sci.virus",
+       "name": "ভাইরাস"
+      },
+      {
+       "id": "sci.bacteria",
+       "name": "ব্যাকটেরিয়া"
+      },
+      {
+       "id": "sci.immunization",
+       "name": "ইম্যুনাইজেশন ও ভ্যাকসিন"
+      },
+      {
+       "id": "sci.hiv-aids",
+       "name": "এইচআইভি ও এইডস"
+      },
+      {
+       "id": "sci.tb",
+       "name": "টিবি"
+      },
+      {
+       "id": "sci.polio",
+       "name": "পোলিও"
+      }
+     ]
+    },
+    {
+     "id": "sci.m11",
+     "name": "পৃথিবী, বায়ুমণ্ডল ও পরিবেশ",
+     "micros": [
+      {
+       "id": "sci.earth-origin",
+       "name": "পৃথিবী সৃষ্টির ইতিহাস"
+      },
+      {
+       "id": "sci.hydrosphere",
+       "name": "বারিমণ্ডল"
+      },
+      {
+       "id": "sci.tides",
+       "name": "জোয়ার-ভাটা ও টাইড"
+      },
+      {
+       "id": "sci.atmosphere",
+       "name": "বায়ুমণ্ডল"
+      },
+      {
+       "id": "sci.tectonic",
+       "name": "টেকটোনিক প্লেট"
+      },
+      {
+       "id": "sci.cyclone",
+       "name": "সাইক্লোন"
+      },
+      {
+       "id": "sci.tsunami",
+       "name": "সুনামি"
+      },
+      {
+       "id": "sci.env-harmful",
+       "name": "পরিবেশের ক্ষতিকর উপাদান"
       }
      ]
     }
@@ -341,6 +1977,1835 @@
   ],
   "imp-e25-t11": [
    "ict.abbr"
+  ],
+  "imp-e01-t01": [
+   "bn-lit.prachin",
+   "bn-lit.madhya"
+  ],
+  "imp-e01-t02": [
+   "bn-lit.patrika"
+  ],
+  "imp-e01-t03": [
+   "bn-lit.chhadmonam"
+  ],
+  "imp-e01-t04": [
+   "bn-lit.charitra"
+  ],
+  "imp-e01-t05": [
+   "bn-lit.ukti"
+  ],
+  "imp-e01-t06": [
+   "bn-lit.bhasha-muktijuddho"
+  ],
+  "imp-e01-t07": [
+   "bn-lit.rabindranath"
+  ],
+  "imp-e02-t01": [
+   "bn-lit.nazrul"
+  ],
+  "imp-e02-t02": [
+   "bn-lit.madhusudan"
+  ],
+  "imp-e02-t03": [
+   "bn-lit.jasimuddin"
+  ],
+  "imp-e02-t04": [
+   "bn-lit.shamsur"
+  ],
+  "imp-e02-t05": [
+   "bn-lit.walliullah"
+  ],
+  "imp-e02-t06": [
+   "bn-lit.ilias"
+  ],
+  "imp-e02-t07": [
+   "bn-lit.kaykobad"
+  ],
+  "imp-e02-t08": [
+   "bn-lit.trish-kobi"
+  ],
+  "imp-e02-t09": [
+   "bn-lit.bankim"
+  ],
+  "imp-e02-t10": [
+   "bn-lit.sharat"
+  ],
+  "imp-e02-t11": [
+   "bn-lit.tarashankar"
+  ],
+  "imp-e02-t12": [
+   "bn-lit.rokeya"
+  ],
+  "imp-e02-t13": [
+   "bn-lit.zahir"
+  ],
+  "imp-e02-t14": [
+   "bn-lit.pramatha"
+  ],
+  "imp-e02-t15": [
+   "bn-lit.mosharraf"
+  ],
+  "imp-e02-t16": [
+   "bn-lit.bidyasagar"
+  ],
+  "imp-e02-t17": [
+   "bn-lit.dinabandhu"
+  ],
+  "imp-e02-t18": [
+   "bn-lit.farrukh"
+  ],
+  "imp-e02-t19": [
+   "bn-lit.shawkat-osman"
+  ],
+  "imp-e02-t20": [
+   "bn-lit.manik"
+  ],
+  "imp-e02-t21": [
+   "bn-lit.munir"
+  ],
+  "imp-e02-t22": [
+   "bn-lit.syed-haq"
+  ],
+  "imp-e02-t23": [
+   "bn-lit.humayun-ahmed"
+  ],
+  "imp-e02-t24": [
+   "bn-lit.humayun-azad"
+  ],
+  "full-e19-t01": [
+   "bn-lit.prachin"
+  ],
+  "full-e19-t02": [
+   "bn-lit.madhya"
+  ],
+  "full-e19-t03": [
+   "bn-lit.bhasha-muktijuddho"
+  ],
+  "full-e19-t04": [
+   "bn-lit.charitra",
+   "bn-lit.ukti"
+  ],
+  "full-e19-t05": [
+   "bn-lit.rabindranath",
+   "bn-lit.nazrul"
+  ],
+  "full-e20-t01": [
+   "bn-lit.bankim",
+   "bn-lit.bidyasagar",
+   "bn-lit.dinabandhu",
+   "bn-lit.mosharraf",
+   "bn-lit.kaykobad",
+   "bn-lit.unish-others",
+   "bn-lit.european",
+   "bn-lit.madhusudan",
+   "bn-lit.jasimuddin",
+   "bn-lit.jibanananda",
+   "bn-lit.trish-kobi",
+   "bn-lit.farrukh",
+   "bn-lit.shamsur",
+   "bn-lit.bd-kobi",
+   "bn-lit.kobi-others",
+   "bn-lit.sharat",
+   "bn-lit.bibhuti",
+   "bn-lit.tarashankar",
+   "bn-lit.manik",
+   "bn-lit.walliullah",
+   "bn-lit.shawkat-osman",
+   "bn-lit.ilias",
+   "bn-lit.zahir",
+   "bn-lit.humayun-ahmed",
+   "bn-lit.humayun-azad",
+   "bn-lit.hasan-azizul",
+   "bn-lit.syed-haq",
+   "bn-lit.fiction-others",
+   "bn-lit.pramatha",
+   "bn-lit.rokeya",
+   "bn-lit.munir",
+   "bn-lit.prabandhik",
+   "bn-lit.natyakar-others",
+   "bn-lit.adhunik"
+  ],
+  "full-e20-t02": [
+   "bn-lit.chhadmonam"
+  ],
+  "m140-e14-t01": [
+   "bn-lit.unish-others",
+   "bn-lit.shawkat-osman",
+   "bn-lit.sharat",
+   "bn-lit.shamsur",
+   "bn-lit.bd-kobi",
+   "bn-lit.fiction-others",
+   "bn-lit.natyakar-others",
+   "bn-lit.walliullah",
+   "bn-lit.syed-haq"
+  ],
+  "m140-e14-t02": [
+   "bn-lit.bd-kobi",
+   "bn-lit.fiction-others",
+   "bn-lit.kobi-others",
+   "bn-lit.trish-kobi",
+   "bn-lit.prabandhik",
+   "bn-lit.unish-others"
+  ],
+  "m140-e22-t01": [
+   "bn-lit.yugobibhag"
+  ],
+  "m140-e22-t02": [
+   "bn-lit.prachin"
+  ],
+  "m140-e22-t03": [
+   "bn-lit.andhokar"
+  ],
+  "m140-e22-t04": [
+   "bn-lit.chhadmonam"
+  ],
+  "m140-e22-t05": [
+   "bn-lit.patrika"
+  ],
+  "m140-e22-t06": [
+   "bn-lit.ukti"
+  ],
+  "m140-e41-t01": [
+   "bn-lit.madhya"
+  ],
+  "m140-e41-t02": [
+   "bn-lit.madhya"
+  ],
+  "m140-e41-t03": [
+   "bn-lit.gadya"
+  ],
+  "m140-e41-t04": [
+   "bn-lit.natok"
+  ],
+  "m140-e41-t05": [
+   "bn-lit.charitra"
+  ],
+  "m140-e51-t01": [
+   "bn-lit.bd-kobi",
+   "bn-lit.trish-kobi",
+   "bn-lit.ilias",
+   "bn-lit.bidyasagar",
+   "bn-lit.unish-others",
+   "bn-lit.rokeya",
+   "bn-lit.manik",
+   "bn-lit.fiction-others",
+   "bn-lit.prabandhik",
+   "bn-lit.kobi-others"
+  ],
+  "m140-e51-t02": [
+   "bn-lit.kobi-others",
+   "bn-lit.fiction-others",
+   "bn-lit.prabandhik",
+   "bn-lit.bd-kobi",
+   "bn-lit.natyakar-others"
+  ],
+  "m140-e68-t01": [
+   "bn-lit.nazrul",
+   "bn-lit.jasimuddin",
+   "bn-lit.zahir",
+   "bn-lit.jibanananda",
+   "bn-lit.tarashankar",
+   "bn-lit.dinabandhu",
+   "bn-lit.madhusudan",
+   "bn-lit.hasan-azizul",
+   "bn-lit.bd-kobi",
+   "bn-lit.humayun-azad",
+   "bn-lit.humayun-ahmed"
+  ],
+  "m140-e68-t02": [
+   "bn-lit.prabandhik",
+   "bn-lit.unish-others",
+   "bn-lit.natyakar-others",
+   "bn-lit.kaykobad",
+   "bn-lit.bd-kobi",
+   "bn-lit.fiction-others",
+   "bn-lit.european"
+  ],
+  "m140-e92-t01": [
+   "bn-lit.rabindranath",
+   "bn-lit.farrukh",
+   "bn-lit.pramatha",
+   "bn-lit.bankim",
+   "bn-lit.bibhuti",
+   "bn-lit.mosharraf",
+   "bn-lit.munir"
+  ],
+  "m140-e92-t02": [
+   "bn-lit.unish-others",
+   "bn-lit.prabandhik",
+   "bn-lit.european",
+   "bn-lit.bd-kobi",
+   "bn-lit.trish-kobi",
+   "bn-lit.natyakar-others"
+  ],
+  "imp-e03-t01": [
+   "bn-gram.dhoni",
+   "bn-gram.shobdo"
+  ],
+  "imp-e03-t02": [
+   "bn-gram.pod"
+  ],
+  "imp-e03-t03": [
+   "bn-gram.prottoy"
+  ],
+  "imp-e03-t04": [
+   "bn-gram.samas"
+  ],
+  "imp-e03-t05": [
+   "bn-gram.bagdhara"
+  ],
+  "imp-e04-t01": [
+   "bn-gram.sondhi"
+  ],
+  "imp-e04-t02": [
+   "bn-gram.upasorgo"
+  ],
+  "imp-e04-t03": [
+   "bn-gram.ek-kothay"
+  ],
+  "imp-e04-t04": [
+   "bn-gram.shomarthok"
+  ],
+  "imp-e04-t05": [
+   "bn-gram.banan"
+  ],
+  "imp-e04-t06": [
+   "bn-gram.porivasha"
+  ],
+  "imp-e04-t07": [
+   "bn-gram.prayog"
+  ],
+  "full-e22-t01": [
+   "bn-gram.dhoni"
+  ],
+  "full-e22-t02": [
+   "bn-gram.borno"
+  ],
+  "full-e22-t03": [
+   "bn-gram.shobdo"
+  ],
+  "full-e22-t04": [
+   "bn-gram.pod"
+  ],
+  "full-e22-t05": [
+   "bn-gram.prottoy"
+  ],
+  "full-e22-t06": [
+   "bn-gram.bakyo"
+  ],
+  "full-e22-t07": [
+   "bn-gram.banan"
+  ],
+  "full-e23-t01": [
+   "bn-gram.sondhi"
+  ],
+  "full-e23-t02": [
+   "bn-gram.samas"
+  ],
+  "full-e23-t03": [
+   "bn-gram.prayog"
+  ],
+  "full-e23-t04": [
+   "bn-gram.porivasha"
+  ],
+  "full-e23-t05": [
+   "bn-gram.shomarthok"
+  ],
+  "m140-e12-t01": [
+   "bn-gram.prayog",
+   "bn-gram.banan",
+   "bn-gram.jotichinho",
+   "bn-gram.porivasha",
+   "bn-gram.bagdhara",
+   "bn-gram.shomarthok",
+   "bn-gram.shobdojor",
+   "bn-gram.ek-kothay"
+  ],
+  "m140-e31-t01": [
+   "bn-gram.bhasha"
+  ],
+  "m140-e31-t02": [
+   "bn-gram.dhoni",
+   "bn-gram.borno"
+  ],
+  "m140-e54-t01": [
+   "bn-gram.no-sho",
+   "bn-gram.sondhi"
+  ],
+  "m140-e54-t02": [
+   "bn-gram.ling-bachan"
+  ],
+  "m140-e64-t01": [
+   "bn-gram.shobdo",
+   "bn-gram.prottoy",
+   "bn-gram.kriya-kal"
+  ],
+  "m140-e84-t01": [
+   "bn-gram.samas",
+   "bn-gram.upasorgo"
+  ],
+  "m140-e84-t02": [
+   "bn-gram.pod"
+  ],
+  "m140-e84-t03": [
+   "bn-gram.bakyo",
+   "bn-gram.ukti-poriborton",
+   "bn-gram.karok-bibhokti",
+   "bn-gram.bachya"
+  ],
+  "imp-e05-t01": [
+   "en-gram.noun"
+  ],
+  "imp-e05-t02": [
+   "en-gram.verb"
+  ],
+  "imp-e05-t03": [
+   "en-gram.prep"
+  ],
+  "imp-e06-t01": [
+   "en-gram.composition"
+  ],
+  "imp-e06-t02": [
+   "en-gram.sent-type",
+   "en-gram.voice",
+   "en-gram.degree"
+  ],
+  "imp-e06-t03": [
+   "en-gram.clause"
+  ],
+  "imp-e06-t04": [
+   "en-gram.correction"
+  ],
+  "imp-e06-t05": [
+   "en-gram.idioms"
+  ],
+  "full-e25-t01": [
+   "en-gram.noun",
+   "en-gram.pronoun",
+   "en-gram.verb",
+   "en-gram.adj-adv",
+   "en-gram.prep",
+   "en-gram.conj-interj"
+  ],
+  "full-e25-t02": [
+   "en-gram.idioms"
+  ],
+  "full-e25-t03": [
+   "en-gram.clause"
+  ],
+  "full-e26-t01": [
+   "en-gram.correction"
+  ],
+  "full-e26-t02": [
+   "en-gram.sent-type",
+   "en-gram.voice",
+   "en-gram.degree"
+  ],
+  "full-e26-t03": [
+   "en-gram.words-a-h",
+   "en-gram.words-i-q",
+   "en-gram.words-r-z"
+  ],
+  "full-e26-t04": [
+   "en-gram.composition"
+  ],
+  "m140-e04-t01": [
+   "en-gram.correction"
+  ],
+  "m140-e04-t02": [
+   "en-gram.words-i-q"
+  ],
+  "m140-e17-t01": [
+   "en-gram.sent-type",
+   "en-gram.voice",
+   "en-gram.degree"
+  ],
+  "m140-e17-t02": [
+   "en-gram.words-r-z"
+  ],
+  "m140-e21-t01": [
+   "en-gram.noun",
+   "en-gram.pronoun"
+  ],
+  "m140-e21-t02": [
+   "en-gram.adj-adv",
+   "en-gram.prep"
+  ],
+  "m140-e47-t01": [
+   "en-gram.verb"
+  ],
+  "m140-e47-t02": [
+   "en-gram.conj-interj"
+  ],
+  "m140-e78-t01": [
+   "en-gram.idioms"
+  ],
+  "m140-e78-t02": [
+   "en-gram.composition"
+  ],
+  "m140-e87-t01": [
+   "en-gram.clause"
+  ],
+  "m140-e87-t02": [
+   "en-gram.words-a-h"
+  ],
+  "imp-e07-t01": [
+   "en-lit.shakespeare"
+  ],
+  "imp-e07-t02": [
+   "en-lit.marlowe"
+  ],
+  "imp-e07-t03": [
+   "en-lit.donne"
+  ],
+  "imp-e07-t04": [
+   "en-lit.pope"
+  ],
+  "imp-e07-t05": [
+   "en-lit.swift"
+  ],
+  "imp-e07-t06": [
+   "en-lit.shaw"
+  ],
+  "imp-e07-t07": [
+   "en-lit.yeats"
+  ],
+  "imp-e07-t08": [
+   "en-lit.american"
+  ],
+  "imp-e07-t09": [
+   "en-lit.eliot"
+  ],
+  "imp-e08-t01": [
+   "en-lit.dickens"
+  ],
+  "imp-e08-t02": [
+   "en-lit.wordsworth"
+  ],
+  "imp-e08-t03": [
+   "en-lit.shelley"
+  ],
+  "imp-e08-t04": [
+   "en-lit.keats"
+  ],
+  "imp-e08-t05": [
+   "en-lit.coleridge"
+  ],
+  "imp-e08-t06": [
+   "en-lit.byron"
+  ],
+  "imp-e08-t07": [
+   "en-lit.milton"
+  ],
+  "imp-e08-t08": [
+   "en-lit.tennyson"
+  ],
+  "imp-e08-t09": [
+   "en-lit.periods"
+  ],
+  "imp-e08-t10": [
+   "en-lit.terms"
+  ],
+  "full-e28-t01": [
+   "en-lit.periods"
+  ],
+  "full-e28-t02": [
+   "en-lit.old-middle"
+  ],
+  "full-e28-t03": [
+   "en-lit.renaissance"
+  ],
+  "full-e28-t04": [
+   "en-lit.neoclassical"
+  ],
+  "full-e29-t01": [
+   "en-lit.romantic"
+  ],
+  "full-e29-t02": [
+   "en-lit.victorian"
+  ],
+  "full-e29-t03": [
+   "en-lit.modern"
+  ],
+  "full-e29-t04": [
+   "en-lit.genres",
+   "en-lit.terms"
+  ],
+  "full-e29-t05": [
+   "en-lit.american",
+   "en-lit.european",
+   "en-lit.afro-asian"
+  ],
+  "m140-e07-t01": [
+   "en-lit.american",
+   "en-lit.european",
+   "en-lit.afro-asian"
+  ],
+  "m140-e07-t02": [
+   "en-lit.shakespeare",
+   "en-lit.wordsworth",
+   "en-lit.keats",
+   "en-lit.shelley",
+   "en-lit.byron",
+   "en-lit.shaw",
+   "en-lit.eliot",
+   "en-lit.yeats",
+   "en-lit.modern-others"
+  ],
+  "m140-e07-t03": [
+   "en-lit.quotes"
+  ],
+  "m140-e37-t01": [
+   "en-lit.genres"
+  ],
+  "m140-e37-t02": [
+   "en-lit.terms"
+  ],
+  "m140-e37-t03": [
+   "en-lit.quotes"
+  ],
+  "m140-e57-t01": [
+   "en-lit.periods"
+  ],
+  "m140-e57-t02": [
+   "en-lit.old-middle"
+  ],
+  "m140-e57-t03": [
+   "en-lit.renaissance",
+   "en-lit.old-middle",
+   "en-lit.shakespeare",
+   "en-lit.marlowe",
+   "en-lit.donne"
+  ],
+  "m140-e82-t01": [
+   "en-lit.neoclassical"
+  ],
+  "m140-e82-t02": [
+   "en-lit.milton",
+   "en-lit.neoclassical",
+   "en-lit.pope",
+   "en-lit.swift",
+   "en-lit.romantic",
+   "en-lit.wordsworth",
+   "en-lit.coleridge",
+   "en-lit.byron",
+   "en-lit.shelley",
+   "en-lit.keats"
+  ],
+  "m140-e95-t01": [
+   "en-lit.victorian",
+   "en-lit.dickens",
+   "en-lit.tennyson"
+  ],
+  "m140-e95-t02": [
+   "en-lit.modern",
+   "en-lit.shaw",
+   "en-lit.yeats",
+   "en-lit.eliot",
+   "en-lit.modern-others"
+  ],
+  "imp-e09-t01": [
+   "bd.ancient"
+  ],
+  "imp-e09-t02": [
+   "bd.ancient"
+  ],
+  "imp-e09-t03": [
+   "bd.ancient"
+  ],
+  "imp-e09-t04": [
+   "bd.medieval"
+  ],
+  "imp-e09-t05": [
+   "bd.medieval"
+  ],
+  "imp-e09-t06": [
+   "bd.british"
+  ],
+  "imp-e09-t07": [
+   "bd.language"
+  ],
+  "imp-e09-t08": [
+   "bd.unitedfront"
+  ],
+  "imp-e09-t09": [
+   "bd.unitedfront"
+  ],
+  "imp-e09-t10": [
+   "bd.edumil"
+  ],
+  "imp-e09-t11": [
+   "bd.mass69"
+  ],
+  "imp-e09-t12": [
+   "bd.war"
+  ],
+  "imp-e09-t13": [
+   "bd.warforeign"
+  ],
+  "imp-e09-t14": [
+   "bd.recog"
+  ],
+  "imp-e10-t01": [
+   "bd.constitution"
+  ],
+  "imp-e10-t02": [
+   "bd.govt"
+  ],
+  "imp-e11-t01": [
+   "bd.census"
+  ],
+  "imp-e11-t02": [
+   "bd.econsurvey"
+  ],
+  "imp-e11-t03": [
+   "bd.econsurvey",
+   "bd.devplan"
+  ],
+  "imp-e11-t04": [
+   "bd.agri"
+  ],
+  "imp-e11-t05": [
+   "bd.industrytrade"
+  ],
+  "imp-e11-t06": [
+   "bd.cropvar"
+  ],
+  "imp-e12-t01": [
+   "bd.parties"
+  ],
+  "imp-e12-t02": [
+   "bd.ancient"
+  ],
+  "imp-e12-t03": [
+   "bd.ethnic"
+  ],
+  "imp-e12-t04": [
+   "bd.ethnic"
+  ],
+  "imp-e12-t05": [
+   "bd.achieve"
+  ],
+  "imp-e12-t06": [
+   "bd.liberationculture"
+  ],
+  "imp-e12-t07": [
+   "bd.achieve"
+  ],
+  "imp-e12-t08": [
+   "bd.postind"
+  ],
+  "full-e31-t01": [
+   "bd.ancient",
+   "bd.medieval",
+   "bd.british",
+   "bd.language",
+   "bd.unitedfront",
+   "bd.edumil",
+   "bd.mass69",
+   "bd.war",
+   "bd.warforeign",
+   "bd.recog",
+   "bd.postind"
+  ],
+  "full-e33-t01": [
+   "bd.ancient",
+   "bd.medieval",
+   "bd.british",
+   "bd.language",
+   "bd.unitedfront",
+   "bd.edumil",
+   "bd.mass69",
+   "bd.war",
+   "bd.warforeign",
+   "bd.recog",
+   "bd.postind"
+  ],
+  "full-e32-t01": [
+   "bd.econsurvey",
+   "bd.devplan"
+  ],
+  "full-e33-t02": [
+   "bd.econsurvey",
+   "bd.devplan"
+  ],
+  "full-e32-t02": [
+   "bd.industrytrade"
+  ],
+  "full-e34-t01": [
+   "bd.constitution"
+  ],
+  "full-e36-t01": [
+   "bd.constitution"
+  ],
+  "full-e34-t02": [
+   "bd.govt",
+   "bd.parties"
+  ],
+  "full-e36-t02": [
+   "bd.govt",
+   "bd.parties"
+  ],
+  "full-e35-t01": [
+   "bd.agri",
+   "bd.cropvar"
+  ],
+  "full-e36-t03": [
+   "bd.agri",
+   "bd.cropvar"
+  ],
+  "full-e35-t02": [
+   "bd.census",
+   "bd.ethnic"
+  ],
+  "full-e36-t04": [
+   "bd.census",
+   "bd.ethnic"
+  ],
+  "full-e35-t03": [
+   "bd.achieve",
+   "bd.persons",
+   "bd.institutions",
+   "bd.awardsmedia"
+  ],
+  "full-e36-t05": [
+   "bd.achieve",
+   "bd.persons",
+   "bd.institutions",
+   "bd.awardsmedia"
+  ],
+  "m140-e01-t01": [
+   "bd.census",
+   "bd.ethnic"
+  ],
+  "m140-e01-t02": [
+   "bd.awardsmedia"
+  ],
+  "m140-e01-t03": [
+   "bd.liberationculture"
+  ],
+  "m140-e05-t01": [
+   "bd.govt"
+  ],
+  "m140-e05-t02": [
+   "bd.achieve",
+   "bd.persons",
+   "bd.institutions"
+  ],
+  "m140-e25-t01": [
+   "bd.ancient",
+   "bd.medieval",
+   "bd.british"
+  ],
+  "m140-e34-t01": [
+   "bd.devplan",
+   "bd.econsurvey"
+  ],
+  "m140-e34-t02": [
+   "bd.econsurvey",
+   "bd.agri",
+   "bd.industrytrade"
+  ],
+  "m140-e44-t01": [
+   "bd.language",
+   "bd.unitedfront",
+   "bd.edumil"
+  ],
+  "m140-e52-t01": [
+   "bd.agri",
+   "bd.cropvar"
+  ],
+  "m140-e52-t02": [
+   "bd.industrytrade"
+  ],
+  "m140-e65-t01": [
+   "bd.mass69",
+   "bd.war",
+   "bd.warforeign",
+   "bd.postind"
+  ],
+  "m140-e75-t01": [
+   "bd.parties"
+  ],
+  "m140-e75-t02": [
+   "bd.persons"
+  ],
+  "m140-e88-t01": [
+   "bd.constitution"
+  ],
+  "m140-e88-t02": [
+   "bd.constreform"
+  ],
+  "full-e33-t03": [
+   "bd.industrytrade"
+  ],
+  "imp-e13-t01": [
+   "intl.ancient"
+  ],
+  "imp-e13-t02": [
+   "intl.empires"
+  ],
+  "imp-e13-t03": [
+   "intl.events"
+  ],
+  "imp-e13-t04": [
+   "intl.countries"
+  ],
+  "imp-e13-t05": [
+   "intl.sectreaties",
+   "intl.envtreaties"
+  ],
+  "imp-e13-t06": [
+   "intl.alliances",
+   "intl.westorgs",
+   "intl.ggroups",
+   "intl.asiaorgs",
+   "intl.mideastorgs",
+   "intl.econblocs"
+  ],
+  "imp-e14-t01": [
+   "intl.envissues",
+   "intl.envorgs",
+   "intl.envtreaties"
+  ],
+  "imp-e14-t02": [
+   "intl.current"
+  ],
+  "imp-e15-t01": [
+   "intl.un"
+  ],
+  "imp-e15-t02": [
+   "intl.bretton"
+  ],
+  "imp-e15-t03": [
+   "intl.bretton"
+  ],
+  "imp-e15-t04": [
+   "intl.bretton"
+  ],
+  "imp-e15-t05": [
+   "intl.unagencies"
+  ],
+  "imp-e15-t06": [
+   "intl.unagencies"
+  ],
+  "imp-e15-t07": [
+   "intl.unagencies"
+  ],
+  "imp-e15-t08": [
+   "intl.westorgs"
+  ],
+  "imp-e15-t09": [
+   "intl.alliances"
+  ],
+  "imp-e15-t10": [
+   "intl.westorgs"
+  ],
+  "imp-e15-t11": [
+   "intl.westorgs"
+  ],
+  "imp-e15-t12": [
+   "intl.mideastorgs"
+  ],
+  "imp-e15-t13": [
+   "intl.asiaorgs"
+  ],
+  "imp-e15-t14": [
+   "intl.mideastorgs"
+  ],
+  "imp-e15-t15": [
+   "intl.asiaorgs"
+  ],
+  "imp-e15-t16": [
+   "intl.asiaorgs"
+  ],
+  "imp-e15-t17": [
+   "intl.ggroups"
+  ],
+  "imp-e15-t18": [
+   "intl.ggroups"
+  ],
+  "imp-e15-t19": [
+   "intl.ggroups"
+  ],
+  "imp-e15-t20": [
+   "intl.ggroups"
+  ],
+  "imp-e15-t21": [
+   "intl.mideastorgs"
+  ],
+  "imp-e15-t22": [
+   "intl.mideastorgs"
+  ],
+  "imp-e15-t23": [
+   "intl.asiaorgs"
+  ],
+  "full-e01-t01": [
+   "intl.ancient",
+   "intl.empires",
+   "intl.events",
+   "intl.religion",
+   "intl.countries",
+   "intl.conflicts"
+  ],
+  "full-e01-t02": [
+   "intl.sectreaties",
+   "intl.alliances",
+   "intl.intel",
+   "intl.conflicts"
+  ],
+  "full-e02-t01": [
+   "intl.envissues",
+   "intl.envorgs",
+   "intl.envtreaties"
+  ],
+  "full-e02-t02": [
+   "intl.un",
+   "intl.unagencies",
+   "intl.bretton",
+   "intl.westorgs",
+   "intl.ggroups",
+   "intl.asiaorgs",
+   "intl.mideastorgs",
+   "intl.econblocs",
+   "intl.ngo"
+  ],
+  "m140-e18-t01": [
+   "intl.envissues",
+   "intl.envorgs",
+   "intl.envtreaties"
+  ],
+  "m140-e18-t02": [
+   "intl.current"
+  ],
+  "m140-e27-t01": [
+   "intl.ancient",
+   "intl.empires",
+   "intl.events",
+   "intl.religion"
+  ],
+  "m140-e27-t02": [
+   "intl.envtreaties"
+  ],
+  "m140-e48-t01": [
+   "intl.countries"
+  ],
+  "m140-e48-t02": [
+   "intl.sectreaties"
+  ],
+  "m140-e55-t01": [
+   "intl.un",
+   "intl.bretton"
+  ],
+  "m140-e61-t01": [
+   "intl.unagencies"
+  ],
+  "m140-e72-t01": [
+   "intl.conflicts",
+   "intl.alliances",
+   "intl.sectreaties",
+   "intl.intel"
+  ],
+  "m140-e97-t01": [
+   "intl.westorgs",
+   "intl.ggroups",
+   "intl.asiaorgs",
+   "intl.mideastorgs",
+   "intl.econblocs"
+  ],
+  "m140-e97-t02": [
+   "intl.ngo"
+  ],
+  "imp-e16-t03": [
+   "geo.location-boundary"
+  ],
+  "full-e07-t01": [
+   "geo.location-boundary"
+  ],
+  "m140-e38-t01": [
+   "geo.location-boundary"
+  ],
+  "full-e08-t01": [
+   "geo.regional-physical"
+  ],
+  "m140-e38-t02": [
+   "geo.regional-physical"
+  ],
+  "imp-e16-t02": [
+   "geo.rivers-haor"
+  ],
+  "imp-e16-t01": [
+   "geo.bd-env-resources"
+  ],
+  "full-e08-t02": [
+   "geo.bd-env-resources"
+  ],
+  "m140-e38-t03": [
+   "geo.bd-env-resources"
+  ],
+  "imp-e16-t08": [
+   "geo.weather-climate"
+  ],
+  "imp-e16-t09": [
+   "geo.weather-climate",
+   "geo.climate-change"
+  ],
+  "full-e08-t03": [
+   "geo.climate-change"
+  ],
+  "m140-e77-t01": [
+   "geo.climate-change"
+  ],
+  "imp-e16-t10": [
+   "geo.tides"
+  ],
+  "imp-e16-t07": [
+   "geo.disaster"
+  ],
+  "full-e07-t02": [
+   "geo.disaster"
+  ],
+  "m140-e77-t02": [
+   "geo.disaster"
+  ],
+  "imp-e16-t04": [
+   "geo.oceans"
+  ],
+  "imp-e16-t05": [
+   "geo.islands"
+  ],
+  "imp-e16-t06": [
+   "geo.world-records"
+  ],
+  "imp-e16-t11": [
+   "geo.modern-geo"
+  ],
+  "imp-e17-t01": [
+   "ethics.definition"
+  ],
+  "imp-e17-t02": [
+   "ethics.relation"
+  ],
+  "imp-e17-t03": [
+   "ethics.philosophers"
+  ],
+  "full-e10-t01": [
+   "ethics.definition"
+  ],
+  "full-e10-t02": [
+   "ethics.relation"
+  ],
+  "full-e10-t03": [
+   "ethics.perception"
+  ],
+  "full-e10-t04": [
+   "ethics.importance"
+  ],
+  "full-e11-t01": [
+   "ethics.impact"
+  ],
+  "full-e11-t02": [
+   "ethics.establish"
+  ],
+  "full-e11-t03": [
+   "ethics.benefitcost"
+  ],
+  "m140-e42-t01": [
+   "ethics.definition"
+  ],
+  "m140-e42-t02": [
+   "ethics.relation"
+  ],
+  "m140-e42-t03": [
+   "ethics.perception"
+  ],
+  "m140-e42-t04": [
+   "ethics.importance"
+  ],
+  "m140-e74-t01": [
+   "ethics.impact"
+  ],
+  "m140-e74-t02": [
+   "ethics.establish"
+  ],
+  "m140-e74-t03": [
+   "ethics.benefitcost"
+  ],
+  "imp-e18-t01": [
+   "math.formulas"
+  ],
+  "imp-e18-t02": [
+   "math.factor"
+  ],
+  "imp-e18-t03": [
+   "math.inequality"
+  ],
+  "imp-e18-t04": [
+   "math.exp_log"
+  ],
+  "imp-e18-t05": [
+   "math.sequence"
+  ],
+  "imp-e19-t01": [
+   "math.pythagoras",
+   "math.circle"
+  ],
+  "imp-e19-t02": [
+   "math.set"
+  ],
+  "imp-e19-t03": [
+   "math.probability"
+  ],
+  "imp-e19-t04": [
+   "math.permcomb"
+  ],
+  "imp-e20-t01": [
+   "math.real"
+  ],
+  "imp-e20-t02": [
+   "math.lcm",
+   "math.gcd"
+  ],
+  "imp-e20-t03": [
+   "math.percentage"
+  ],
+  "imp-e20-t04": [
+   "math.profitloss"
+  ],
+  "imp-e20-t05": [
+   "math.interest"
+  ],
+  "imp-e20-t06": [
+   "math.ratio"
+  ],
+  "full-e37-t01": [
+   "math.real"
+  ],
+  "full-e37-t02": [
+   "math.lcm"
+  ],
+  "full-e37-t03": [
+   "math.gcd"
+  ],
+  "full-e37-t04": [
+   "math.percentage"
+  ],
+  "full-e37-t05": [
+   "math.interest"
+  ],
+  "full-e37-t06": [
+   "math.ratio"
+  ],
+  "full-e37-t07": [
+   "math.profitloss"
+  ],
+  "full-e38-t01": [
+   "math.line"
+  ],
+  "full-e38-t02": [
+   "math.angle"
+  ],
+  "full-e38-t03": [
+   "math.trigquad"
+  ],
+  "full-e38-t04": [
+   "math.pythagoras"
+  ],
+  "full-e38-t05": [
+   "math.circle"
+  ],
+  "full-e38-t06": [
+   "math.mensuration"
+  ],
+  "full-e39-t01": [
+   "math.real",
+   "math.lcm",
+   "math.gcd",
+   "math.percentage",
+   "math.interest",
+   "math.ratio",
+   "math.profitloss"
+  ],
+  "full-e39-t02": [
+   "math.line",
+   "math.angle",
+   "math.trigquad",
+   "math.pythagoras",
+   "math.circle",
+   "math.mensuration"
+  ],
+  "full-e40-t01": [
+   "math.formulas"
+  ],
+  "full-e40-t02": [
+   "math.factor"
+  ],
+  "full-e40-t03": [
+   "math.equation"
+  ],
+  "full-e40-t04": [
+   "math.inequality"
+  ],
+  "full-e40-t05": [
+   "math.simul"
+  ],
+  "full-e41-t01": [
+   "math.exp_log",
+   "math.sequence"
+  ],
+  "full-e41-t02": [
+   "math.set",
+   "math.permcomb",
+   "math.statistics",
+   "math.probability"
+  ],
+  "full-e42-t01": [
+   "math.formulas",
+   "math.factor",
+   "math.equation",
+   "math.inequality",
+   "math.simul"
+  ],
+  "full-e42-t02": [
+   "math.exp_log",
+   "math.sequence"
+  ],
+  "full-e42-t03": [
+   "math.set",
+   "math.permcomb",
+   "math.statistics",
+   "math.probability"
+  ],
+  "m140-e08-t01": [
+   "math.pythagoras",
+   "math.trigquad",
+   "math.trig",
+   "math.mensuration"
+  ],
+  "m140-e24-t01": [
+   "math.real",
+   "math.lcm",
+   "math.gcd",
+   "math.percentage",
+   "math.interest",
+   "math.profitloss",
+   "math.ratio"
+  ],
+  "m140-e45-t01": [
+   "math.formulas",
+   "math.factor",
+   "math.equation",
+   "math.simul",
+   "math.inequality"
+  ],
+  "m140-e58-t01": [
+   "math.exp_log",
+   "math.sequence"
+  ],
+  "m140-e67-t01": [
+   "math.set",
+   "math.statistics",
+   "math.probability",
+   "math.permcomb"
+  ],
+  "m140-e94-t01": [
+   "math.line",
+   "math.angle",
+   "math.circle"
+  ],
+  "m140-e94-t02": [
+   "math.trigquad"
+  ],
+  "imp-e21-t01": [
+   "mental.verbal"
+  ],
+  "imp-e21-t02": [
+   "mental.problem"
+  ],
+  "imp-e21-t03": [
+   "mental.spelling"
+  ],
+  "imp-e22-t01": [
+   "mental.mechanical"
+  ],
+  "imp-e22-t02": [
+   "mental.space"
+  ],
+  "imp-e22-t03": [
+   "mental.numerical"
+  ],
+  "full-e16-t01": [
+   "mental.verbal"
+  ],
+  "full-e16-t02": [
+   "mental.spelling"
+  ],
+  "full-e16-t03": [
+   "mental.mechanical"
+  ],
+  "full-e17-t01": [
+   "mental.problem"
+  ],
+  "full-e17-t02": [
+   "mental.space"
+  ],
+  "full-e17-t03": [
+   "mental.numerical"
+  ],
+  "m140-e02-t01": [
+   "mental.space"
+  ],
+  "m140-e02-t02": [
+   "mental.numerical"
+  ],
+  "m140-e28-t01": [
+   "mental.verbal"
+  ],
+  "m140-e28-t02": [
+   "mental.problem"
+  ],
+  "m140-e85-t01": [
+   "mental.spelling"
+  ],
+  "m140-e85-t02": [
+   "mental.mechanical"
+  ],
+  "imp-e23-t01": [
+   "sci.branches",
+   "sci.sericulture"
+  ],
+  "imp-e23-t02": [
+   "sci.measurement"
+  ],
+  "full-e13-t09": [
+   "sci.measurement"
+  ],
+  "m140-e32-t01": [
+   "sci.measurement",
+   "sci.physical-dev",
+   "sci.wave-sound",
+   "sci.magnetism",
+   "sci.electromagnetism",
+   "sci.modern-physics",
+   "sci.energy-sources"
+  ],
+  "full-e13-t10": [
+   "sci.physical-dev"
+  ],
+  "m140-e98-t01": [
+   "sci.gravity",
+   "sci.electronics",
+   "sci.semiconductor",
+   "sci.modern-physics",
+   "sci.particles",
+   "sci.relativity-photon",
+   "sci.radioactivity",
+   "sci.xray-imaging",
+   "sci.cosmic-ray",
+   "sci.black-hole",
+   "sci.nuclear",
+   "sci.earth-origin"
+  ],
+  "m140-e32-t02": [
+   "sci.work-power",
+   "sci.heat",
+   "sci.light",
+   "sci.optical-instr",
+   "sci.electricity",
+   "sci.transformer",
+   "sci.radioactivity",
+   "sci.xray-imaging",
+   "sci.states-matter"
+  ],
+  "full-e13-t13": [
+   "sci.heat"
+  ],
+  "imp-e24-t09": [
+   "sci.wave-sound"
+  ],
+  "full-e13-t12": [
+   "sci.wave-sound"
+  ],
+  "imp-e24-t10": [
+   "sci.light"
+  ],
+  "full-e13-t14": [
+   "sci.light"
+  ],
+  "full-e13-t23": [
+   "sci.optical-instr"
+  ],
+  "imp-e24-t08": [
+   "sci.magnetism"
+  ],
+  "full-e13-t11": [
+   "sci.magnetism"
+  ],
+  "full-e13-t15": [
+   "sci.electricity"
+  ],
+  "full-e13-t31": [
+   "sci.electromagnetism"
+  ],
+  "full-e13-t32": [
+   "sci.transformer"
+  ],
+  "imp-e24-t11": [
+   "sci.electronics"
+  ],
+  "full-e13-t16": [
+   "sci.electronics"
+  ],
+  "m140-e11-t02": [
+   "sci.electronics",
+   "sci.communication",
+   "sci.energy-sources",
+   "sci.energy-transform",
+   "sci.renewable",
+   "sci.nuclear",
+   "sci.minerals"
+  ],
+  "full-e13-t45": [
+   "sci.semiconductor"
+  ],
+  "full-e13-t46": [
+   "sci.semiconductor"
+  ],
+  "full-e13-t47": [
+   "sci.semiconductor"
+  ],
+  "full-e13-t17": [
+   "sci.modern-physics"
+  ],
+  "full-e13-t24": [
+   "sci.particles"
+  ],
+  "full-e13-t38": [
+   "sci.particles"
+  ],
+  "m140-e71-t01": [
+   "sci.particles",
+   "sci.states-matter",
+   "sci.atom",
+   "sci.chem-changes",
+   "sci.acid-base",
+   "sci.salt",
+   "sci.corrosion",
+   "sci.carbon"
+  ],
+  "m140-e71-t02": [
+   "sci.particles",
+   "sci.solution",
+   "sci.redox",
+   "sci.electro-cell",
+   "sci.soap",
+   "sci.metals",
+   "sci.nonmetals",
+   "sci.inorganic",
+   "sci.organic",
+   "sci.diffusion-osmosis"
+  ],
+  "full-e13-t48": [
+   "sci.relativity-photon"
+  ],
+  "full-e13-t49": [
+   "sci.relativity-photon"
+  ],
+  "imp-e24-t01": [
+   "sci.radioactivity"
+  ],
+  "full-e13-t34": [
+   "sci.radioactivity"
+  ],
+  "imp-e24-t02": [
+   "sci.xray-imaging"
+  ],
+  "imp-e24-t03": [
+   "sci.xray-imaging"
+  ],
+  "imp-e24-t04": [
+   "sci.xray-imaging"
+  ],
+  "full-e13-t33": [
+   "sci.xray-imaging"
+  ],
+  "full-e13-t36": [
+   "sci.cosmic-ray"
+  ],
+  "full-e13-t37": [
+   "sci.black-hole"
+  ],
+  "full-e13-t18": [
+   "sci.energy-sources"
+  ],
+  "full-e13-t22": [
+   "sci.energy-transform"
+  ],
+  "full-e13-t19": [
+   "sci.renewable"
+  ],
+  "full-e13-t20": [
+   "sci.nuclear"
+  ],
+  "full-e13-t21": [
+   "sci.minerals"
+  ],
+  "full-e13-t01": [
+   "sci.states-matter"
+  ],
+  "full-e13-t02": [
+   "sci.atom"
+  ],
+  "full-e13-t27": [
+   "sci.redox"
+  ],
+  "full-e13-t28": [
+   "sci.electro-cell"
+  ],
+  "imp-e24-t07": [
+   "sci.acid-base"
+  ],
+  "full-e13-t04": [
+   "sci.acid-base"
+  ],
+  "full-e13-t05": [
+   "sci.acid-base"
+  ],
+  "full-e13-t06": [
+   "sci.salt"
+  ],
+  "full-e13-t07": [
+   "sci.corrosion"
+  ],
+  "full-e13-t08": [
+   "sci.soap"
+  ],
+  "full-e13-t25": [
+   "sci.metals"
+  ],
+  "full-e13-t26": [
+   "sci.nonmetals"
+  ],
+  "imp-e24-t05": [
+   "sci.inorganic",
+   "sci.organic"
+  ],
+  "full-e13-t29": [
+   "sci.inorganic"
+  ],
+  "imp-e24-t06": [
+   "sci.carbon"
+  ],
+  "full-e13-t03": [
+   "sci.carbon"
+  ],
+  "full-e13-t30": [
+   "sci.organic"
+  ],
+  "full-e14-t01": [
+   "sci.bio-properties"
+  ],
+  "m140-e81-t01": [
+   "sci.bio-properties",
+   "sci.tissue",
+   "sci.organ-systems",
+   "sci.animal-diversity",
+   "sci.plant-diversity",
+   "sci.nomenclature",
+   "sci.photosynthesis",
+   "sci.plant-nutrition",
+   "sci.pollination",
+   "sci.flower-fruit"
+  ],
+  "full-e14-t02": [
+   "sci.tissue"
+  ],
+  "full-e14-t07": [
+   "sci.tissue"
+  ],
+  "m140-e81-t02": [
+   "sci.tissue",
+   "sci.organ-systems",
+   "sci.biodiversity",
+   "sci.animal-diversity",
+   "sci.genetics",
+   "sci.evolution",
+   "sci.blood",
+   "sci.blood-pressure",
+   "sci.heart",
+   "sci.nervous",
+   "sci.food-nutrition"
+  ],
+  "full-e14-t08": [
+   "sci.organ-systems"
+  ],
+  "full-e14-t04": [
+   "sci.biodiversity"
+  ],
+  "m140-e98-t02": [
+   "sci.biodiversity",
+   "sci.evolution",
+   "sci.marine-life",
+   "sci.hydrosphere",
+   "sci.tides",
+   "sci.atmosphere",
+   "sci.tectonic",
+   "sci.cyclone",
+   "sci.tsunami",
+   "sci.env-harmful"
+  ],
+  "full-e14-t05": [
+   "sci.animal-diversity"
+  ],
+  "full-e14-t14": [
+   "sci.animal-diversity"
+  ],
+  "full-e14-t06": [
+   "sci.plant-diversity"
+  ],
+  "full-e14-t15": [
+   "sci.plant-diversity"
+  ],
+  "full-e14-t12": [
+   "sci.nomenclature"
+  ],
+  "full-e14-t13": [
+   "sci.nomenclature"
+  ],
+  "full-e14-t03": [
+   "sci.genetics"
+  ],
+  "full-e14-t21": [
+   "sci.evolution"
+  ],
+  "full-e14-t22": [
+   "sci.marine-life"
+  ],
+  "imp-e23-t08": [
+   "sci.photosynthesis"
+  ],
+  "full-e14-t09": [
+   "sci.photosynthesis"
+  ],
+  "imp-e23-t05": [
+   "sci.plant-nutrition",
+   "sci.food-nutrition"
+  ],
+  "imp-e23-t06": [
+   "sci.pollination"
+  ],
+  "full-e14-t16": [
+   "sci.flower-fruit"
+  ],
+  "full-e14-t17": [
+   "sci.flower-fruit"
+  ],
+  "full-e14-t34": [
+   "sci.apiculture"
+  ],
+  "m140-e11-t01": [
+   "sci.apiculture",
+   "sci.sericulture",
+   "sci.pisciculture",
+   "sci.horticulture",
+   "sci.human-body",
+   "sci.maternal-child",
+   "sci.disease-causes",
+   "sci.infectious",
+   "sci.virus",
+   "sci.bacteria",
+   "sci.immunization",
+   "sci.hiv-aids",
+   "sci.tb",
+   "sci.polio"
+  ],
+  "full-e14-t35": [
+   "sci.sericulture"
+  ],
+  "full-e14-t36": [
+   "sci.pisciculture"
+  ],
+  "full-e14-t37": [
+   "sci.horticulture"
+  ],
+  "imp-e23-t03": [
+   "sci.human-body"
+  ],
+  "full-e14-t23": [
+   "sci.human-body"
+  ],
+  "full-e14-t18": [
+   "sci.blood"
+  ],
+  "full-e14-t19": [
+   "sci.blood-pressure"
+  ],
+  "full-e14-t20": [
+   "sci.heart"
+  ],
+  "imp-e23-t07": [
+   "sci.food-nutrition"
+  ],
+  "full-e14-t27": [
+   "sci.maternal-child"
+  ],
+  "imp-e23-t04": [
+   "sci.disease-causes",
+   "sci.immunization"
+  ],
+  "full-e14-t24": [
+   "sci.disease-causes"
+  ],
+  "full-e14-t25": [
+   "sci.infectious"
+  ],
+  "full-e14-t26": [
+   "sci.infectious"
+  ],
+  "full-e14-t10": [
+   "sci.virus"
+  ],
+  "full-e14-t11": [
+   "sci.bacteria"
+  ],
+  "full-e14-t28": [
+   "sci.immunization"
+  ],
+  "full-e14-t29": [
+   "sci.hiv-aids"
+  ],
+  "full-e14-t30": [
+   "sci.hiv-aids"
+  ],
+  "full-e14-t31": [
+   "sci.tb"
+  ],
+  "full-e14-t32": [
+   "sci.polio"
+  ],
+  "full-e13-t35": [
+   "sci.earth-origin"
+  ],
+  "full-e13-t39": [
+   "sci.hydrosphere"
+  ],
+  "full-e13-t40": [
+   "sci.tides"
+  ],
+  "full-e14-t33": [
+   "sci.tides"
+  ],
+  "full-e13-t41": [
+   "sci.atmosphere"
+  ],
+  "full-e13-t42": [
+   "sci.tectonic"
+  ],
+  "full-e13-t43": [
+   "sci.cyclone"
+  ],
+  "full-e13-t44": [
+   "sci.tsunami"
   ]
  }
 }

@@ -268,16 +268,12 @@ function hmDaysAgo(ts, now) {
   return d <= 0 ? "আজ" : `${toBn(d)} দিন আগে`;
 }
 
-function hmCell(cell, metric, kind, onClick, now) {
+/** One micro node = one coloured square. The name lives in the tooltip / aria-label and in the detail panel. */
+function hmSquare(cell, metric, big, open, onClick) {
   const st = cell.status[metric];
-  const label = `${cell.name}: ${HM_WORD[metric][st]}${cell.value[metric] != null ? ", " + hmPct(cell.value[metric]) : ""}`;
-  const staleOne = kind === "micro" ? cell.stale : cell.stale > 0;
-  return h("button", {
-    class: `hmc hmc-${kind} ${st}${staleOne ? " stale" : ""}`, type: "button", "aria-label": label, title: label,
-    "aria-pressed": kind === "micro" && cell._open ? "true" : null, on: { click: onClick },
-  }, h("span", { class: "hmc-name" }, kind === "subject" ? cell.short || cell.name : cell.name),
-    kind === "subject" ? h("span", { class: "hmc-val" }, cell.mapped ? hmPct(cell.value[metric]) : "শীঘ্রই") : null,
-    kind === "subject" && cell.mapped ? h("span", { class: "hmc-sub" }, `${toBn(cell.started)}/${toBn(cell.cells)} শুরু`) : null);
+  const label = `${cell.name}: ${HM_WORD[metric][st]}${cell.value[metric] != null ? ", " + hmPct(cell.value[metric]) : ""}${cell.stale ? " (বাসি)" : ""}`;
+  return h("button", { class: `hmq ${st}${cell.stale ? " stale" : ""}${big ? " big" : ""}`, type: "button", title: label, "aria-label": label,
+    "aria-pressed": open ? "true" : "false", on: { click: onClick } });
 }
 
 function hmDetail(c, now) {
@@ -297,7 +293,7 @@ export function heatmapCard(state, tree, hs, rerender, now = Date.now()) {
   const ht = heatTree(state, tree, BLUEPRINT, now);
   const metric = hs.metric || "overall";
   const cov = ht.coverage;
-  const wrap = card("সিলেবাসের হিটম্যাপ", `${toBn(cov.mappedSubjects)}/${toBn(BLUEPRINT.length)} বিষয় সাজানো হয়েছে · ${toBn(cov.planned)}/${toBn(cov.total)} টপিক আপনার রুটিনে আছে, ${toBn(cov.started)}টা পড়া শুরু হয়েছে`);
+  const wrap = card("সিলেবাসের হিটম্যাপ", `${toBn(cov.started)}/${toBn(cov.total)} টপিকে পড়া শুরু · প্রতিটা ঘর একটা টপিক, ট্যাপ করলে নাম ও বিস্তারিত`);
 
   wrap.append(h("div", { class: "chips", style: "padding:0 0 8px", role: "group", "aria-label": "কীসের রঙ" },
     METRICS.map((m) => h("button", { class: "chip-btn", type: "button", "aria-pressed": metric === m.id ? "true" : "false",
@@ -310,26 +306,31 @@ export function heatmapCard(state, tree, hs, rerender, now = Date.now()) {
   const sub = ht.subjects.find((x) => x.id === hs.subject && x.mapped);
   if (!sub) {
     hs.subject = null; hs.micro = null;
-    wrap.append(h("div", { class: "hm-subjects" }, ht.subjects.map((sj) =>
-      sj.mapped ? hmCell(sj, metric, "subject", () => { hs.subject = sj.id; hs.micro = null; rerender(); }, now)
-        : h("div", { class: "hmc hmc-subject none soon", "aria-label": sj.name + ": শীঘ্রই আসছে" }, h("span", { class: "hmc-name" }, sj.short || sj.name), h("span", { class: "hmc-val" }, "শীঘ্রই")))));
+    // level 1: every subject as one row — a name tile and all its micro nodes as coloured squares
+    for (const sj of ht.subjects) {
+      wrap.append(h("div", { class: "hm-row" },
+        h("button", { class: `hm-sname ${sj.status[metric]}`, type: "button", "aria-label": `${sj.name}: ${hmPct(sj.value[metric])}`,
+          on: { click: () => { hs.subject = sj.id; hs.micro = null; rerender(); } } },
+          h("span", { class: "hm-sn" }, sj.short || sj.name), h("b", null, hmPct(sj.value[metric]))),
+        h("div", { class: "hm-mosaic" }, sj.macros.map((mac) => h("div", { class: "hm-group" },
+          mac.micros.map((mi) => hmSquare(mi, metric, false, false, () => { hs.subject = sj.id; hs.micro = mi.id; rerender(); })))))));
+    }
     return wrap;
   }
 
   wrap.append(h("div", { class: "hm-crumb" },
     h("button", { class: "btn small", type: "button", on: { click: () => { hs.subject = null; hs.micro = null; rerender(); } } }, "← সব বিষয়"),
-    h("b", null, sub.name), h("span", { class: "tiny muted" }, `${hmPct(sub.value[metric])} · ${toBn(sub.started)}/${toBn(sub.cells)} শুরু${sub.stale ? ` · ${toBn(sub.stale)}টা বাসি` : ""}`)));
+    h("b", null, sub.name), h("span", { class: `hm-badge ${sub.status[metric]}` }, hmPct(sub.value[metric]))));
   for (const mac of sub.macros) {
     let open = null;
-    const chips = mac.micros.map((mi) => {
-      mi._open = hs.micro === mi.id;
-      if (mi._open) open = mi;
-      return hmCell(mi, metric, "micro", () => { hs.micro = hs.micro === mi.id ? null : mi.id; rerender(); }, now);
+    const squares = mac.micros.map((mi) => {
+      const isOpen = hs.micro === mi.id;
+      if (isOpen) open = mi;
+      return hmSquare(mi, metric, true, isOpen, () => { hs.micro = isOpen ? null : mi.id; rerender(); });
     });
     wrap.append(h("section", { class: "hm-macro" },
-      h("div", { class: "hm-macro-head" }, h("span", { class: "hmc-sw " + mac.status[metric] }), h("b", null, mac.name),
-        h("span", { class: "tiny muted" }, `${hmPct(mac.value[metric])} · ${toBn(mac.started)}/${toBn(mac.cells)}`)),
-      h("div", { class: "hm-micros" }, chips),
+      h("div", { class: "hm-macro-head" }, h("span", { class: "hmc-sw " + mac.status[metric] }), h("b", null, mac.name), h("span", { class: "tiny muted" }, hmPct(mac.value[metric]))),
+      h("div", { class: "hm-micros" }, squares),
       open ? hmDetail(open, now) : null));
   }
   return wrap;
