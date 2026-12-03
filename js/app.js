@@ -2,7 +2,7 @@ import * as L from "./logic.js";
 import * as S from "./store.js";
 import { h, clear, toast, openModal, confirmModal, sparkline, logo, icon, ring, getTheme, setTheme, nextTheme, THEME_LABEL, applyTheme } from "./ui.js";
 import { openResultForm } from "./forms.js";
-import { subjectInfo } from "./blueprint.js";
+import { subjectInfo, BLUEPRINT } from "./blueprint.js";
 import * as D from "./dash.js";
 import * as H from "./heat.js";
 
@@ -19,7 +19,7 @@ const PACKS = [
 let state;
 let SYLLABUS = null;
 let saveFailed = false;
-const ui = { heat: { metric: "overall", subject: null, micro: null }, routineId: "all", subject: "all", examFilter: "all", list: "unread", more: {}, examsView: "routine", testType: "all" };
+const ui = { ana: "overview", heat: { metric: "overall", subject: null, micro: null }, routineId: "all", subject: "all", examFilter: "all", list: "unread", more: {}, examsView: "routine", testType: "all" };
 
 /* ======================= helpers ======================= */
 
@@ -790,6 +790,28 @@ function examFormModal(exam) {
 
 /* ======================= ANALYSIS ======================= */
 
+const ANA_TABS = [["overview", "এক নজরে"], ["read", "পড়া"], ["exam", "পরীক্ষা"]];
+
+/** Four headline numbers: where am I, in colour first. */
+function heroStrip(rs) {
+  const est = L.prelimEstimate(state);
+  const paces = rs.filter((r) => r.follow !== false).map((r) => L.paceInfo(state, r));
+  const doneU = paces.reduce((a, p) => a + p.doneUnits, 0), totU = paces.reduce((a, p) => a + p.totalUnits, 0);
+  const frac = totU ? doneU / totU : 0;
+  const behind = paces.filter((p) => p.status === "behind" || p.status === "overdue").length;
+  const heat = SYLLABUS ? H.heatTree(state, SYLLABUS, BLUEPRINT).coverage : null;
+  const exams = state.attempts.length + (state.tests || []).length;
+  const tile = (cls, big, label, sub, extra) => h("div", { class: "kpi " + cls }, extra || null,
+    h("div", { class: "kpi-main" }, h("div", { class: "kpi-big" }, big), h("div", { class: "kpi-label" }, label), sub ? h("div", { class: "tiny muted" }, sub) : null));
+  const estTile = est
+    ? tile(est.confidence === "high" ? "green" : est.confidence === "medium" ? "yellow" : "red", `${toBn(Math.round(est.low))}–${toBn(Math.round(est.high))}`, "প্রিলিতে সম্ভাব্য নম্বর", "২০০-র মধ্যে")
+    : tile("none", "—", "প্রিলিতে সম্ভাব্য নম্বর", "একটা মডেল টেস্ট দিন");
+  const progTile = tile(behind ? "yellow" : "green", pctText(frac), "রুটিনের অগ্রগতি", behind ? `${toBn(behind)}টা রুটিন পিছিয়ে` : "গতি ঠিক আছে", ring(frac, 44, "অগ্রগতি"));
+  const readTile = heat ? tile("none", `${toBn(heat.started)}/${toBn(heat.total)}`, "টপিকে পড়া শুরু", "সিলেবাসের মোট টপিকের মধ্যে") : null;
+  const examTile = tile("none", toBn(exams), "পরীক্ষার ফল জমা", exams ? null : "এখনো কোনোটা নেই");
+  return h("div", { class: "kpis" }, estTile, progTile, readTile, examTile);
+}
+
 function analysisScreen() {
   const wrap = h("div");
   wrap.append(pageHead("বিশ্লেষণ"));
@@ -798,25 +820,35 @@ function analysisScreen() {
   const rs = selectedRoutines();
   if (!rs.length) { wrap.append(noRoutineCard()); return wrap; }
 
+  wrap.append(heroStrip(rs));
+  wrap.append(h("div", { class: "chips ana-tabs", role: "tablist", "aria-label": "বিশ্লেষণের অংশ" },
+    ANA_TABS.map(([id, label]) => h("button", { class: "chip-btn", type: "button", role: "tab", "aria-selected": ui.ana === id ? "true" : "false", "aria-pressed": ui.ana === id ? "true" : "false",
+      on: { click: () => { ui.ana = id; render(); } } }, label))));
+
   const grid = h("div", { class: "masonry" });
+  const add = (c) => { if (c) grid.append(c); };
+  if (ui.ana === "overview") {
+    add(D.insightsCard(state));
+    add(D.competitionCard(state));
+    if (SYLLABUS) { const hm = D.heatmapCard(state, SYLLABUS, ui.heat, render); hm.classList.add("wide"); add(hm); }
+    add(D.estimateCard(state));
+  } else if (ui.ana === "read") {
+    for (const r of rs) add(readinessCard(r, rs.length > 1));
+    for (const r of rs) add(D.paceCard(state, r));
+    add(D.funnelCard(state, rs));
+    add(D.activityCard(state, rs));
+    if (activeRoutines().length > 1) add(compareCard(activeRoutines()));
+    for (const r of rs) add(subjectCard(r, rs.length > 1));
+    add(listsCard(rs));
+    add(trendCard(rs));
+  } else {
+    add(D.modelTrendCard(state));
+    add(D.subjectMapCard(state));
+    add(attentionCard(rs));
+    add(D.lossCard(state));
+    add(D.otherCard(state));
+  }
   wrap.append(grid);
-  if (SYLLABUS) grid.append(D.heatmapCard(state, SYLLABUS, ui.heat, render));
-  grid.append(D.estimateCard(state));
-  { const cc = D.competitionCard(state); if (cc) grid.append(cc); }
-  grid.append(D.insightsCard(state));
-  grid.append(D.modelTrendCard(state));
-  grid.append(D.subjectMapCard(state));
-  for (const r of rs) grid.append(readinessCard(r, rs.length > 1));
-  for (const r of rs) grid.append(D.paceCard(state, r));
-  const fn = D.funnelCard(state, rs); if (fn) grid.append(fn);
-  const ls = D.lossCard(state); if (ls) grid.append(ls);
-  grid.append(D.activityCard(state, rs));
-  const ot = D.otherCard(state); if (ot) grid.append(ot);
-  if (activeRoutines().length > 1) grid.append(compareCard(activeRoutines()));
-  grid.append(attentionCard(rs));
-  for (const r of rs) grid.append(subjectCard(r, rs.length > 1));
-  grid.append(listsCard(rs));
-  grid.append(trendCard(rs));
   return wrap;
 }
 
