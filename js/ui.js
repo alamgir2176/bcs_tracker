@@ -110,15 +110,17 @@ function svgEl(tag, attrs, kids = []) {
   return el;
 }
 /** The half-shaded bubble: an OMR circle that is being filled in. */
+/** Brand mark: a staircase (সোপান) with a filled OMR bubble on the top step. Same geometry as icons/icon.svg. */
 export function logo(size = 32) {
-  const bars = [[88, 330, 0.5], [176, 270, 0.7], [264, 210, 0.88], [352, 150, 1]];
   return svgEl("svg", { viewBox: "0 0 512 512", width: size, height: size, class: "logo", "aria-hidden": "true" }, [
     svgEl("defs", {}, [svgEl("linearGradient", { id: "lg", x1: 0, y1: 0, x2: 1, y2: 1 }, [
-      svgEl("stop", { offset: 0, "stop-color": "#0f5c52" }), svgEl("stop", { offset: 1, "stop-color": "#082e29" })])]),
+      svgEl("stop", { offset: 0, "stop-color": "#10695d" }), svgEl("stop", { offset: 1, "stop-color": "#06292a" })])]),
     svgEl("rect", { width: 512, height: 512, rx: 116, fill: "url(#lg)" }),
-    ...bars.map(([x, y, o], i) => svgEl("rect", { x, y, width: 72, height: 400 - y, rx: 16, fill: i === 3 ? "#f5b301" : "#f3f7f5", "fill-opacity": o })),
+    svgEl("path", { d: "M96 408V344H184V280H272V216H360V408Z", fill: "#f3f7f5", stroke: "#f3f7f5", "stroke-width": 28, "stroke-linejoin": "round" }),
+    svgEl("circle", { cx: 360, cy: 118, r: 52, fill: "#f5b301" }),
   ]);
 }
+
 const ICONS = {
   home: [["path", { d: "M3.5 11.5L12 4l8.5 7.5" }], ["path", { d: "M6 10v9.5h12V10" }]],
   today: [["circle", { cx: 12, cy: 12, r: 9 }], ["path", { d: "M8 12.5l2.8 2.8L16.5 9.5" }]],
@@ -127,7 +129,8 @@ const ICONS = {
   sun: [["circle", { cx: 12, cy: 12, r: 4 }], ["path", { d: "M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8" }]],
   moon: [["path", { d: "M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" }]],
   auto: [["circle", { cx: 12, cy: 12, r: 8.5 }], ["path", { d: "M12 3.5v17" }], ["path", { d: "M12 3.5a8.5 8.5 0 0 1 0 17z", fill: "currentColor" }]],
-  settings: [["circle", { cx: 12, cy: 12, r: 3 }], ["path", { d: "M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1" }]],
+  settings: [["path", { d: "M4 7h9M17 7h3M4 17h3M11 17h9M4 12h3M11 12h9" }], ["circle", { cx: 15, cy: 7, r: 2 }], ["circle", { cx: 9, cy: 17, r: 2 }], ["circle", { cx: 9, cy: 12, r: 0.01 }]],
+  search: [["circle", { cx: 11, cy: 11, r: 6.5 }], ["path", { d: "M20 20l-4.2-4.2" }]],
 };
 export function icon(name) {
   return svgEl("svg", { viewBox: "0 0 24 24", width: 22, height: 22, fill: "none", stroke: "currentColor", "stroke-width": 1.8, "stroke-linecap": "round", "stroke-linejoin": "round", class: "ico", "aria-hidden": "true" },

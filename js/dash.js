@@ -227,7 +227,7 @@ export function competitionCard(state) {
   const hasResults = state.attempts.length + (state.tests || []).length > 0;
   if (!c) {
     if (!hasResults) return null;
-    return card("প্রতিযোগিতায় অবস্থান", null, empty("ফল জমা দেওয়ার সময় “টিকেছি কি না” অথবা কাট অফ, অথবা র‍্যাংক ও কত শতাংশ টেকে তা দিলে এখানে আপনার অবস্থান দেখা যাবে। সবই ঐচ্ছিক।"));
+    return card("প্রতিযোগিতায় অবস্থান", null, empty("ফল জমার সময় “টিকেছি কি না” জানালে এখানে অবস্থান আসবে।"));
   }
   const tone = { ahead: ["green", "এগিয়ে আছেন"], border: ["yellow", "সীমারেখার কাছে"], behind: ["red", "এখনো পিছিয়ে"], early: ["", "তথ্য কম"] }[c.level];
   const dots = h("div", { class: "bubbles", role: "img", "aria-label": `${c.passes}/${c.n}` }, c.rows.map((r) => h("i", { class: r.passed ? "on" : "miss", title: r.passed ? "টিকেছি" : "টিকিনি" })));

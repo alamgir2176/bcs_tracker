@@ -5,6 +5,7 @@ import { openResultForm } from "./forms.js";
 import { subjectInfo, BLUEPRINT } from "./blueprint.js";
 import * as D from "./dash.js";
 import * as H from "./heat.js";
+import { searchAll } from "./search.js";
 
 const { toBn, pctText, formatMarks, fmtDate, dayKey } = L;
 const PACK_URL = "data/important-topics.json";
@@ -142,6 +143,35 @@ function render() {
 const BRAND = { name: "সোপানিকা", tagline: "ধাপে ধাপে প্রস্তুতি" };
 
 /** Slim header on phones. On wider screens the same brand sits at the top of the side rail. */
+function searchBtn(compact) {
+  return h("button", { class: "theme-btn search-btn", type: "button", title: "খুঁজুন ( / )", "aria-label": "খুঁজুন", on: { click: openSearch } },
+    icon("search"), compact ? null : "খুঁজুন");
+}
+
+function openSearch() {
+  const input = h("input", { class: "input", type: "text", inputMode: "search", placeholder: "পরীক্ষা, টপিক বা বিষয় খুঁজুন…", "aria-label": "খুঁজুন", autocomplete: "off", enterKeyHint: "search" });
+  const out = h("div", { class: "search-out", role: "listbox" });
+  let close = () => {};
+  const row = (title, sub, onClick, tag) => h("button", { class: "search-row", type: "button", role: "option", on: { click: () => { close(); onClick(); } } },
+    h("span", { class: "sr-main" }, title), h("span", { class: "tiny muted" }, sub), tag ? h("span", { class: "pill" }, tag) : null);
+  const draw = () => {
+    clear(out);
+    const q = input.value;
+    if (!q.trim()) { out.append(h("p", { class: "small muted" }, "যেমন: “নিউটন”, “পরীক্ষা ১২”, “ক্লাউড”। একাধিক শব্দ দিলে সবগুলো থাকা টপিক আসবে।")); return; }
+    const r = searchAll(state, SYLLABUS, q, { limit: 8 });
+    if (!r.total) { out.append(h("p", { class: "small muted" }, "কিছু পাওয়া যায়নি। অন্য শব্দ বা ছোট শব্দ দিয়ে দেখুন।")); return; }
+    const sec = (title, list, more) => list.length ? h("section", null, h("div", { class: "search-h" }, title), ...list, more ? h("div", { class: "tiny muted" }, `আরও ${toBn(more)}টা আছে, শব্দ আরেকটু নির্দিষ্ট করুন`) : null) : null;
+    out.append(...[
+      sec("পরীক্ষা", r.exams.map((e) => row(e.name, e.routine, () => go("exam/" + encodeURIComponent(e.id)))), r.more.exams),
+      sec("টপিক", r.topics.map((t) => row(t.name, `${t.exam} · ${t.routine}`, () => go("exam/" + encodeURIComponent(t.examId)), t.reads ? `${toBn(t.reads)} বার` : "পড়া হয়নি")), r.more.topics),
+      sec("সিলেবাসের নোড", r.nodes.map((n) => row(n.name, `${n.subject} › ${n.macro}`, () => { ui.heat.subject = n.subjectId; ui.heat.micro = n.id; ui.ana = "overview"; go("analysis"); })), r.more.nodes)].filter(Boolean));
+  };
+  input.addEventListener("input", draw);
+  close = openModal((c) => { close = c; return h("div", { class: "search-box" }, input, out); });
+  draw();
+  setTimeout(() => input.focus(), 30);
+}
+
 function themeBtn(compact) {
   const t = getTheme();
   const b = h("button", { class: "theme-btn", type: "button", title: `থিম: ${THEME_LABEL[t]} (বদলাতে ট্যাপ করুন)`, "aria-label": `থিম: ${THEME_LABEL[t]}`,
@@ -150,13 +180,13 @@ function themeBtn(compact) {
 }
 
 function brandBar() {
-  return h("header", { class: "brandbar" }, logo(30), h("span", { class: "brand-name" }, BRAND.name), themeBtn(true));
+  return h("header", { class: "brandbar" }, logo(34), h("span", { class: "brand-name" }, BRAND.name), searchBtn(true), themeBtn(true));
 }
 
 function tabbar(current) {
   const tabs = [["home", "হোম"], ["today", "আজ"], ["exams", "পরীক্ষা"], ["analysis", "বিশ্লেষণ"], ["settings", "সেটিংস"]];
   return h("nav", { class: "tabbar", "aria-label": "প্রধান মেনু" },
-    h("div", { class: "rail-brand" }, logo(40), h("div", null, h("div", { class: "brand-name" }, BRAND.name), h("div", { class: "brand-tag" }, BRAND.tagline), themeBtn(false))),
+    h("div", { class: "rail-brand" }, logo(40), h("div", null, h("div", { class: "brand-name" }, BRAND.name), h("div", { class: "brand-tag" }, BRAND.tagline), searchBtn(false), themeBtn(false))),
     h("div", { class: "tabbar-in" },
       tabs.map(([id, label]) =>
         h("button", { class: "tab", type: "button", "aria-current": id === current ? "page" : null, on: { click: () => go(id) } },
@@ -812,6 +842,14 @@ function heroStrip(rs) {
   return h("div", { class: "kpis" }, estTile, progTile, readTile, examTile);
 }
 
+/** One card holding several per-routine cards, each folded: keeps the page short, nothing is removed. */
+function foldCard(title, items) {
+  const card = h("div", { class: "card" }, h("h2", null, title));
+  items.forEach(([name, inner], i) => card.append(h("details", { class: "fold", open: i === 0 },
+    h("summary", null, name), h("div", { class: "fold-in" }, inner))));
+  return card;
+}
+
 function analysisScreen() {
   const wrap = h("div");
   wrap.append(pageHead("বিশ্লেষণ"));
@@ -834,11 +872,13 @@ function analysisScreen() {
     add(D.estimateCard(state));
   } else if (ui.ana === "read") {
     for (const r of rs) add(readinessCard(r, rs.length > 1));
-    for (const r of rs) add(D.paceCard(state, r));
+    if (rs.length > 1) add(foldCard("গতি: রুটিন অনুযায়ী", rs.map((r) => [r.name, D.paceCard(state, r)])));
+    else add(D.paceCard(state, rs[0]));
     add(D.funnelCard(state, rs));
     add(D.activityCard(state, rs));
     if (activeRoutines().length > 1) add(compareCard(activeRoutines()));
-    for (const r of rs) add(subjectCard(r, rs.length > 1));
+    if (rs.length > 1) add(foldCard("বিষয় অনুযায়ী: রুটিন অনুযায়ী", rs.map((r) => [r.name, subjectCard(r, true)])));
+    else add(subjectCard(rs[0], false));
     add(listsCard(rs));
     add(trendCard(rs));
   } else {
@@ -1256,6 +1296,10 @@ async function boot() {
   if (S.purgeTrash(state)) persist();
   let lastDay = dayKey(now());
 const dayCheck = () => { if (dayKey(now()) !== lastDay) { lastDay = dayKey(now()); render(); } };
+document.addEventListener("keydown", (e) => {
+  const t = e.target, typing = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
+  if (e.key === "/" && !typing && !e.ctrlKey && !e.metaKey && !document.getElementById("modal").open) { e.preventDefault(); openSearch(); }
+});
 document.addEventListener("visibilitychange", () => { if (!document.hidden) dayCheck(); });
 setInterval(dayCheck, 60000);
 window.addEventListener("hashchange", () => { window.scrollTo(0, 0); render(); });

@@ -947,3 +947,30 @@ test("heatmap: reads merge across routines, same-day reads count once, results f
   assert.equal(H.heatTree(st, tree, bp, t0 + 40 * D).subjects[0].macros[0].micros[0].stale, true);
   assert.equal(h.coverage.total, 2);
 });
+
+test("heatmap: unmapped topics land in বিবিধ, never dropped", async () => {
+  const H = await import("../js/heat.js");
+  const tree = { schema: 1, subjects: { s: { macros: [{ id: "s.m", name: "M", micros: [{ id: "s.a", name: "A" }] }] } }, maps: { x1: ["s.a"] } };
+  const bp = [{ id: "s", name: "S", short: "S" }];
+  const st = { settings: {}, routines: [{ id: "r", name: "R" }], attempts: [], tests: [], reads: { c1: [Date.now()] },
+    exams: [{ id: "e", routineId: "r", subject: "s", topics: [{ id: "x1", name: "a" }, { id: "c1", name: "custom" }], covers: [] },
+            { id: "f", routineId: "r", subject: "zzz", topics: [{ id: "z1", name: "alien" }, { id: "z2", name: "সম্পূর্ণ সিলেবাস: x" }], covers: [] }] };
+  const h = H.heatTree(st, tree, bp);
+  const s = h.subjects.find((x) => x.id === "s");
+  assert.equal(s.macros.at(-1).name, "বিবিধ");
+  assert.equal(s.macros.at(-1).micros[0].reads, 1);
+  const o = h.subjects.find((x) => x.id === "_other");
+  assert.ok(o && o.macros[0].micros[0].inPlan);           // alien subject → own বিবিধ row
+  assert.equal(h.coverage.total, 3);                       // s.a + s.other + _other.other (whole-subject test topic excluded)
+});
+
+test("search: matches exams, topics and syllabus nodes, digit-insensitive", async () => {
+  const S = await import("../js/search.js");
+  const tree = { subjects: { ict: { macros: [{ id: "ict.m1", name: "হার্ডওয়্যার", micros: [{ id: "ict.periph", name: "পেরিফেরালস" }] }] } }, maps: {} };
+  const st = { routines: [{ id: "r", name: "R" }], reads: { t1: [1, 2] }, exams: [
+    { id: "e", routineId: "r", name: "পরীক্ষা ১২: কম্পিউটার", subject: "ict", note: "", topics: [{ id: "t1", name: "ইনপুট ও আউটপুট ডিভাইস" }] }] };
+  assert.equal(S.searchAll(st, tree, "পরীক্ষা 12").exams.length, 1);
+  assert.equal(S.searchAll(st, tree, "আউটপুট ইনপুট").topics[0].reads, 2);
+  assert.equal(S.searchAll(st, tree, "হার্ডওয়্যার").nodes.length, 1);
+  assert.equal(S.searchAll(st, tree, "  ").total, 0);
+});

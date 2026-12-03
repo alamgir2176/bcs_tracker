@@ -155,11 +155,27 @@ export function heatTree(state, tree, blueprint, now = Date.now()) {
     const l = feeds.get(n) || []; l.push(tid); feeds.set(n, l);
   }
 
-  const subjects = blueprint.map((b) => {
-    const def = tree.subjects[b.id];
+  // Topics the map does not know (custom, duplicated or imported routines, new pack revisions) are never dropped:
+  // they land in a "বিবিধ" node of their subject, or in a "বিবিধ" row of their own when the subject has no tree.
+  const mapped = new Set(Object.keys(tree.maps));
+  const strays = new Map();
+  for (const e of live) for (const t of e.topics) {
+    if (mapped.has(t.id) || t.name.startsWith("সম্পূর্ণ সিলেবাস")) continue;   // whole-subject test topics are not syllabus nodes
+    const key = tree.subjects[e.subject] ? e.subject : "_other";
+    const l = strays.get(key) || []; l.push(t.id); strays.set(key, l);
+  }
+  const withStrays = (id, macros) => {
+    const ids = strays.get(id);
+    if (!ids || !ids.length) return macros;
+    return [...macros, { id: id + ".mx", name: "বিবিধ", micros: [{ id: id + ".other", name: "বিবিধ (ম্যাপে নেই)", _topics: ids }] }];
+  };
+  const bp = strays.has("_other") ? [...blueprint, { id: "_other", name: "বিবিধ", short: "বিবিধ" }] : blueprint;
+
+  const subjects = bp.map((b) => {
+    const def = b.id === "_other" ? { macros: [] } : tree.subjects[b.id];
     if (!def) return { id: b.id, name: b.name, short: b.short, mapped: false, value: { overall: null, reads: null, score: null }, status: { overall: "none", reads: "none", score: "none" }, macros: [], cells: 0, planned: 0 };
-    const macros = def.macros.map((mac) => {
-      const micros = mac.micros.map((mi) => microStats(state, mi, feeds.get(mi.id) || [], ctx));
+    const macros = withStrays(b.id, def.macros).map((mac) => {
+      const micros = mac.micros.map((mi) => microStats(state, mi, mi._topics || feeds.get(mi.id) || [], ctx));
       return { ...rollUp(mac.id, mac.name, micros, T), micros };
     });
     const flat = macros.flatMap((m) => m.micros);
