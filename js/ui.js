@@ -110,16 +110,21 @@ function svgEl(tag, attrs, kids = []) {
   return el;
 }
 /** The half-shaded bubble: an OMR circle that is being filled in. */
-/** Brand mark: a staircase (সোপান) with a filled OMR bubble on the top step. Same geometry as icons/icon.svg. */
+/** Brand mark: the letter স (first letter of সোপানিকা) in one stroke, its matra in marigold. Same geometry as icons/icon.svg. */
 let logoSeq = 0;
 export function logo(size = 32) {
   const gid = "lg" + ++logoSeq;   // unique per copy: a hidden copy (display:none) would otherwise break the gradient of the visible one
+  const stroke = (d, c, w = 38) => svgEl("path", { d, stroke: c, "stroke-width": w });
   return svgEl("svg", { viewBox: "0 0 512 512", width: size, height: size, class: "logo", "aria-hidden": "true" }, [
     svgEl("defs", {}, [svgEl("linearGradient", { id: gid, x1: 0, y1: 0, x2: 1, y2: 1 }, [
       svgEl("stop", { offset: 0, "stop-color": "#10695d" }), svgEl("stop", { offset: 1, "stop-color": "#06292a" })])]),
     svgEl("rect", { width: 512, height: 512, rx: 116, fill: `url(#${gid})` }),
-    svgEl("path", { d: "M96 408V344H184V280H272V216H360V408Z", fill: "#f3f7f5", stroke: "#f3f7f5", "stroke-width": 28, "stroke-linejoin": "round" }),
-    svgEl("circle", { cx: 360, cy: 118, r: 52, fill: "#f5b301" }),
+    svgEl("g", { transform: "translate(0 -22)", fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round" }, [
+      stroke("M104 160H408", "#f5b301"),
+      stroke("M352 160V404", "#f3f7f5"),
+      stroke("M176 168C262 176 300 226 270 282C244 330 178 372 136 336C112 314 120 280 140 270", "#f3f7f5"),
+      stroke("M270 282C292 232 336 232 352 276", "#f3f7f5"),
+    ]),
   ]);
 }
 

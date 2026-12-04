@@ -239,22 +239,81 @@ function homeCard(r, idx) {
       h("i", { class: "t", style: `width:${timeFrac * 100}%` }), h("i", { class: "p", style: `width:${frac * 100}%` })),
     h("div", { class: "tiny muted" }, "ওপরে সময়, নিচে পড়ার অগ্রগতি"));
   card.append(h("div", { class: "home-hero" }, ringWrap, count));
-  if (r.follow === false) { card.append(h("p", { class: "tiny muted" }, "এই রুটিন অনুসরণ করা হচ্ছে না, তাই আজকের তালিকা নেই।")); return card; }
-  S.ensureToday(state, r);
-  const plan = state.today[r.id];
-  const todayK = dayKey(now());
-  const live = plan.ids.filter((id) => idx.has(id));
-  const done = live.filter((id) => (state.reads[id] || []).some((ts) => dayKey(ts) === todayK)).length;
-  card.append(h("div", { class: "home-today" },
-    h("div", null, h("div", { class: "small" }, `আজকের লক্ষ্য: ${toBn(done)} / ${toBn(live.length)} টা`),
-      live.length && live.length <= 30 ? h("div", { class: "bubbles" }, live.map((id) => h("i", { class: (state.reads[id] || []).some((ts) => dayKey(ts) === todayK) ? "on" : "" }))) : null),
-    h("button", { class: "btn primary", type: "button", on: { click: () => go("today") } }, live.length && done >= live.length ? "আজকের তালিকা দেখুন" : "পড়া শুরু করুন")));
+  if (r.follow === false) card.append(h("p", { class: "tiny muted" }, "এই রুটিন অনুসরণ করা হচ্ছে না, তাই আজকের তালিকা নেই।"));
   return card;
 }
 
+const WD = ["র", "সো", "ম", "বু", "বৃ", "শু", "শ"];   // Sun..Sat initials
+
+/** Planned topics of the day (all followed routines): how many exist and how many were read today. */
+function todayTotals(rs) {
+  const idx = buildIndex();
+  const k = dayKey(now());
+  let goal = 0, done = 0;
+  for (const r of rs) {
+    if (r.follow === false) continue;
+    S.ensureToday(state, r);
+    const live = state.today[r.id].ids.filter((id) => idx.has(id));
+    goal += live.length;
+    done += live.filter((id) => (state.reads[id] || []).some((ts) => dayKey(ts) === k)).length;
+  }
+  return { goal, done };
+}
+
+/** Last 7 days as dots: filled when anything was read that day. */
+function weekDots() {
+  const days = new Set();
+  for (const l of Object.values(state.reads)) for (const ts of l) days.add(dayKey(ts));
+  const out = [];
+  for (let i = 6; i >= 0; i--) {
+    const ts = now() - i * L.DAY;
+    out.push({ on: days.has(dayKey(ts)), today: i === 0, wd: WD[new Date(ts).getDay()] });
+  }
+  return out;
+}
+
+function todayHero(rs) {
+  const { goal, done } = todayTotals(rs);
+  const dots = weekDots();
+  const finished = goal > 0 && done >= goal;
+  return h("section", { class: "card hero" },
+    h("div", { class: "hero-top" },
+      h("div", null,
+        h("div", { class: "hero-k" }, "আজকের লক্ষ্য"),
+        h("div", { class: "hero-n" }, toBn(done), h("span", null, ` / ${toBn(goal)} টা`)),
+        h("div", { class: "small muted" }, !goal ? "আজকের জন্য কিছু নেই" : finished ? "আজকের পড়া শেষ, চাইলে আরও পড়ুন" : `আরও ${toBn(goal - done)}টা বাকি`)),
+      h("button", { class: "btn primary", type: "button", on: { click: () => go("today") } }, finished ? "তালিকা দেখুন" : "পড়া শুরু করুন")),
+    goal ? h("div", { class: "bar", style: "margin-top:12px" }, h("i", { class: "a", style: `width:${Math.min(100, (done / goal) * 100)}%` })) : null,
+    h("div", { class: "week", role: "img", "aria-label": `গত ৭ দিনে ${dots.filter((d) => d.on).length} দিন পড়েছেন` },
+      dots.map((d) => h("span", { class: "wk" + (d.on ? " on" : "") + (d.today ? " today" : "") }, h("i"), h("b", null, d.wd)))));
+}
+
+/** One line per routine when several are shown at once; tap to open it in full. */
+function homeRow(r) {
+  const pace = L.paceInfo(state, r);
+  const frac = pace.totalUnits ? pace.doneUnits / pace.totalUnits : 0;
+  const leftDays = Math.max(0, pace.days - pace.elapsed);
+  const timeFrac = Math.min(1, (pace.elapsed + 1) / pace.days);
+  const idx = buildIndex();
+  let todayLine = "অনুসরণ করছেন না";
+  if (r.follow !== false) {
+    S.ensureToday(state, r);
+    const live = state.today[r.id].ids.filter((id) => idx.has(id));
+    const k = dayKey(now());
+    todayLine = `আজ ${toBn(live.filter((id) => (state.reads[id] || []).some((ts) => dayKey(ts) === k)).length)}/${toBn(live.length)}`;
+  }
+  return h("button", { class: "hrow", type: "button", on: { click: () => { ui.routineId = r.id; render(); } } },
+    h("span", { class: "mring" }, ring(frac, 58, `অগ্রগতি ${pctText(frac)}`), h("b", null, pctText(frac))),
+    h("span", { class: "hr-main" },
+      h("span", { class: "hr-top" }, h("span", { class: "hr-name" }, r.name), paceChip(pace, r)),
+      h("span", { class: "hr-meta" }, pace.status === "done" ? "লক্ষ্য পূরণ হয়েছে" : pace.status === "overdue" ? `${toBn(pace.remainingUnits)}টা পড়া বাকি, সময় পার` : `${toBn(leftDays)} দিন বাকি · দিন ${toBn(Math.min(pace.elapsed + 1, pace.days))}/${toBn(pace.days)}`, " · ", todayLine),
+      h("span", { class: "timebar", role: "img", "aria-label": "সময় বনাম অগ্রগতি" }, h("i", { class: "t", style: `width:${timeFrac * 100}%` }), h("i", { class: "p", style: `width:${frac * 100}%` }))));
+}
+
 function homeScreen() {
-  const wrap = h("div");
+  const wrap = h("div", { class: "page-home" });
   wrap.append(pageHead("হোম", h("button", { class: "btn", type: "button", on: { click: () => openResultForm(appApi, {}) } }, "+ ফল জমা")));
+  wrap.append(h("div", { class: "dateline small muted" }, new Date(now()).toLocaleDateString("bn-BD", { weekday: "long", day: "numeric", month: "long" })));
   if (S.needsBackup(state)) {
     wrap.append(h("div", { class: "banner" },
       h("div", null, "৭ দিনের বেশি হলো ব্যাকআপ নেওয়া হয়নি।"),
@@ -265,19 +324,23 @@ function homeScreen() {
   const rs = selectedRoutines();
   if (!rs.length) { wrap.append(noRoutineCard()); return wrap; }
   const idx = buildIndex();
-  const grid = h("div", { class: "home-grid" });
-  for (const r of rs) grid.append(homeCard(r, idx));
-  wrap.append(grid);
-  const ins = L.insights(state)[0];
-  if (ins) wrap.append(h("div", { class: "card home-ins" }, h("div", { class: "tiny muted" }, "এখন সবচেয়ে জরুরি"), h("div", null, ins.text),
+  const side = h("div", { class: "col" });
+  const main = h("div", { class: "col" });
+  main.append(todayHero(rs));
+  if (rs.length === 1) main.append(homeCard(rs[0], idx));
+  else main.append(h("div", { class: "hlist" }, rs.map((r) => homeRow(r))));
+  const ins = L.insights(state).slice(0, 2);
+  if (ins.length) side.append(h("section", { class: "card home-ins" }, h("h2", null, "এখন সবচেয়ে জরুরি"),
+    ins.map((x) => h("p", { class: "ins-line" }, x.text)),
     h("button", { class: "btn small", type: "button", style: "margin-top:8px", on: { click: () => go("analysis") } }, "সব বিশ্লেষণ")));
+  wrap.append(h("div", { class: "home-split" }, main, side));
   return wrap;
 }
 
 /* ======================= TODAY ======================= */
 
 function todayScreen() {
-  const wrap = h("div");
+  const wrap = h("div", { class: "page-today" });
   wrap.append(pageHead("আজকের পড়া", h("button", { class: "btn primary", type: "button", on: { click: () => openResultForm(appApi, {}) } }, "+ ফল জমা")));
   if (S.needsBackup(state)) {
     wrap.append(h("div", { class: "banner" },
@@ -292,21 +355,58 @@ function todayScreen() {
   const idx = buildIndex();
   let planChanged = false;
   const main = h("div", { class: "col" }), side = h("div", { class: "col" });
-  for (const r of rs) {
-    if (r.follow === false) { main.append(freeRoutineCard(r)); continue; }
+  const followed = rs.filter((r) => r.follow !== false);
+  for (const r of followed) {
     const before = state.today[r.id]?.key;
     S.ensureToday(state, r);
     if (state.today[r.id].key !== before) planChanged = true;
-    main.append(todayCard(r, rs.length > 1, idx));
   }
   if (planChanged) S.saveState(state);
 
+  if (followed.length > 1) main.append(todayOverview(followed, idx));
+  // with several routines only the first unfinished one is open; the rest are one line each
+  const firstOpen = followed.find((r) => { const t = todayStats(r, idx); return t.done < t.goal; });
+  for (const r of rs) {
+    if (r.follow === false) { main.append(freeRoutineCard(r)); continue; }
+    main.append(rs.length === 1 ? todayCard(r, idx) : fold("t:" + r.id, todayHead(r, idx), () => todayBody(r, idx), firstOpen === r, "tfold"));
+  }
+
   const tbu = rs.flatMap((r) => L.takenButUnread(state, r).map((x) => ({ ...x, routine: r })));
   if (tbu.length) side.append(takenUnreadCard(tbu, rs.length > 1));
-
-  for (const r of rs) side.append(weeklyCard(r, rs.length > 1));
+  side.append(rs.length === 1 ? weeklyCard(rs[0], false) : weeklyAll(rs));
   wrap.append(h("div", { class: "split" }, main, side));
   return wrap;
+}
+
+/** How much of today's list of one routine is done. */
+function todayStats(r, idx) {
+  const live = state.today[r.id].ids.filter((id) => idx.has(id));
+  const k = dayKey(now());
+  const readNow = new Set(live.filter((id) => (state.reads[id] || []).some((ts) => dayKey(ts) === k)));
+  return { live, goal: live.length, done: readNow.size, readNow, extra: Math.max(0, S.readsToday(state, r) - readNow.size) };
+}
+
+/** Several routines: the total for today, then each routine below. */
+function todayOverview(followed, idx) {
+  let goal = 0, done = 0;
+  for (const r of followed) { const t = todayStats(r, idx); goal += t.goal; done += t.done; }
+  return h("section", { class: "card hero" },
+    h("div", { class: "hero-top" },
+      h("div", null,
+        h("div", { class: "hero-k" }, `আজ, ${toBn(followed.length)}টা রুটিন মিলিয়ে`),
+        h("div", { class: "hero-n" }, toBn(done), h("span", null, ` / ${toBn(goal)} টা`)),
+        h("div", { class: "small muted" }, goal && done >= goal ? "সব তালিকা শেষ" : `আরও ${toBn(Math.max(0, goal - done))}টা বাকি`))),
+    goal ? h("div", { class: "bar", style: "margin-top:12px" }, h("i", { class: "a", style: `width:${Math.min(100, (done / goal) * 100)}%` })) : null);
+}
+
+/** Folded header of one routine's today list: name, done/total, pace, bar. */
+function todayHead(r, idx) {
+  const t = todayStats(r, idx);
+  const pace = L.paceInfo(state, r);
+  return h("span", { class: "xsum" },
+    h("span", { class: "tf-top" }, h("span", { class: "xtitle" }, r.name), h("span", { class: "tf-n" }, `${toBn(t.done)}/${toBn(t.goal)}`)),
+    h("span", { class: "xmeta" }, t.goal && t.done >= t.goal ? "আজকের তালিকা শেষ" : `আজ ${toBn(t.goal)}টা · ${pace.status === "overdue" ? "সময় পার" : toBn(Math.max(0, pace.days - pace.elapsed)) + " দিন বাকি"}`),
+    h("span", { class: "bar thin" }, h("i", { class: "a", style: `width:${t.goal ? Math.min(100, (t.done / t.goal) * 100) : 0}%` })));
 }
 
 /** A routine the person is not following: no daily list, no nagging. Reading is still tracked. */
@@ -321,30 +421,32 @@ function freeRoutineCard(r) {
       `মোট ${toBn(prog.doneUnits)}/${toBn(prog.totalUnits)} পড়া হয়েছে${today ? `, আজ ${toBn(today)}টা` : ""}। “পরীক্ষা” ট্যাব থেকে যেকোনো টপিক পড়লে এখানে জমা হবে।`));
 }
 
-function todayCard(r, showName, idx) {
-  const plan = state.today[r.id];
+/** Single routine: the big number on top, then the same body. */
+function todayCard(r, idx) {
+  const t = todayStats(r, idx);
   const pace = L.paceInfo(state, r);
-  const ctx = L.buildCtx(state, r);
-  const live = plan.ids.filter((id) => idx.has(id));
-  const goal = live.length;
-  const todayK = dayKey(now());
-  // progress counts only today's planned topics; reading anything else is welcome and shown as a bonus
-  const readNow = new Set(live.filter((id) => (state.reads[id] || []).some((ts) => dayKey(ts) === todayK)));
-  const doneToday = readNow.size;
-  const extraToday = Math.max(0, S.readsToday(state, r) - doneToday);
-
   const card = h("div", { class: "card" });
   card.append(h("div", { class: "spread" },
     h("div", null,
-      showName ? h("div", { class: "tiny muted" }, r.name) : null,
-      h("div", { class: "big" }, `${toBn(Math.min(doneToday, 999))}`, h("span", { class: "muted", style: "font-size:18px;font-weight:500" }, ` / ${toBn(goal)} টা`)),
+      h("div", { class: "big" }, `${toBn(Math.min(t.done, 999))}`, h("span", { class: "muted", style: "font-size:18px;font-weight:500" }, ` / ${toBn(t.goal)} টা`)),
       h("div", { class: "small muted" }, pace.status === "done" ? "লক্ষ্য পূরণ হয়েছে, হালকা রিভিশন" : `দিন ${toBn(Math.min(pace.elapsed + 1, pace.days))} / ${toBn(pace.days)}`)),
     paceChip(pace)));
+  card.append(todayBody(r, idx));
+  return card;
+}
+
+function todayBody(r, idx) {
+  const plan = state.today[r.id];
+  const pace = L.paceInfo(state, r);
+  const ctx = L.buildCtx(state, r);
+  const { live, goal, done: doneToday, readNow, extra: extraToday } = todayStats(r, idx);
+  const todayK = dayKey(now());
+  const card = h("div", { class: "tbody" });
   // one bubble per planned topic, filled in as it is read (like shading an OMR sheet)
   card.append(goal && goal <= 48
     ? h("div", { class: "bubbles", role: "img", "aria-label": `${doneToday}/${goal}` }, live.map((id) => h("i", { class: readNow.has(id) ? "on" : "" })))
     : h("div", { class: "bar", style: "margin-top:10px" }, h("i", { class: "a", style: `width:${goal ? Math.min(100, (doneToday / goal) * 100) : 0}%` })));
-  if (extraToday > 0) card.append(h("div", { class: "tiny muted", style: "margin-top:6px" }, `তালিকার বাইরে আরও ${toBn(extraToday)}টা পড়েছেন, এগুলোও মোট হিসাবে ধরা হয়েছে।`));
+  if (extraToday > 0) card.append(h("div", { class: "tiny muted", style: "margin-top:4px" }, `তালিকার বাইরে আরও ${toBn(extraToday)}টা পড়েছেন, এগুলোও মোট হিসাবে ধরা হয়েছে।`));
 
   if (pace.heavy) {
     card.append(h("div", { class: "banner", style: "margin:10px 0 0" },
@@ -353,25 +455,19 @@ function todayCard(r, showName, idx) {
   if (pace.status === "overdue") {
     card.append(h("div", { class: "banner red", style: "margin:10px 0 0" },
       `নির্ধারিত ${toBn(pace.days)} দিন পার হয়ে গেছে, ${toBn(pace.remainingUnits)}টা পড়া বাকি। সেটিংসে দিন বাড়ালে নতুন হিসাব হবে।`));
-  } else if (pace.projectedKey && pace.status !== "done") {
-    card.append(h("div", { class: "tiny muted", style: "margin-top:8px" }, `শেষ ৭ দিনের গতিতে শেষ হবে ${fmtDate(pace.projectedKey)}`));
   }
-
   if (pace.status !== "done") {
     const endKey = L.addDays(r.startDate, Math.max(0, pace.days - 1));
     const leftDays = Math.max(0, pace.days - pace.elapsed);
-    card.append(h("div", { class: "timeline small", style: "margin-top:10px" },
-      h("span", null, `বাকি পড়া: ${toBn(pace.remainingUnits)}টা`),
-      h("span", null, `সময় বাকি: ${toBn(leftDays)} দিন (শেষ ${fmtDate(endKey)})`),
-      h("span", null, `দিনে গড়ে ${toBn(pace.quota)}টা`)));
     const sc = L.scheduleOf(state, r);
-    if (sc && sc.warn.length) card.append(h("div", { class: "tiny muted", style: "margin-top:6px" }, sc.warn.join(" ")));
+    card.append(h("details", { class: "tdet" },
+      h("summary", null, `বাকি ${toBn(pace.remainingUnits)}টা · ${toBn(leftDays)} দিন · দিনে গড়ে ${toBn(pace.quota)}টা`),
+      h("div", { class: "tiny muted", style: "padding:6px 0 2px" },
+        h("div", null, `শেষ হওয়ার তারিখ ${fmtDate(endKey)}`),
+        pace.projectedKey && pace.status !== "done" ? h("div", null, `শেষ ৭ দিনের গতিতে শেষ হবে ${fmtDate(pace.projectedKey)}`) : null,
+        sc && sc.warn.length ? h("div", null, sc.warn.join(" ")) : null)));
   }
   const byExam = r.planBy !== "smart";
-  if (byExam && plan.ids.length) {
-    const exs = new Set(plan.ids.map((id) => idx.get(id)?.exam.id));
-    card.append(h("div", { class: "tiny muted", style: "margin-top:8px" }, `আজ ${toBn(exs.size)}টা পরীক্ষা · ${toBn(plan.ids.length)}টা টপিক`));
-  }
   const list = h("ul", { class: "rows", style: "margin-top:6px" });
   let lastExam = null;
   for (const id of plan.ids) {
@@ -380,12 +476,11 @@ function todayCard(r, showName, idx) {
     if (byExam && info.exam.id !== lastExam) {
       lastExam = info.exam.id;
       const n = plan.ids.filter((x) => idx.get(x)?.exam.id === lastExam).length;
-      list.append(h("li", { class: "exam-head" }, h("span", null, info.exam.name), h("span", { class: "muted tiny" }, `${subjectName(r, info.exam.subject)} · ${toBn(n)}টা টপিক`)));
+      list.append(h("li", { class: "exam-head" }, h("span", null, info.exam.name), h("span", { class: "muted tiny" }, `${subjectName(r, info.exam.subject)} · ${toBn(n)}টা`)));
     }
     const sc = L.scoreTopic(ctx, info.exam, info.topic);
     const lr = sc.lastRead;
-    const done = lr != null && dayKey(lr) === todayK;
-    list.append(todayRow(r, info, sc, done, byExam));
+    list.append(todayRow(r, info, sc, lr != null && dayKey(lr) === todayK, byExam));
   }
   card.append(list);
   if (!plan.ids.length) card.append(h("div", { class: "empty" }, "আজকের জন্য কিছু নেই।"));
@@ -434,6 +529,25 @@ function takenUnreadCard(list, multi) {
   if (list.length > 6) {
     card.append(h("button", { class: "btn ghost", type: "button", on: { click: () => { ui.more.tbu = !open; render(); } } },
       open ? "কম দেখান" : `সব ${toBn(list.length)}টা দেখুন`));
+  }
+  return card;
+}
+
+/** Several routines: one card, one line per routine, then the topics that need attention most. */
+function weeklyAll(rs) {
+  const ws = rs.map((r) => ({ r, w: L.weeklySummary(state, r) }));
+  const card = h("div", { class: "card" }, h("h2", null, "গত ৭ দিন"));
+  card.append(h("div", { class: "wk-table" },
+    h("span", { class: "wk-h" }, ""), h("span", { class: "wk-h" }, "পড়া"), h("span", { class: "wk-h" }, "দিন"), h("span", { class: "wk-h" }, "পরীক্ষা"),
+    ws.flatMap(({ r, w }) => [h("span", { class: "wk-n" }, r.name), h("span", null, toBn(w.reads)), h("span", null, `${toBn(w.readDays)}/৭`), h("span", null, toBn(w.attempts))])));
+  const weak = [];
+  for (let i = 0; i < 4; i++) for (const { w } of ws) if (w.weakest[i]) weak.push(w.weakest[i]);
+  if (weak.length) {
+    card.append(h("h3", null, "এখন সবচেয়ে বেশি দরকার"));
+    card.append(h("ul", { class: "rows" }, weak.slice(0, 6).map((x) =>
+      h("li", { class: "trow" }, h("div", { class: "grow" },
+        h("div", { class: "tname" }, x.topic.name),
+        h("div", { class: "tsub" }, `${x.exam.name} · ${x.reasons.slice(0, 2).join(", ") || "রিভিশন"}`))))));
   }
   return card;
 }
