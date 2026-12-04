@@ -15,6 +15,7 @@ const PACKS = [
   { id: "important-topics", url: PACK_URL, label: "গুরুত্বপূর্ণ টপিকের রুটিন (২৫টা পরীক্ষা)" },
   { id: "full-100-days", url: "data/full-100-days.json", label: "১০০ দিনের পূর্ণাঙ্গ সিলেবাসের রুটিন (৪৩টা পরীক্ষা)" },
   { id: "micro-140-days", url: "data/micro-140-days.json", label: "১৪০ দিনের মাইক্রো রুটিন (৬০টা কুইজ + মিক্সড/রিভিশন, ১০০টা পরীক্ষা)" },
+  { id: "uttoron-51-pioneer", url: "data/uttoron-51.json", label: "উত্তরণ ৫১তম বিসিএস Pioneer ব্যাচ — কোর্স প্ল্যান (১৪৮টা লেকচার)" },
 ];
 
 let state;

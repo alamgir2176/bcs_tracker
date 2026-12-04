@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "rev": 2,
+ "rev": 3,
  "note": "রুটিনের টপিক → সিলেবাসের মাইক্রো নোড। একটা টপিক একাধিক নোডে যেতে পারে।",
  "subjects": {
   "ict": {
@@ -3806,6 +3806,1444 @@
   ],
   "full-e13-t44": [
    "sci.tsunami"
+  ],
+  "utt-e001-t01": [
+   "bn-gram.bhasha"
+  ],
+  "utt-e001-t02": [
+   "bn-gram.dhoni"
+  ],
+  "utt-e001-t03": [
+   "bn-gram.borno"
+  ],
+  "utt-e002-t01": [
+   "bn-gram.sondhi"
+  ],
+  "utt-e002-t02": [
+   "bn-gram.dhoni"
+  ],
+  "utt-e002-t03": [
+   "bn-gram.shomarthok"
+  ],
+  "utt-e003-t01": [
+   "bn-gram.shobdo"
+  ],
+  "utt-e003-t02": [
+   "bn-gram.banan"
+  ],
+  "utt-e003-t03": [
+   "bn-gram.no-sho"
+  ],
+  "utt-e004-t01": [
+   "bn-gram.pod"
+  ],
+  "utt-e004-t02": [
+   "bn-gram.bhasha"
+  ],
+  "utt-e004-t03": [
+   "bn-gram.ek-kothay"
+  ],
+  "utt-e004-t04": [
+   "bn-gram.kriya-kal"
+  ],
+  "utt-e005-t01": [
+   "bn-gram.karok-bibhokti"
+  ],
+  "utt-e005-t02": [
+   "bn-gram.upasorgo"
+  ],
+  "utt-e005-t03": [
+   "bn-gram.shobdo"
+  ],
+  "utt-e005-t04": [
+   "bn-gram.porivasha"
+  ],
+  "utt-e006-t01": [
+   "bn-gram.samas"
+  ],
+  "utt-e006-t02": [
+   "bn-gram.bagdhara"
+  ],
+  "utt-e006-t03": [
+   "bn-gram.bagdhara"
+  ],
+  "utt-e007-t01": [
+   "bn-gram.upasorgo"
+  ],
+  "utt-e007-t02": [
+   "bn-gram.kriya-kal"
+  ],
+  "utt-e007-t03": [
+   "bn-gram.prottoy"
+  ],
+  "utt-e007-t04": [
+   "bn-gram.jotichinho"
+  ],
+  "utt-e008-t01": [
+   "bn-gram.bakyo"
+  ],
+  "utt-e008-t02": [
+   "bn-gram.ukti-poriborton"
+  ],
+  "utt-e008-t03": [
+   "bn-gram.banan",
+   "bn-gram.prayog"
+  ],
+  "utt-e009-t01": [
+   "bn-lit.yugobibhag"
+  ],
+  "utt-e009-t02": [
+   "bn-lit.prachin"
+  ],
+  "utt-e009-t03": [
+   "bn-lit.andhokar"
+  ],
+  "utt-e009-t04": [
+   "bn-lit.madhya"
+  ],
+  "utt-e009-t05": [
+   "bn-lit.madhya"
+  ],
+  "utt-e009-t06": [
+   "bn-lit.madhya"
+  ],
+  "utt-e009-t07": [
+   "bn-lit.madhya"
+  ],
+  "utt-e010-t01": [
+   "bn-lit.madhya"
+  ],
+  "utt-e010-t02": [
+   "bn-lit.madhya"
+  ],
+  "utt-e010-t03": [
+   "bn-lit.madhya"
+  ],
+  "utt-e010-t04": [
+   "bn-lit.madhya"
+  ],
+  "utt-e011-t01": [
+   "bn-lit.madhya"
+  ],
+  "utt-e011-t02": [
+   "bn-lit.madhya"
+  ],
+  "utt-e011-t03": [
+   "bn-lit.adhunik"
+  ],
+  "utt-e011-t04": [
+   "bn-lit.gadya",
+   "bn-lit.european"
+  ],
+  "utt-e011-t05": [
+   "bn-lit.gadya",
+   "bn-lit.european"
+  ],
+  "utt-e011-t06": [
+   "bn-lit.adhunik"
+  ],
+  "utt-e011-t07": [
+   "bn-lit.adhunik"
+  ],
+  "utt-e011-t08": [
+   "bn-lit.adhunik"
+  ],
+  "utt-e012-t01": [
+   "bn-lit.gadya"
+  ],
+  "utt-e012-t02": [
+   "bn-lit.unish-others"
+  ],
+  "utt-e012-t03": [
+   "bn-lit.unish-others"
+  ],
+  "utt-e012-t04": [
+   "bn-lit.unish-others"
+  ],
+  "utt-e012-t05": [
+   "bn-lit.unish-others"
+  ],
+  "utt-e012-t06": [
+   "bn-lit.bidyasagar"
+  ],
+  "utt-e012-t07": [
+   "bn-lit.natok"
+  ],
+  "utt-e012-t08": [
+   "bn-lit.madhusudan"
+  ],
+  "utt-e012-t09": [
+   "bn-lit.unish-others"
+  ],
+  "utt-e012-t10": [
+   "bn-lit.dinabandhu"
+  ],
+  "utt-e012-t11": [
+   "bn-lit.unish-others"
+  ],
+  "utt-e012-t12": [
+   "bn-lit.unish-others"
+  ],
+  "utt-e012-t13": [
+   "bn-lit.unish-others"
+  ],
+  "utt-e012-t14": [
+   "bn-lit.unish-others"
+  ],
+  "utt-e013-t01": [
+   "bn-lit.bankim"
+  ],
+  "utt-e013-t02": [
+   "bn-lit.unish-others"
+  ],
+  "utt-e013-t03": [
+   "bn-lit.unish-others"
+  ],
+  "utt-e013-t04": [
+   "bn-lit.unish-others"
+  ],
+  "utt-e013-t05": [
+   "bn-lit.unish-others"
+  ],
+  "utt-e013-t06": [
+   "bn-lit.mosharraf"
+  ],
+  "utt-e013-t07": [
+   "bn-lit.unish-others"
+  ],
+  "utt-e013-t08": [
+   "bn-lit.kaykobad"
+  ],
+  "utt-e013-t09": [
+   "bn-lit.unish-others"
+  ],
+  "utt-e013-t10": [
+   "bn-lit.unish-others"
+  ],
+  "utt-e014-t01": [
+   "bn-lit.rabindranath"
+  ],
+  "utt-e014-t02": [
+   "bn-lit.kobi-others"
+  ],
+  "utt-e014-t03": [
+   "bn-lit.kobi-others"
+  ],
+  "utt-e014-t04": [
+   "bn-lit.prabandhik"
+  ],
+  "utt-e014-t05": [
+   "bn-lit.pramatha"
+  ],
+  "utt-e014-t06": [
+   "bn-lit.prabandhik"
+  ],
+  "utt-e014-t07": [
+   "bn-lit.prabandhik"
+  ],
+  "utt-e014-t08": [
+   "bn-lit.sharat"
+  ],
+  "utt-e014-t09": [
+   "bn-lit.prabandhik"
+  ],
+  "utt-e014-t10": [
+   "bn-lit.kobi-others"
+  ],
+  "utt-e015-t01": [
+   "bn-lit.rokeya"
+  ],
+  "utt-e015-t02": [
+   "bn-lit.kobi-others"
+  ],
+  "utt-e015-t03": [
+   "bn-lit.fiction-others"
+  ],
+  "utt-e015-t04": [
+   "bn-lit.kobi-others"
+  ],
+  "utt-e015-t05": [
+   "bn-lit.prabandhik"
+  ],
+  "utt-e015-t06": [
+   "bn-lit.kobi-others"
+  ],
+  "utt-e015-t07": [
+   "bn-lit.kobi-others"
+  ],
+  "utt-e015-t08": [
+   "bn-lit.fiction-others"
+  ],
+  "utt-e015-t09": [
+   "bn-lit.prabandhik"
+  ],
+  "utt-e015-t10": [
+   "bn-lit.prabandhik"
+  ],
+  "utt-e015-t11": [
+   "bn-lit.bibhuti"
+  ],
+  "utt-e015-t12": [
+   "bn-lit.fiction-others"
+  ],
+  "utt-e015-t13": [
+   "bn-lit.prabandhik"
+  ],
+  "utt-e015-t14": [
+   "bn-lit.prabandhik"
+  ],
+  "utt-e016-t01": [
+   "bn-lit.prabandhik"
+  ],
+  "utt-e016-t02": [
+   "bn-lit.kobi-others"
+  ],
+  "utt-e016-t03": [
+   "bn-lit.prabandhik"
+  ],
+  "utt-e016-t04": [
+   "bn-lit.tarashankar"
+  ],
+  "utt-e016-t05": [
+   "bn-lit.nazrul"
+  ],
+  "utt-e016-t06": [
+   "bn-lit.jibanananda"
+  ],
+  "utt-e016-t07": [
+   "bn-lit.fiction-others"
+  ],
+  "utt-e016-t08": [
+   "bn-lit.trish-kobi"
+  ],
+  "utt-e017-t01": [
+   "bn-lit.trish-kobi"
+  ],
+  "utt-e017-t02": [
+   "bn-lit.prabandhik"
+  ],
+  "utt-e017-t03": [
+   "bn-lit.fiction-others"
+  ],
+  "utt-e017-t04": [
+   "bn-lit.fiction-others"
+  ],
+  "utt-e017-t05": [
+   "bn-lit.jasimuddin"
+  ],
+  "utt-e017-t06": [
+   "bn-lit.prabandhik"
+  ],
+  "utt-e017-t07": [
+   "bn-lit.fiction-others"
+  ],
+  "utt-e017-t08": [
+   "bn-lit.prabandhik"
+  ],
+  "utt-e017-t09": [
+   "bn-lit.prabandhik"
+  ],
+  "utt-e017-t10": [
+   "bn-lit.kobi-others"
+  ],
+  "utt-e017-t11": [
+   "bn-lit.prabandhik"
+  ],
+  "utt-e017-t12": [
+   "bn-lit.natyakar-others"
+  ],
+  "utt-e017-t13": [
+   "bn-lit.trish-kobi"
+  ],
+  "utt-e017-t14": [
+   "bn-lit.manik"
+  ],
+  "utt-e017-t15": [
+   "bn-lit.fiction-others"
+  ],
+  "utt-e017-t16": [
+   "bn-lit.trish-kobi"
+  ],
+  "utt-e018-t01": [
+   "bn-lit.fiction-others"
+  ],
+  "utt-e018-t02": [
+   "bn-lit.bd-kobi"
+  ],
+  "utt-e018-t03": [
+   "bn-lit.fiction-others"
+  ],
+  "utt-e018-t04": [
+   "bn-lit.fiction-others"
+  ],
+  "utt-e018-t05": [
+   "bn-lit.bd-kobi"
+  ],
+  "utt-e018-t06": [
+   "bn-lit.shawkat-osman"
+  ],
+  "utt-e018-t07": [
+   "bn-lit.farrukh"
+  ],
+  "utt-e018-t08": [
+   "bn-lit.bd-kobi"
+  ],
+  "utt-e018-t09": [
+   "bn-lit.prabandhik"
+  ],
+  "utt-e018-t10": [
+   "bn-lit.prabandhik"
+  ],
+  "utt-e018-t11": [
+   "bn-lit.prabandhik"
+  ],
+  "utt-e018-t12": [
+   "bn-lit.prabandhik"
+  ],
+  "utt-e018-t13": [
+   "bn-lit.walliullah"
+  ],
+  "utt-e018-t14": [
+   "bn-lit.fiction-others"
+  ],
+  "utt-e018-t15": [
+   "bn-lit.munir"
+  ],
+  "utt-e018-t16": [
+   "bn-lit.fiction-others"
+  ],
+  "utt-e018-t17": [
+   "bn-lit.fiction-others"
+  ],
+  "utt-e019-t01": [
+   "bn-lit.fiction-others"
+  ],
+  "utt-e019-t02": [
+   "bn-lit.kobi-others"
+  ],
+  "utt-e019-t03": [
+   "bn-lit.fiction-others"
+  ],
+  "utt-e019-t04": [
+   "bn-lit.fiction-others"
+  ],
+  "utt-e019-t05": [
+   "bn-lit.prabandhik"
+  ],
+  "utt-e019-t06": [
+   "bn-lit.shamsur"
+  ],
+  "utt-e019-t07": [
+   "bn-lit.fiction-others"
+  ],
+  "utt-e019-t08": [
+   "bn-lit.natyakar-others"
+  ],
+  "utt-e019-t09": [
+   "bn-lit.prabandhik"
+  ],
+  "utt-e019-t10": [
+   "bn-lit.fiction-others"
+  ],
+  "utt-e019-t11": [
+   "bn-lit.bd-kobi"
+  ],
+  "utt-e019-t12": [
+   "bn-lit.prabandhik"
+  ],
+  "utt-e019-t13": [
+   "bn-lit.bd-kobi"
+  ],
+  "utt-e019-t14": [
+   "bn-lit.kobi-others"
+  ],
+  "utt-e019-t15": [
+   "bn-lit.zahir"
+  ],
+  "utt-e019-t16": [
+   "bn-lit.natyakar-others"
+  ],
+  "utt-e019-t17": [
+   "bn-lit.fiction-others"
+  ],
+  "utt-e020-t01": [
+   "bn-lit.syed-haq"
+  ],
+  "utt-e020-t02": [
+   "bn-lit.bd-kobi"
+  ],
+  "utt-e020-t03": [
+   "bn-lit.bd-kobi"
+  ],
+  "utt-e020-t04": [
+   "bn-lit.fiction-others"
+  ],
+  "utt-e020-t05": [
+   "bn-lit.fiction-others"
+  ],
+  "utt-e020-t06": [
+   "bn-lit.prabandhik"
+  ],
+  "utt-e020-t07": [
+   "bn-lit.hasan-azizul"
+  ],
+  "utt-e020-t08": [
+   "bn-lit.bd-kobi"
+  ],
+  "utt-e020-t09": [
+   "bn-lit.fiction-others"
+  ],
+  "utt-e020-t10": [
+   "bn-lit.natyakar-others"
+  ],
+  "utt-e020-t11": [
+   "bn-lit.bd-kobi"
+  ],
+  "utt-e020-t12": [
+   "bn-lit.bd-kobi"
+  ],
+  "utt-e020-t13": [
+   "bn-lit.ilias"
+  ],
+  "utt-e020-t14": [
+   "bn-lit.bd-kobi"
+  ],
+  "utt-e020-t15": [
+   "bn-lit.prabandhik"
+  ],
+  "utt-e020-t16": [
+   "bn-lit.humayun-azad"
+  ],
+  "utt-e021-t01": [
+   "bn-lit.fiction-others"
+  ],
+  "utt-e021-t02": [
+   "bn-lit.humayun-ahmed"
+  ],
+  "utt-e021-t03": [
+   "bn-lit.natyakar-others"
+  ],
+  "utt-e021-t04": [
+   "bn-lit.natyakar-others"
+  ],
+  "utt-e021-t05": [
+   "bn-lit.fiction-others"
+  ],
+  "utt-e021-t06": [
+   "bn-lit.bd-kobi"
+  ],
+  "utt-e021-t07": [
+   "bn-lit.fiction-others"
+  ],
+  "utt-e021-t08": [
+   "bn-lit.patrika"
+  ],
+  "utt-e021-t09": [
+   "bn-lit.charitra"
+  ],
+  "utt-e021-t10": [
+   "bn-lit.chhadmonam"
+  ],
+  "utt-e022-t01": [
+   "bn-lit.bhasha-muktijuddho"
+  ],
+  "utt-e022-t02": [
+   "bn-lit.bhasha-muktijuddho"
+  ],
+  "utt-e022-t03": [
+   "bn-lit.bhasha-muktijuddho"
+  ],
+  "utt-e022-t04": [
+   "bn-lit.ukti"
+  ],
+  "utt-e022-t05": [
+   "bn-lit.yugobibhag"
+  ],
+  "utt-e022-t06": [
+   "bn-lit.yugobibhag"
+  ],
+  "utt-e022-t07": [
+   "bn-lit.madhya"
+  ],
+  "utt-e023-t01": [
+   "en-gram.noun"
+  ],
+  "utt-e023-t02": [
+   "en-gram.words-a-h"
+  ],
+  "utt-e023-t03": [
+   "en-gram.noun",
+   "en-gram.pronoun",
+   "en-gram.verb",
+   "en-gram.adj-adv"
+  ],
+  "utt-e024-t01": [
+   "en-gram.noun",
+   "en-gram.verb"
+  ],
+  "utt-e024-t02": [
+   "en-gram.words-a-h",
+   "en-gram.words-i-q"
+  ],
+  "utt-e024-t03": [
+   "en-gram.correction",
+   "en-gram.sent-type"
+  ],
+  "utt-e025-t01": [
+   "en-gram.pronoun",
+   "en-gram.noun"
+  ],
+  "utt-e025-t02": [
+   "en-gram.words-i-q",
+   "en-gram.words-r-z"
+  ],
+  "utt-e025-t03": [
+   "en-gram.sent-type",
+   "en-gram.correction"
+  ],
+  "utt-e026-t01": [
+   "en-gram.adj-adv",
+   "en-gram.degree"
+  ],
+  "utt-e026-t02": [
+   "en-gram.words-r-z"
+  ],
+  "utt-e026-t03": [
+   "en-gram.noun",
+   "en-gram.pronoun",
+   "en-gram.verb",
+   "en-gram.adj-adv"
+  ],
+  "utt-e027-t01": [
+   "en-gram.verb"
+  ],
+  "utt-e027-t02": [
+   "en-gram.prep"
+  ],
+  "utt-e027-t03": [
+   "en-gram.correction",
+   "en-gram.sent-type"
+  ],
+  "utt-e028-t01": [
+   "en-gram.verb"
+  ],
+  "utt-e028-t02": [
+   "en-gram.prep"
+  ],
+  "utt-e028-t03": [
+   "en-gram.correction",
+   "en-gram.sent-type"
+  ],
+  "utt-e029-t01": [
+   "en-gram.adj-adv"
+  ],
+  "utt-e029-t02": [
+   "en-gram.prep"
+  ],
+  "utt-e029-t03": [
+   "en-gram.correction",
+   "en-gram.sent-type"
+  ],
+  "utt-e030-t01": [
+   "en-gram.conj-interj"
+  ],
+  "utt-e030-t02": [
+   "en-gram.prep"
+  ],
+  "utt-e030-t03": [
+   "en-gram.composition"
+  ],
+  "utt-e031-t01": [
+   "en-gram.prep"
+  ],
+  "utt-e031-t02": [
+   "en-gram.sent-type",
+   "en-gram.clause"
+  ],
+  "utt-e032-t01": [
+   "en-gram.clause"
+  ],
+  "utt-e032-t02": [
+   "en-gram.idioms"
+  ],
+  "utt-e032-t03": [
+   "en-gram.sent-type",
+   "en-gram.correction"
+  ],
+  "utt-e033-t01": [
+   "en-gram.voice",
+   "en-gram.sent-type"
+  ],
+  "utt-e033-t02": [
+   "en-gram.idioms"
+  ],
+  "utt-e033-t03": [
+   "en-gram.composition"
+  ],
+  "utt-e034-t01": [
+   "en-gram.sent-type",
+   "en-gram.words-a-h",
+   "en-gram.words-i-q",
+   "en-gram.words-r-z"
+  ],
+  "utt-e034-t02": [
+   "en-gram.idioms"
+  ],
+  "utt-e034-t03": [
+   "en-gram.sent-type"
+  ],
+  "utt-e035-t01": [
+   "en-gram.noun",
+   "en-gram.verb",
+   "en-gram.adj-adv"
+  ],
+  "utt-e035-t02": [
+   "en-gram.idioms"
+  ],
+  "utt-e035-t03": [
+   "en-gram.noun",
+   "en-gram.pronoun",
+   "en-gram.verb",
+   "en-gram.adj-adv"
+  ],
+  "utt-e036-t01": [
+   "en-gram.correction",
+   "en-gram.composition"
+  ],
+  "utt-e036-t02": [
+   "en-gram.correction"
+  ],
+  "utt-e037-t01": [
+   "en-lit.periods"
+  ],
+  "utt-e037-t02": [
+   "en-lit.periods"
+  ],
+  "utt-e037-t03": [
+   "en-lit.old-middle"
+  ],
+  "utt-e037-t04": [
+   "en-lit.terms",
+   "en-lit.quotes"
+  ],
+  "utt-e038-t01": [
+   "en-lit.renaissance"
+  ],
+  "utt-e038-t02": [
+   "en-lit.shakespeare"
+  ],
+  "utt-e038-t03": [
+   "en-lit.marlowe",
+   "en-lit.donne",
+   "en-lit.milton"
+  ],
+  "utt-e039-t01": [
+   "en-lit.neoclassical"
+  ],
+  "utt-e039-t02": [
+   "en-lit.pope",
+   "en-lit.swift"
+  ],
+  "utt-e040-t01": [
+   "en-lit.romantic"
+  ],
+  "utt-e040-t02": [
+   "en-lit.wordsworth",
+   "en-lit.coleridge",
+   "en-lit.byron",
+   "en-lit.shelley",
+   "en-lit.keats"
+  ],
+  "utt-e041-t01": [
+   "en-lit.victorian"
+  ],
+  "utt-e041-t02": [
+   "en-lit.dickens",
+   "en-lit.tennyson"
+  ],
+  "utt-e042-t01": [
+   "en-lit.modern"
+  ],
+  "utt-e042-t02": [
+   "en-lit.shaw",
+   "en-lit.yeats",
+   "en-lit.eliot",
+   "en-lit.modern-others"
+  ],
+  "utt-e042-t03": [
+   "en-lit.american",
+   "en-lit.afro-asian",
+   "en-lit.modern-others"
+  ],
+  "utt-e043-t01": [
+   "bd.ancient"
+  ],
+  "utt-e043-t02": [
+   "bd.ancient"
+  ],
+  "utt-e044-t01": [
+   "bd.medieval"
+  ],
+  "utt-e044-t02": [
+   "bd.medieval"
+  ],
+  "utt-e044-t03": [
+   "bd.medieval"
+  ],
+  "utt-e044-t04": [
+   "bd.medieval"
+  ],
+  "utt-e045-t01": [
+   "bd.british"
+  ],
+  "utt-e045-t02": [
+   "bd.british"
+  ],
+  "utt-e045-t03": [
+   "bd.british"
+  ],
+  "utt-e046-t01": [
+   "bd.language"
+  ],
+  "utt-e046-t02": [
+   "bd.unitedfront",
+   "bd.edumil"
+  ],
+  "utt-e046-t03": [
+   "bd.mass69"
+  ],
+  "utt-e046-t04": [
+   "bd.persons"
+  ],
+  "utt-e047-t01": [
+   "bd.war"
+  ],
+  "utt-e047-t02": [
+   "bd.warforeign"
+  ],
+  "utt-e047-t03": [
+   "bd.war"
+  ],
+  "utt-e047-t04": [
+   "bd.recog"
+  ],
+  "utt-e047-t05": [
+   "bd.war"
+  ],
+  "utt-e047-t06": [
+   "bd.liberationculture"
+  ],
+  "utt-e047-t07": [
+   "bd.postind"
+  ],
+  "utt-e048-t01": [
+   "bd.constitution"
+  ],
+  "utt-e048-t02": [
+   "bd.govt"
+  ],
+  "utt-e049-t01": [
+   "bd.constitution",
+   "bd.constreform"
+  ],
+  "utt-e050-t01": [
+   "bd.govt"
+  ],
+  "utt-e051-t01": [
+   "bd.parties"
+  ],
+  "utt-e052-t01": [
+   "bd.govt"
+  ],
+  "utt-e052-t02": [
+   "bd.govt"
+  ],
+  "utt-e053-t01": [
+   "bd.devplan"
+  ],
+  "utt-e053-t02": [
+   "bd.econsurvey"
+  ],
+  "utt-e053-t03": [
+   "bd.devplan"
+  ],
+  "utt-e054-t01": [
+   "bd.industrytrade"
+  ],
+  "utt-e055-t01": [
+   "bd.industrytrade"
+  ],
+  "utt-e055-t02": [
+   "bd.econsurvey"
+  ],
+  "utt-e056-t01": [
+   "bd.census",
+   "bd.ethnic"
+  ],
+  "utt-e056-t02": [
+   "bd.achieve"
+  ],
+  "utt-e057-t01": [
+   "bd.agri",
+   "bd.cropvar"
+  ],
+  "utt-e058-t01": [
+   "bd.achieve"
+  ],
+  "utt-e058-t02": [
+   "bd.agri"
+  ],
+  "utt-e058-t03": [
+   "bd.agri"
+  ],
+  "utt-e059-t01": [
+   "bd.parties"
+  ],
+  "utt-e059-t02": [
+   "bd.devplan"
+  ],
+  "utt-e060-t01": [
+   "bd.agri"
+  ],
+  "utt-e060-t02": [
+   "bd.institutions"
+  ],
+  "utt-e060-t03": [
+   "bd.postind"
+  ],
+  "utt-e061-t01": [
+   "intl.ancient"
+  ],
+  "utt-e061-t02": [
+   "intl.countries"
+  ],
+  "utt-e061-t03": [
+   "intl.conflicts"
+  ],
+  "utt-e062-t01": [
+   "intl.countries"
+  ],
+  "utt-e062-t02": [
+   "intl.conflicts",
+   "intl.current"
+  ],
+  "utt-e063-t01": [
+   "intl.countries"
+  ],
+  "utt-e063-t02": [
+   "intl.conflicts",
+   "intl.current"
+  ],
+  "utt-e064-t01": [
+   "intl.countries"
+  ],
+  "utt-e064-t02": [
+   "intl.events"
+  ],
+  "utt-e065-t01": [
+   "intl.countries"
+  ],
+  "utt-e065-t02": [
+   "intl.events"
+  ],
+  "utt-e066-t01": [
+   "intl.un",
+   "intl.unagencies"
+  ],
+  "utt-e066-t02": [
+   "intl.current"
+  ],
+  "utt-e067-t01": [
+   "intl.bretton"
+  ],
+  "utt-e067-t02": [
+   "intl.econblocs"
+  ],
+  "utt-e067-t03": [
+   "intl.bretton"
+  ],
+  "utt-e068-t01": [
+   "intl.countries"
+  ],
+  "utt-e068-t02": [
+   "intl.westorgs",
+   "intl.ggroups",
+   "intl.econblocs"
+  ],
+  "utt-e068-t03": [
+   "intl.bretton"
+  ],
+  "utt-e068-t04": [
+   "intl.un"
+  ],
+  "utt-e069-t01": [
+   "intl.asiaorgs",
+   "intl.ggroups",
+   "intl.mideastorgs",
+   "intl.westorgs"
+  ],
+  "utt-e070-t01": [
+   "intl.westorgs",
+   "intl.mideastorgs",
+   "intl.asiaorgs"
+  ],
+  "utt-e070-t02": [
+   "intl.unagencies"
+  ],
+  "utt-e070-t03": [
+   "intl.current"
+  ],
+  "utt-e071-t01": [
+   "intl.events"
+  ],
+  "utt-e071-t02": [
+   "intl.events"
+  ],
+  "utt-e072-t01": [
+   "intl.conflicts"
+  ],
+  "utt-e073-t01": [
+   "intl.sectreaties"
+  ],
+  "utt-e073-t02": [
+   "intl.alliances"
+  ],
+  "utt-e073-t03": [
+   "intl.sectreaties",
+   "intl.intel"
+  ],
+  "utt-e074-t01": [
+   "intl.ngo"
+  ],
+  "utt-e074-t02": [
+   "intl.ngo"
+  ],
+  "utt-e074-t03": [
+   "intl.intel"
+  ],
+  "utt-e074-t04": [
+   "intl.sectreaties"
+  ],
+  "utt-e074-t05": [
+   "intl.un"
+  ],
+  "utt-e075-t01": [
+   "intl.envissues"
+  ],
+  "utt-e075-t02": [
+   "intl.envorgs"
+  ],
+  "utt-e075-t03": [
+   "intl.envtreaties"
+  ],
+  "utt-e075-t04": [
+   "intl.envissues"
+  ],
+  "utt-e076-t01": [
+   "intl.countries"
+  ],
+  "utt-e077-t01": [
+   "intl.current"
+  ],
+  "utt-e077-t02": [
+   "intl.current"
+  ],
+  "utt-e078-t01": [
+   "intl.current"
+  ],
+  "utt-e078-t02": [
+   "intl.conflicts"
+  ],
+  "utt-e079-t01": [
+   "intl.current"
+  ],
+  "utt-e079-t02": [
+   "intl.current"
+  ],
+  "utt-e080-t01": [
+   "geo.modern-geo"
+  ],
+  "utt-e081-t01": [
+   "geo.oceans"
+  ],
+  "utt-e081-t02": [
+   "geo.weather-climate",
+   "geo.climate-change"
+  ],
+  "utt-e081-t03": [
+   "geo.weather-climate",
+   "geo.climate-change"
+  ],
+  "utt-e082-t01": [
+   "geo.location-boundary"
+  ],
+  "utt-e082-t02": [
+   "geo.disaster",
+   "geo.bd-env-resources"
+  ],
+  "utt-e083-t01": [
+   "geo.modern-geo"
+  ],
+  "utt-e083-t02": [
+   "geo.modern-geo"
+  ],
+  "utt-e083-t03": [
+   "geo.weather-climate",
+   "geo.oceans"
+  ],
+  "utt-e084-t01": [
+   "sci.light"
+  ],
+  "utt-e084-t02": [
+   "sci.light",
+   "sci.optical-instr"
+  ],
+  "utt-e085-t01": [
+   "sci.wave-sound"
+  ],
+  "utt-e086-t01": [
+   "sci.particles",
+   "sci.atom"
+  ],
+  "utt-e086-t02": [
+   "sci.electricity",
+   "sci.electromagnetism"
+  ],
+  "utt-e087-t01": [
+   "sci.radioactivity"
+  ],
+  "utt-e087-t02": [
+   "sci.electronics",
+   "sci.semiconductor"
+  ],
+  "utt-e087-t03": [
+   "sci.electronics"
+  ],
+  "utt-e088-t01": [
+   "sci.magnetism",
+   "sci.electromagnetism"
+  ],
+  "utt-e088-t02": [
+   "sci.magnetism"
+  ],
+  "utt-e089-t01": [
+   "sci.states-matter",
+   "sci.solution"
+  ],
+  "utt-e089-t02": [
+   "sci.acid-base"
+  ],
+  "utt-e089-t03": [
+   "sci.salt"
+  ],
+  "utt-e090-t01": [
+   "sci.atmosphere",
+   "sci.hydrosphere"
+  ],
+  "utt-e090-t02": [
+   "sci.tides"
+  ],
+  "utt-e090-t03": [
+   "sci.minerals",
+   "sci.energy-sources"
+  ],
+  "utt-e091-t01": [
+   "sci.soap",
+   "sci.inorganic"
+  ],
+  "utt-e091-t02": [
+   "sci.metals",
+   "sci.nonmetals"
+  ],
+  "utt-e091-t03": [
+   "sci.carbon",
+   "sci.organic"
+  ],
+  "utt-e091-t04": [
+   "sci.chem-changes"
+  ],
+  "utt-e092-t01": [
+   "sci.measurement",
+   "sci.physical-dev"
+  ],
+  "utt-e092-t02": [
+   "sci.gravity",
+   "sci.work-power"
+  ],
+  "utt-e092-t03": [
+   "sci.heat"
+  ],
+  "utt-e092-t04": [
+   "sci.electro-cell"
+  ],
+  "utt-e092-t05": [
+   "sci.corrosion"
+  ],
+  "utt-e093-t01": [
+   "sci.relativity-photon"
+  ],
+  "utt-e093-t02": [
+   "sci.black-hole"
+  ],
+  "utt-e094-t01": [
+   "sci.bio-properties",
+   "sci.biodiversity",
+   "sci.animal-diversity",
+   "sci.tissue"
+  ],
+  "utt-e094-t02": [
+   "sci.genetics"
+  ],
+  "utt-e095-t01": [
+   "sci.plant-diversity",
+   "sci.plant-nutrition",
+   "sci.photosynthesis"
+  ],
+  "utt-e095-t02": [
+   "sci.virus",
+   "sci.bacteria",
+   "sci.infectious"
+  ],
+  "utt-e096-t01": [
+   "sci.food-nutrition"
+  ],
+  "utt-e096-t02": [
+   "sci.food-nutrition"
+  ],
+  "utt-e097-t01": [
+   "sci.organ-systems",
+   "sci.blood",
+   "sci.nervous"
+  ],
+  "utt-e097-t02": [
+   "sci.maternal-child"
+  ],
+  "utt-e097-t03": [
+   "sci.heart",
+   "sci.blood-pressure",
+   "sci.disease-causes"
+  ],
+  "utt-e097-t04": [
+   "sci.infectious",
+   "sci.immunization",
+   "sci.disease-causes",
+   "sci.xray-imaging"
+  ],
+  "utt-e098-t01": [
+   "ict.hist",
+   "ict.perf"
+  ],
+  "utt-e098-t02": [
+   "ict.types"
+  ],
+  "utt-e098-t03": [
+   "ict.daily",
+   "ict.email",
+   "ict.social"
+  ],
+  "utt-e098-t04": [
+   "ict.robot",
+   "ict.cyber",
+   "ict.issues"
+  ],
+  "utt-e099-t01": [
+   "ict.arch"
+  ],
+  "utt-e099-t02": [
+   "ict.periph"
+  ],
+  "utt-e099-t03": [
+   "ict.arch",
+   "ict.perf"
+  ],
+  "utt-e100-t01": [
+   "ict.numsys",
+   "ict.logic"
+  ],
+  "utt-e101-t01": [
+   "ict.prog",
+   "ict.sw"
+  ],
+  "utt-e101-t02": [
+   "ict.os",
+   "ict.arch"
+  ],
+  "utt-e101-t03": [
+   "ict.sw"
+  ],
+  "utt-e101-t04": [
+   "ict.virus"
+  ],
+  "utt-e102-t01": [
+   "ict.net"
+  ],
+  "utt-e102-t02": [
+   "ict.net",
+   "ict.topology"
+  ],
+  "utt-e102-t03": [
+   "ict.db"
+  ],
+  "utt-e103-t01": [
+   "ict.mobile"
+  ],
+  "utt-e103-t02": [
+   "ict.web",
+   "ict.cs",
+   "ict.cloud"
+  ],
+  "utt-e103-t03": [
+   "ict.web",
+   "ict.virus"
+  ],
+  "utt-e103-t04": [
+   "ict.mobile",
+   "ict.net"
+  ],
+  "utt-e103-t05": [
+   "ict.ecom"
+  ],
+  "utt-e103-t06": [
+   "ict.giants"
+  ],
+  "utt-e104-t01": [
+   "math.real"
+  ],
+  "utt-e104-t02": [
+   "math.lcm",
+   "math.gcd"
+  ],
+  "utt-e105-t01": [
+   "math.real"
+  ],
+  "utt-e105-t02": [
+   "math.ratio"
+  ],
+  "utt-e105-t03": [
+   "math.percentage"
+  ],
+  "utt-e106-t01": [
+   "math.profitloss"
+  ],
+  "utt-e107-t01": [
+   "math.real"
+  ],
+  "utt-e107-t02": [
+   "math.interest"
+  ],
+  "utt-e108-t01": [
+   "math.formulas"
+  ],
+  "utt-e109-t01": [
+   "math.simul"
+  ],
+  "utt-e109-t02": [
+   "math.equation"
+  ],
+  "utt-e110-t01": [
+   "math.factor"
+  ],
+  "utt-e110-t02": [
+   "math.inequality"
+  ],
+  "utt-e111-t01": [
+   "math.sequence"
+  ],
+  "utt-e112-t01": [
+   "math.exp_log"
+  ],
+  "utt-e113-t01": [
+   "math.permcomb"
+  ],
+  "utt-e114-t01": [
+   "math.set"
+  ],
+  "utt-e114-t02": [
+   "math.probability"
+  ],
+  "utt-e115-t01": [
+   "math.line"
+  ],
+  "utt-e115-t02": [
+   "math.statistics"
+  ],
+  "utt-e116-t01": [
+   "math.trig"
+  ],
+  "utt-e117-t01": [
+   "math.mensuration"
+  ],
+  "utt-e118-t01": [
+   "math.line",
+   "math.angle",
+   "math.trigquad"
+  ],
+  "utt-e118-t02": [
+   "math.pythagoras"
+  ],
+  "utt-e119-t01": [
+   "math.circle"
+  ],
+  "utt-e119-t02": [
+   "math.trigquad"
+  ],
+  "utt-e120-t01": [
+   "mental.mechanical"
+  ],
+  "utt-e121-t01": [
+   "mental.space"
+  ],
+  "utt-e122-t01": [
+   "mental.numerical"
+  ],
+  "utt-e123-t01": [
+   "mental.verbal"
+  ],
+  "utt-e123-t02": [
+   "mental.spelling"
+  ],
+  "utt-e124-t01": [
+   "mental.problem"
+  ],
+  "utt-e125-t01": [
+   "ethics.definition"
+  ],
+  "utt-e125-t02": [
+   "ethics.relation"
+  ],
+  "utt-e125-t03": [
+   "ethics.perception"
+  ],
+  "utt-e125-t04": [
+   "ethics.importance"
+  ],
+  "utt-e125-t05": [
+   "ethics.benefitcost"
+  ],
+  "utt-e126-t01": [
+   "ethics.impact"
+  ],
+  "utt-e126-t02": [
+   "ethics.establish"
+  ],
+  "utt-e126-t03": [
+   "ethics.philosophers"
+  ],
+  "utt-e126-t04": [
+   "ethics.perception"
+  ],
+  "utt-e127-t01": [
+   "ethics.definition"
+  ],
+  "utt-e127-t02": [
+   "ethics.relation"
+  ],
+  "utt-e127-t03": [
+   "ethics.establish"
+  ],
+  "utt-e128-t01": [
+   "ethics.philosophers",
+   "ethics.definition"
   ]
  }
 }

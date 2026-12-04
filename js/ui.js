@@ -111,11 +111,13 @@ function svgEl(tag, attrs, kids = []) {
 }
 /** The half-shaded bubble: an OMR circle that is being filled in. */
 /** Brand mark: a staircase (সোপান) with a filled OMR bubble on the top step. Same geometry as icons/icon.svg. */
+let logoSeq = 0;
 export function logo(size = 32) {
+  const gid = "lg" + ++logoSeq;   // unique per copy: a hidden copy (display:none) would otherwise break the gradient of the visible one
   return svgEl("svg", { viewBox: "0 0 512 512", width: size, height: size, class: "logo", "aria-hidden": "true" }, [
-    svgEl("defs", {}, [svgEl("linearGradient", { id: "lg", x1: 0, y1: 0, x2: 1, y2: 1 }, [
+    svgEl("defs", {}, [svgEl("linearGradient", { id: gid, x1: 0, y1: 0, x2: 1, y2: 1 }, [
       svgEl("stop", { offset: 0, "stop-color": "#10695d" }), svgEl("stop", { offset: 1, "stop-color": "#06292a" })])]),
-    svgEl("rect", { width: 512, height: 512, rx: 116, fill: "url(#lg)" }),
+    svgEl("rect", { width: 512, height: 512, rx: 116, fill: `url(#${gid})` }),
     svgEl("path", { d: "M96 408V344H184V280H272V216H360V408Z", fill: "#f3f7f5", stroke: "#f3f7f5", "stroke-width": 28, "stroke-linejoin": "round" }),
     svgEl("circle", { cx: 360, cy: 118, r: 52, fill: "#f5b301" }),
   ]);
@@ -129,7 +131,7 @@ const ICONS = {
   sun: [["circle", { cx: 12, cy: 12, r: 4 }], ["path", { d: "M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8" }]],
   moon: [["path", { d: "M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" }]],
   auto: [["circle", { cx: 12, cy: 12, r: 8.5 }], ["path", { d: "M12 3.5v17" }], ["path", { d: "M12 3.5a8.5 8.5 0 0 1 0 17z", fill: "currentColor" }]],
-  settings: [["path", { d: "M4 7h9M17 7h3M4 17h3M11 17h9M4 12h3M11 12h9" }], ["circle", { cx: 15, cy: 7, r: 2 }], ["circle", { cx: 9, cy: 17, r: 2 }], ["circle", { cx: 9, cy: 12, r: 0.01 }]],
+  settings: [["path", { d: "M4 7h9M17 7h3M4 17h3M11 17h9M4 12h3M11 12h9" }], ["circle", { cx: 15, cy: 7, r: 2 }], ["circle", { cx: 9, cy: 17, r: 2 }]],
   search: [["circle", { cx: 11, cy: 11, r: 6.5 }], ["path", { d: "M20 20l-4.2-4.2" }]],
 };
 export function icon(name) {

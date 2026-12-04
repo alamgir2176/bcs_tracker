@@ -903,12 +903,12 @@ test("heatmap: syllabus data is consistent with the shipped packs", async () => 
   const tree = rd("syllabus.json");
   assert.deepEqual(H.validateSyllabus(tree), []);
   const ids = new Map();
-  for (const f of ["important-topics.json", "full-100-days.json", "micro-140-days.json"])
+  for (const f of ["important-topics.json", "full-100-days.json", "micro-140-days.json", "uttoron-51.json"])
     for (const e of rd(f).exams) for (const t of e.topics) ids.set(t.id, e.subject);
   for (const [tid] of Object.entries(tree.maps)) assert.ok(ids.has(tid), "unknown topic " + tid);
   // every topic of every mapped subject (except whole-subject tests) feeds some node
   const names = new Map();
-  for (const f of ["important-topics.json", "full-100-days.json", "micro-140-days.json"])
+  for (const f of ["important-topics.json", "full-100-days.json", "micro-140-days.json", "uttoron-51.json"])
     for (const e of rd(f).exams) for (const t of e.topics) names.set(t.id, t.name);
   for (const [tid, sub] of ids) if (tree.subjects[sub] && !names.get(tid).startsWith("সম্পূর্ণ সিলেবাস")) assert.ok(tree.maps[tid], "unmapped " + tid);
   // a topic only feeds nodes of its own subject
@@ -973,4 +973,29 @@ test("search: matches exams, topics and syllabus nodes, digit-insensitive", asyn
   assert.equal(S.searchAll(st, tree, "আউটপুট ইনপুট").topics[0].reads, 2);
   assert.equal(S.searchAll(st, tree, "হার্ডওয়্যার").nodes.length, 1);
   assert.equal(S.searchAll(st, tree, "  ").total, 0);
+});
+
+test("উত্তরণ course pack: valid, lecture counts match the PDF table, maps into the syllabus", async () => {
+  const fs = await import("node:fs");
+  const rd = (f) => JSON.parse(fs.readFileSync(new URL("../data/" + f, import.meta.url)));
+  const p = rd("uttoron-51.json");
+  assert.deepEqual(L.validatePack(p), []);
+  assert.equal(p.exams.length, 148);
+  const by = (s) => p.exams.filter((e) => e.subject === s).length;
+  // PDF table: bn 8+14, en 14+6, bd 18, intl 16 lectures (19 rows: three have two parts), geo 4, sci 14, ict 6, math 16, mental 5, ethics 4, written 5+15
+  assert.deepEqual([by("bn-gram"), by("bn-lit"), by("en-gram"), by("en-lit"), by("bd"), by("intl"), by("geo"), by("sci"), by("ict"), by("math"), by("mental"), by("ethics"), by("written")], [8, 14, 14, 6, 18, 19, 4, 14, 6, 16, 5, 4, 20]);
+  assert.ok(p.exams.every((e) => e.marks == null && e.day == null));
+  const subj = new Set(p.subjects.map((s) => s.id));
+  assert.ok(p.exams.every((e) => subj.has(e.subject)));
+});
+test("উত্তরণ course pack adds as its own routine and lands in the heatmap", async () => {
+  const H = await import("../js/heat.js");
+  const fs = await import("node:fs");
+  const rd = (f) => JSON.parse(fs.readFileSync(new URL("../data/" + f, import.meta.url)));
+  const st = S.emptyState(NOW);
+  const res = S.addPack(st, rd("uttoron-51.json"), NOW);
+  assert.ok(!res.error && res.routine);
+  const h = H.heatTree(st, rd("syllabus.json"), (await import("../js/blueprint.js")).BLUEPRINT);
+  assert.ok(h.subjects.find((s) => s.id === "_other"), "written lectures sit in বিবিধ");
+  assert.ok(h.coverage.planned >= h.coverage.total * 0.8, `${h.coverage.planned}/${h.coverage.total}`);
 });
