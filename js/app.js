@@ -1012,15 +1012,15 @@ function heroStrip(rs) {
   const frac = totU ? doneU / totU : 0;
   const behind = paces.filter((p) => p.status === "behind" || p.status === "overdue").length;
   const heat = SYLLABUS ? H.heatTree(state, SYLLABUS, BLUEPRINT).coverage : null;
-  const exams = state.attempts.length + (state.tests || []).length;
+  const exams = L.liveAttempts(state).length + (state.tests || []).length;
   const tile = (cls, big, label, sub, extra) => h("div", { class: "kpi " + cls }, extra || null,
     h("div", { class: "kpi-main" }, h("div", { class: "kpi-big" }, big), h("div", { class: "kpi-label" }, label), sub ? h("div", { class: "tiny muted" }, sub) : null));
   const estTile = est
     ? tile(est.confidence === "high" ? "green" : est.confidence === "medium" ? "yellow" : "red", `${toBn(Math.round(est.low))}–${toBn(Math.round(est.high))}`, "প্রিলিতে সম্ভাব্য নম্বর", "২০০-র মধ্যে")
     : tile("none", "—", "প্রিলিতে সম্ভাব্য নম্বর", "একটা মডেল টেস্ট দিন");
   const progTile = tile(behind ? "yellow" : "green", pctText(frac), "রুটিনের অগ্রগতি", behind ? `${toBn(behind)}টা রুটিন পিছিয়ে` : "গতি ঠিক আছে", ring(frac, 44, "অগ্রগতি"));
-  const readTile = heat ? tile("none", `${toBn(heat.started)}/${toBn(heat.total)}`, "টপিকে পড়া শুরু", "সিলেবাসের মোট টপিকের মধ্যে") : null;
-  const examTile = tile("none", toBn(exams), "পরীক্ষার ফল জমা", exams ? null : "এখনো কোনোটা নেই");
+  const readTile = heat ? tile(heat.started ? "none" : "red", `${toBn(heat.started)}/${toBn(heat.total)}`, "সিলেবাসের অংশে পড়া শুরু", heat.planned < heat.total ? `${toBn(heat.total - heat.planned)}টা অংশ কোনো রুটিনে নেই` : "সব অংশ কোনো না কোনো রুটিনে আছে") : null;
+  const examTile = tile("none", toBn(exams), "পরীক্ষার ফল জমা", exams ? "রুটিন, মডেল, কোর্স সব মিলিয়ে" : "এখনো কোনোটা নেই");
   return h("div", { class: "kpis" }, estTile, progTile, readTile, examTile);
 }
 
@@ -1048,10 +1048,11 @@ function analysisScreen() {
   const grid = h("div", { class: "masonry" });
   const add = (c) => { if (c) grid.append(c); };
   if (ui.ana === "overview") {
+    const left = h("div", { class: "col-stack" });
+    for (const c of [D.estimateCard(state), D.competitionCard(state)]) if (c) left.append(c);
+    add(left);
     add(D.insightsCard(state));
-    add(D.competitionCard(state));
     if (SYLLABUS) { const hm = D.heatmapCard(state, SYLLABUS, ui.heat, render); hm.classList.add("wide"); add(hm); }
-    add(D.estimateCard(state));
   } else if (ui.ana === "read") {
     for (const r of rs) add(readinessCard(r, rs.length > 1));
     if (rs.length > 1) add(foldCard("গতি: রুটিন অনুযায়ী", rs.map((r) => [r.name, D.paceCard(state, r)])));
@@ -1062,8 +1063,8 @@ function analysisScreen() {
     if (rs.length > 1) add(foldCard("বিষয় অনুযায়ী: রুটিন অনুযায়ী", rs.map((r) => [r.name, subjectCard(r, true)])));
     else add(subjectCard(rs[0], false));
     add(listsCard(rs));
-    add(trendCard(rs));
   } else {
+    add(D.sourcesCard(state));
     add(D.modelTrendCard(state));
     add(D.subjectMapCard(state));
     add(attentionCard(rs));
@@ -1234,22 +1235,6 @@ function listsCard(rs) {
   }
   card.append(ul);
   if (list.length > cap) card.append(h("button", { class: "btn ghost", type: "button", on: { click: () => { ui.more["list-" + ui.list] = true; render(); } } }, `আরও ${toBn(list.length - cap)}টা দেখুন`));
-  return card;
-}
-
-function trendCard(rs) {
-  const ids = new Set();
-  for (const r of rs) for (const e of L.routineExams(state, r.id)) ids.add(e.id);
-  const atts = state.attempts.filter((a) => ids.has(a.examId)).sort((a, b) => a.at - b.at);
-  const pcts = atts.map((a) => L.attemptResult(a).pct).filter((p) => p != null);
-  const card = h("div", { class: "card" }, h("h2", null, "স্কোরের ধারা"));
-  if (!atts.length) { card.append(h("p", { class: "small muted" }, "পরীক্ষা দিলে এখানে স্কোরের গ্রাফ আসবে।")); return card; }
-  if (pcts.length > 1) card.append(sparkline(pcts));
-  const avg = pcts.length ? pcts.reduce((a, b) => a + b, 0) / pcts.length : null;
-  card.append(h("div", { class: "kv", style: "margin-top:8px" },
-    h("span", null, "মোট পরীক্ষা"), h("span", null, `${toBn(atts.length)} টা`),
-    h("span", null, "গড় স্কোর"), h("span", null, pctText(avg)),
-    h("span", null, "সর্বশেষ"), h("span", null, pcts.length ? pctText(pcts[pcts.length - 1]) : "—")));
   return card;
 }
 

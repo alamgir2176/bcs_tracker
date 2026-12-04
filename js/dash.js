@@ -224,7 +224,7 @@ export function otherCard(state) {
 /* ---------- standing against the field ---------- */
 export function competitionCard(state) {
   const c = L.competition(state);
-  const hasResults = state.attempts.length + (state.tests || []).length > 0;
+  const hasResults = L.liveAttempts(state).length + (state.tests || []).length > 0;
   if (!c) {
     if (!hasResults) return null;
     return card("প্রতিযোগিতায় অবস্থান", null, empty("ফল জমার সময় “টিকেছি কি না” জানালে এখানে অবস্থান আসবে।"));
@@ -284,6 +284,12 @@ function hmDetail(c, now) {
     h("span", null, c.routines.map((r) => `${r.name}: ${toBn(r.count)} বার`).join(" · "))));
   rows.push(h("div", { class: "hmd-row" }, h("b", null, "পরীক্ষা"),
     h("span", null, c.exams ? `${toBn(c.exams)}টা পরীক্ষায় ছিল · গড় ${hmPct(c.examAvg)}${c.misses ? ` · ${toBn(c.misses)} বার ভুল ট্যাগ` : ""}` : "এখনো কোনো পরীক্ষা নেই")));
+  if (c.topics && c.topics.length) {
+    const shown = c.topics.slice(0, 8);
+    rows.push(h("div", { class: "hmd-row col" }, h("b", null, `রুটিনের টপিক (${toBn(c.topics.length)})`),
+      h("ul", { class: "hmd-topics" }, shown.map((t) => h("li", null, h("span", { class: "hmd-c " + (t.count === 0 ? "z" : t.count >= c.target ? "g" : "y") }, toBn(t.count)), h("span", null, t.name))),
+        c.topics.length > shown.length ? h("li", { class: "tiny muted" }, `আরও ${toBn(c.topics.length - shown.length)}টা`) : null)));
+  }
   if (c.stale) rows.push(h("div", { class: "hmd-row warn" }, h("b", null, "রিভিশন"), h("span", null, "অনেক দিন পড়া হয়নি। আবার একবার দেখে নিন।")));
   return h("div", { class: "hm-detail", role: "region", "aria-label": c.name + " এর বিস্তারিত" }, h("h3", null, c.name), ...rows);
 }
@@ -306,6 +312,21 @@ export function heatmapCard(state, tree, hs, rerender, now = Date.now()) {
   const sub = ht.subjects.find((x) => x.id === hs.subject && x.mapped);
   if (!sub) {
     hs.subject = null; hs.micro = null;
+    // one-glance summary of the current colouring + the few nodes to start with
+    const cells = ht.subjects.flatMap((sj) => sj.macros.flatMap((mac) => mac.micros.map((mi) => ({ mi, sj })))).filter((x) => x.mi.inPlan);
+    const cnt = { red: 0, yellow: 0, green: 0, none: 0 };
+    for (const x of cells) cnt[x.mi.status[metric]]++;
+    const tot = Math.max(1, cells.length);
+    wrap.append(h("div", { class: "hm-sum" },
+      h("div", { class: "bar" }, ["green", "yellow", "red", "none"].map((k) => h("i", { class: "hs-" + k, style: `width:${(cnt[k] / tot) * 100}%` }))),
+      h("div", { class: "row wrap tiny", style: "margin-top:6px" }, ["green", "yellow", "red", "none"].filter((k) => cnt[k]).map((k) => h("span", { class: "hm-key" }, h("i", { class: "hmc-sw " + k }), `${HM_WORD[metric][k]} ${toBn(cnt[k])}`)))));
+    const focus = cells.filter((x) => x.mi.value[metric] != null || metric === "reads")
+      .sort((a, b) => (a.mi.value[metric] ?? 0) - (b.mi.value[metric] ?? 0) || b.mi.stale - a.mi.stale).slice(0, 5);
+    if (focus.length && metric !== "score") {
+      wrap.append(h("div", { class: "hm-focus" }, h("div", { class: "small", style: "font-weight:700;margin-bottom:6px" }, "আগে এগুলো ধরুন"),
+        focus.map((x) => h("button", { class: "hmf", type: "button", on: { click: () => { hs.subject = x.sj.id; hs.micro = x.mi.id; rerender(); } } },
+          h("i", { class: "hmc-sw " + x.mi.status[metric] }), h("span", { class: "hmf-n" }, x.mi.name), h("span", { class: "tiny muted" }, x.sj.short || x.sj.name)))));
+    }
     // level 1: every subject as one row — a name tile and all its micro nodes as coloured squares
     for (const sj of ht.subjects) {
       wrap.append(h("div", { class: "hm-row" },
@@ -334,4 +355,27 @@ export function heatmapCard(state, tree, hs, rerender, now = Date.now()) {
       open ? hmDetail(open, now) : null));
   }
   return wrap;
+}
+
+
+/* ---------- every result, by where it came from ---------- */
+export function sourcesCard(state) {
+  const rows = L.resultsBySource(state);
+  if (!rows.length) return card("সব ফলের হিসাব", null, empty("পরীক্ষার ফল জমা দিলে এখানে ধরন অনুযায়ী হিসাব আসবে: রুটিনের পরীক্ষা, মডেল টেস্ট, কোর্সের কুইজ সবই।"));
+  const total = rows.reduce((a, r) => a + r.n, 0);
+  const t = h("table", { class: "cmp src-tbl" },
+    h("thead", null, h("tr", null, h("th", null, ""), h("th", null, "টা"), h("th", null, "গড়"), h("th", null, "শেষ ৩"), h("th", null, ""))),
+    h("tbody", null, rows.map((r) => {
+      const d = r.prev != null && r.recent != null ? r.recent - r.prev : null;
+      return h("tr", null,
+        h("td", { class: "src-n" }, r.label),
+        h("td", null, toBn(r.n)),
+        h("td", null, pctText(r.avg)),
+        h("td", null, pctText(r.recent)),
+        h("td", { class: d == null ? "" : d >= 0.03 ? "up" : d <= -0.03 ? "down" : "" }, d == null ? "" : d >= 0.03 ? "▲" : d <= -0.03 ? "▼" : "–"));
+    })));
+  const all = [...L.liveAttempts(state), ...(state.tests || [])].sort((a, b) => a.at - b.at).map((a) => L.attemptResult(a).pct).filter((p) => p != null);
+  return card("সব ফলের হিসাব", `মোট ${toBn(total)}টা ফল। কোনো ধরনই বাদ যায় না, তবে BCS-এর অনুমানে অন্য চাকরির পরীক্ষা ধরা হয় না।`,
+    all.length > 1 ? sparkline(all.slice(-30)) : null, t,
+    h("p", { class: "tiny muted", style: "margin-top:6px" }, "▲▼ মানে শেষ ৩টার গড় আগের ৩টার চেয়ে ৩ পয়েন্টের বেশি বদলেছে। ছয়টার কম ফল থাকলে তুলনা হয় না।"));
 }

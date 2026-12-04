@@ -1042,3 +1042,33 @@ test("course exam feeds the heatmap and today's priority", async () => {
   assert.equal(L.allTests(st, "course").length, 1);
   assert.equal(L.lossStats(st) != null, true);   // course tests count as BCS-type evidence
 });
+
+test("course tests count as evidence for lectures, subjects and readiness", async () => {
+  const fs = await import("node:fs");
+  const st = S.emptyState();
+  S.addPack(st, JSON.parse(fs.readFileSync(new URL("../data/uttoron-51.json", import.meta.url))));
+  const lec = st.exams.find((e) => e.subject === "bn-lit");
+  assert.equal(L.examEvidence(st, lec.id).length, 0);
+  const r = S.addTest(st, { type: "course", courseKind: "daily", lectureIds: [lec.id], name: "q", score: 4, outOf: 20 });
+  assert.ok(!r.error, r.error);
+  assert.equal(L.examEvidence(st, lec.id).length, 1);
+  assert.equal(L.examStats(st, lec, 3).attempted, true);
+  const b = L.subjectBoard(st).find((x) => x.id === "bn-lit");
+  assert.ok(b.pct != null && b.pct < 0.3, "bn-lit score reflects the quiz");
+  assert.equal(L.prelimEstimate(st), null, "one quiz must not produce a 200-mark estimate");
+  const src = L.resultsBySource(st);
+  assert.deepEqual(src.map((x) => x.id), ["daily"]);
+});
+
+test("results of a trashed exam are not counted", () => {
+  const st = S.emptyState();
+  S.addPack(st, JSON.parse(readFileSync(new URL("../data/important-topics.json", import.meta.url))));
+  const e = st.exams[0];
+  const a = S.addAttempt(st, { examId: e.id, score: 10, outOf: 25 }, st.routines[0]);
+  assert.ok(!a.error, a.error);
+  assert.equal(L.liveAttempts(st).length, 1);
+  S.deleteExam(st, e.id);
+  assert.equal(L.liveAttempts(st).length, 0);
+  S.restoreExam(st, e.id);
+  assert.equal(L.liveAttempts(st).length, 1);
+});

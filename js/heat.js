@@ -61,11 +61,13 @@ function microStats(state, node, topicIds, ctx) {
   const days = new Set();
   const perRoutine = new Map();
   let last = 0, present = 0;
+  const topics = [];
   for (const tid of topicIds) {
     const home = ctx.topicHome.get(tid);
     if (!home) continue;                       // topic not in this learner's routines (or deleted)
     present++;
     const list = readList(state, tid);
+    topics.push({ id: tid, name: home.name, count: list.length, routine: routineName(home.routineId) });
     const row = perRoutine.get(home.routineId) || { routineId: home.routineId, name: routineName(home.routineId), count: 0 };
     row.count += list.length;
     perRoutine.set(home.routineId, row);
@@ -104,6 +106,7 @@ function microStats(state, node, topicIds, ctx) {
     inPlan: present > 0,                       // false: no routine of the learner covers this node yet
     reads, last: last || null, stale, target,
     routines: [...perRoutine.values()],
+    topics: topics.sort((a, b) => a.count - b.count),
     exams: atts.length, examAvg, misses,
     value: val,
     status: { overall: status(overall, T), reads: present ? (reads === 0 ? "red" : reads >= target ? "green" : "yellow") : "none", score: status(scoreVal, T) },
@@ -142,7 +145,7 @@ export function heatTree(state, tree, blueprint, now = Date.now()) {
   // topic id → { routineId, exam } for every live topic; topic id → exams that contain or re-test it
   const topicHome = new Map(), examsByTopic = new Map();
   const live = state.exams.filter((e) => !e.deletedAt);
-  for (const e of live) for (const t of e.topics) topicHome.set(t.id, { routineId: e.routineId, exam: e });
+  for (const e of live) for (const t of e.topics) topicHome.set(t.id, { routineId: e.routineId, exam: e, name: t.name });
   for (const e of live) for (const t of effTopics(state, e)) {
     const l = examsByTopic.get(t.id) || []; l.push(e); examsByTopic.set(t.id, l);
   }

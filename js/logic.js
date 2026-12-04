@@ -54,6 +54,17 @@ export function examAttempts(state, examId) {
   return state.attempts.filter((a) => a.examId === examId).sort((a, b) => a.at - b.at);
 }
 
+/** Every result that says something about this exam/lecture: its own attempts plus course tests that included it. */
+export function examEvidence(state, examId) {
+  return [...examAttempts(state, examId), ...courseTestsFor(state, examId)].sort((a, b) => a.at - b.at);
+}
+
+/** Attempts of exams that are not in the trash (a trashed exam's results must not count anywhere). */
+export function liveAttempts(state) {
+  const live = new Set(state.exams.filter((e) => !e.deletedAt).map((e) => e.id));
+  return state.attempts.filter((a) => live.has(a.examId));
+}
+
 /** "unread" | "partial" | "good" — colours red / yellow / green. */
 export function topicStatus(count, target) {
   if (count <= 0) return "unread";
@@ -147,7 +158,7 @@ export function examStats(state, exam, target) {
     else if (c < target) partial++;
     depthSum += Math.min(c, target);
   }
-  const attempts = examAttempts(state, exam.id);
+  const attempts = examEvidence(state, exam.id);
   return {
     total, read1, good, unread, partial,
     coverage: total ? read1 / total : 0,
@@ -221,11 +232,10 @@ export function buildCtx(state, routine, now = Date.now()) {
   const wrongAt = {}; // topicId -> latest time it was tagged wrong
   const examInfo = {};
   for (const e of exams) {
-    const atts = examAttempts(state, e.id);
+    const atts = examEvidence(state, e.id);
     for (const a of atts) {
       for (const id of a.wrongTopicIds || []) wrongAt[id] = Math.max(wrongAt[id] || 0, a.at);
     }
-    for (const t of courseTestsFor(state, e.id)) for (const id of t.wrongTopicIds || []) wrongAt[id] = Math.max(wrongAt[id] || 0, t.at);
     const last = atts.length ? atts[atts.length - 1] : null;
     const res = last ? attemptResult(last) : null;
     const lowScore = !!(last && res.pct != null && res.pct < weakPct && !(last.wrongTopicIds || []).length);
@@ -369,7 +379,7 @@ export function takenButUnread(state, routine) {
   const target = routine.targetReads;
   const out = [];
   for (const e of routineExams(state, routine.id)) {
-    if (!examAttempts(state, e.id).length) continue;
+    if (!examEvidence(state, e.id).length) continue;
     for (const t of e.topics) {
       if (readCount(state, t.id) === 0) out.push({ exam: e, topic: t });
     }
@@ -384,7 +394,7 @@ export function takenButUnread(state, routine) {
 export const READINESS_WEIGHTS = { coverage: 0.4, depth: 0.2, perf: 0.4 };
 
 function recentPerf(state, examId) {
-  const l = examAttempts(state, examId).map((a) => attemptResult(a).pct).filter((p) => p != null);
+  const l = examEvidence(state, examId).map((a) => attemptResult(a).pct).filter((p) => p != null);
   const last3 = l.slice(-3);
   return last3.length ? last3.reduce((a, b) => a + b, 0) / last3.length : null;
 }
@@ -462,8 +472,9 @@ export function weeklySummary(state, routine, now = Date.now()) {
     const p = list.map((a) => attemptResult(a).pct).filter((x) => x != null);
     return p.length ? p.reduce((a, b) => a + b, 0) / p.length : null;
   };
-  const thisWeek = state.attempts.filter((a) => examIds.has(a.examId) && a.at >= from && a.at <= now);
-  const prevWeek = state.attempts.filter((a) => examIds.has(a.examId) && a.at >= from - 7 * DAY && a.at < from);
+  const mine = [...state.attempts.filter((a) => examIds.has(a.examId)), ...(state.tests || []).filter((t) => t.type === "course" && (t.lectureIds || []).some((id) => examIds.has(id)))];
+  const thisWeek = mine.filter((a) => a.at >= from && a.at <= now);
+  const prevWeek = mine.filter((a) => a.at >= from - 7 * DAY && a.at < from);
   const weakest = rankedTopics(state, routine, now).slice(0, 3);
   return {
     reads, readDays: days.size,
@@ -574,7 +585,7 @@ export function verdictThresholds(state) {
 export function examVerdict(state, exam, routine) {
   const T = verdictThresholds(state);
   const st = examStats(state, exam, routine.targetReads);
-  const atts = examAttempts(state, exam.id);
+  const atts = examEvidence(state, exam.id);
   const res = atts.map(attemptResult);
   const pcts = res.map((r) => r.pct).filter((p) => p != null);
   const n = atts.length;
@@ -744,7 +755,7 @@ export function prelimEstimate(state) {
   let value = null, basis = null, confidence = "low";
   if (model.avgScore != null) {
     value = model.avgScore; basis = "model"; confidence = model.n >= 3 ? "high" : "medium";
-  } else if (known.length) {
+  } else if (known.length >= 3) {   // one or two subjects say too little about all 200 marks
     const km = known.reduce((a, b) => a + b.marks, 0);
     const kp = known.reduce((a, b) => a + b.marks * b.pct, 0) / km;
     value = boards.reduce((a, b) => a + b.marks * (b.pct ?? kp), 0);
@@ -780,7 +791,7 @@ function sumCounts(list) {
 
 /** Where marks go: wrong answers (negative marking) and skipped questions. BCS-type results only. */
 export function lossStats(state) {
-  return sumCounts([...state.attempts, ...allTests(state).filter((t) => t.type !== "other")]);
+  return sumCounts([...liveAttempts(state), ...allTests(state).filter((t) => t.type !== "other")]);
 }
 
 /** Other job exams are kept apart from BCS readiness. */
@@ -957,7 +968,7 @@ export function resultOutcome(a) {
 
 export function competition(state, take = 8) {
   const all = [
-    ...state.attempts.map((a) => ({ a, kind: "routine" })),
+    ...liveAttempts(state).map((a) => ({ a, kind: "routine" })),
     ...(state.tests || []).map((a) => ({ a, kind: a.type })),
   ].sort((x, y) => x.a.at - y.a.at);
   const rows = [];
@@ -981,4 +992,31 @@ export function competition(state, take = 8) {
     medianRatio: ratios.length ? ratios[Math.floor(ratios.length / 2)] : null,
     avgMargin: avg(margins),
   };
+}
+
+
+/**
+ * Every result the learner has entered, grouped by where it came from. One place to see that nothing is left out:
+ * routine exams, model tests, subject tests, course exams (daily / weekly / written) and other-job exams.
+ */
+export function resultsBySource(state) {
+  const groups = [
+    { id: "routine", label: "রুটিনের পরীক্ষা", list: liveAttempts(state) },
+    { id: "model", label: "মডেল টেস্ট", list: allTests(state, "model") },
+    { id: "subject", label: "বিষয়ভিত্তিক টেস্ট", list: allTests(state, "subject") },
+    { id: "daily", label: "ডেইলি কুইজ", list: allTests(state, "course").filter((t) => t.courseKind === "daily") },
+    { id: "weekly", label: "সাপ্তাহিক পরীক্ষা", list: allTests(state, "course").filter((t) => t.courseKind === "weekly") },
+    { id: "written", label: "রিটেন এক্সাম", list: allTests(state, "course").filter((t) => t.courseKind === "written") },
+    { id: "other", label: "অন্য চাকরির পরীক্ষা", list: allTests(state, "other") },
+  ];
+  return groups.map((g) => {
+    const list = [...g.list].sort((a, b) => a.at - b.at);
+    const pcts = list.map((a) => attemptResult(a).pct).filter((p) => p != null);
+    return {
+      id: g.id, label: g.label, n: list.length, scored: pcts.length, pcts,
+      avg: avg(pcts), last: pcts.length ? pcts[pcts.length - 1] : null,
+      lastAt: list.length ? list[list.length - 1].at : null,
+      recent: avg(pcts.slice(-3)), prev: pcts.length >= 6 ? avg(pcts.slice(-6, -3)) : null,
+    };
+  }).filter((g) => g.n > 0);
 }
