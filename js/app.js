@@ -27,7 +27,7 @@ const ui = { ana: "overview", heat: { metric: "overall", subject: null, micro: n
 
 const root = () => document.getElementById("app");
 const now = () => Date.now();
-const appApi = { state: () => state, commit: (fn) => commit(fn), tagWrong: (e, a) => tagWrongModal(e, a) };
+const appApi = { state: () => state, commit: (fn) => commit(fn), tagWrong: (e, a) => tagWrongModal(e, a), tagWrongTest: (t) => tagWrongTestModal(t) };
 
 function persist() {
   const ok = S.saveState(state);
@@ -717,7 +717,15 @@ function extrasLine(a) {
   return x.length ? h("div", { class: "tsub" }, x.join(" · ")) : null;
 }
 
+function courseLectures(t) {
+  return (t.lectureIds || []).map((id) => state.exams.find((e) => e.id === id)).filter((e) => e && !e.deletedAt);
+}
+
 function testTitle(t) {
+  if (t.type === "course") {
+    const ls = courseLectures(t);
+    return t.courseKind === "daily" && ls[0] ? `${L.COURSE_LABEL.daily} · ${ls[0].name}` : `${L.COURSE_LABEL[t.courseKind] || "কোর্সের পরীক্ষা"} · ${toBn(ls.length)}টা লেকচার`;
+  }
   if (t.type === "model") return "সাপ্তাহিক মডেল টেস্ট";
   if (t.type === "subject") return `${subjectName(null, t.subject)} · বিষয়ভিত্তিক টেস্ট`;
   return t.name || "অন্য চাকরির পরীক্ষা";
@@ -726,7 +734,7 @@ function testTitle(t) {
 function testsView() {
   const wrap = h("div");
   const all = L.allTests(state).slice().reverse();
-  const types = [["all", "সব"], ["model", "মডেল টেস্ট"], ["subject", "বিষয়ভিত্তিক"], ["other", "অন্য চাকরির"]];
+  const types = [["all", "সব"], ["model", "মডেল টেস্ট"], ["subject", "বিষয়ভিত্তিক"], ["course", "কোর্সের"], ["other", "অন্য চাকরির"]];
   wrap.append(h("div", { class: "chips" }, types.map(([id, label]) => {
     const n = id === "all" ? all.length : all.filter((t) => t.type === id).length;
     return h("button", { class: "chip-btn", type: "button", "aria-pressed": ui.testType === id ? "true" : "false", on: { click: () => { ui.testType = id; render(); } } }, `${label} (${toBn(n)})`);
@@ -735,7 +743,7 @@ function testsView() {
   if (!list.length) {
     wrap.append(h("div", { class: "card empty" },
       h("p", null, "এখনো কোনো টেস্টের ফল জমা হয়নি।"),
-      h("p", { class: "small" }, "সাপ্তাহিক মডেল টেস্ট, বিষয়ভিত্তিক টেস্ট বা অন্য চাকরির পরীক্ষার ফল “+ ফল” দিয়ে জমা দিন। শুধু প্রাপ্ত নম্বর দিলেই চলবে।")));
+      h("p", { class: "small" }, "সাপ্তাহিক মডেল টেস্ট, বিষয়ভিত্তিক টেস্ট, কোর্সের পরীক্ষা (কুইজ, সাপ্তাহিক, রিটেন) বা অন্য চাকরির পরীক্ষার ফল “+ ফল” দিয়ে জমা দিন। শুধু প্রাপ্ত নম্বর দিলেই চলবে।")));
     return wrap;
   }
   const ul = h("ul", { class: "rows" });
@@ -749,6 +757,10 @@ function testsView() {
           m.pct != null ? h("span", { class: "pill " + (m.pct >= 0.7 ? "green" : m.pct >= 0.5 ? "yellow" : "red") }, pctText(m.pct)) : h("span", { class: "tiny muted" }, "মোট দেওয়া হয়নি"),
           h("span", { class: "tiny muted" }, fmtDate(dayKey(t.at)))),
         extrasLine(t),
+        t.type === "course" && t.courseKind !== "daily" ? h("div", { class: "tsub" }, courseLectures(t).slice(0, 4).map((e) => e.name).join(" · ") + (courseLectures(t).length > 4 ? ` · আরও ${toBn(courseLectures(t).length - 4)}টা` : "")) : null,
+        t.type === "course" && t.courseKind !== "written"
+          ? h("div", { class: "reasons" }, h("button", { class: "pill" + ((t.wrongTopicIds || []).length ? " red" : ""), type: "button", style: "border:0;cursor:pointer", on: { click: () => tagWrongTestModal(t) } }, (t.wrongTopicIds || []).length ? `ভুল টপিক: ${toBn(t.wrongTopicIds.length)}টা` : "ভুল টপিক বাছুন"))
+          : null,
         t.type === "other" ? h("div", { class: "tsub" }, "BCS প্রস্তুতির হিসাবে ধরা হয় না, আলাদা দেখানো হয়") : null,
         m.outOf ? null : h("div", { class: "reasons" }, h("button", { class: "pill yellow", type: "button", style: "border:0;cursor:pointer", on: { click: () => openResultForm(appApi, { test: t }) } }, "মোট যোগ করুন"))),
       h("div", { class: "row" },
@@ -775,6 +787,21 @@ function tagWrongModal(exam, attempt) {
     h("div", { class: "modal-actions" },
       h("button", { class: "btn", type: "button", on: { click: close } }, "বাতিল"),
       h("button", { class: "btn primary", type: "button", on: { click: () => { commit(() => S.updateAttempt(state, attempt.id, { wrongTopicIds: [...picked] })); close(); } } }, "সংরক্ষণ"))));
+}
+
+function tagWrongTestModal(test) {
+  const picked = new Set(test.wrongTopicIds || []);
+  const groups = courseLectures(test).map((e) => ({ e, topics: L.effTopics(state, e) })).filter((g) => g.topics.length);
+  return openModal((close) => h("div", null,
+    h("h2", null, "কোন টপিক থেকে ভুল হয়েছে?"),
+    h("p", { class: "small muted" }, "ঐচ্ছিক। বাছলে ওই টপিকগুলো আজকের তালিকায় আগে আসবে, আর হিটম্যাপে দুর্বল দেখাবে।"),
+    groups.map((g) => h("div", null,
+      groups.length > 1 ? h("div", { class: "form-grp" }, g.e.name) : null,
+      h("div", { class: "pick" }, g.topics.map((t) => h("label", null,
+        h("input", { type: "checkbox", checked: picked.has(t.id), on: { change: (ev) => { if (ev.target.checked) picked.add(t.id); else picked.delete(t.id); } } }), t.name))))),
+    h("div", { class: "modal-actions" },
+      h("button", { class: "btn", type: "button", on: { click: close } }, "বাতিল"),
+      h("button", { class: "btn primary", type: "button", on: { click: () => { commit(() => S.setTestWrong(state, test.id, [...picked])); close(); } } }, "সংরক্ষণ"))));
 }
 
 function examFormModal(exam) {

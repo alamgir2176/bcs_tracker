@@ -225,6 +225,7 @@ export function buildCtx(state, routine, now = Date.now()) {
     for (const a of atts) {
       for (const id of a.wrongTopicIds || []) wrongAt[id] = Math.max(wrongAt[id] || 0, a.at);
     }
+    for (const t of courseTestsFor(state, e.id)) for (const id of t.wrongTopicIds || []) wrongAt[id] = Math.max(wrongAt[id] || 0, t.at);
     const last = atts.length ? atts[atts.length - 1] : null;
     const res = last ? attemptResult(last) : null;
     const lowScore = !!(last && res.pct != null && res.pct < weakPct && !(last.wrongTopicIds || []).length);
@@ -633,7 +634,13 @@ export function attentionList(state, routine) {
 
 /* ---------- standalone tests and per-result details ---------- */
 
-export const TEST_LABEL = { model: "মডেল টেস্ট", subject: "বিষয়ভিত্তিক টেস্ট", other: "অন্য চাকরির পরীক্ষা" };
+export const TEST_LABEL = { model: "মডেল টেস্ট", subject: "বিষয়ভিত্তিক টেস্ট", course: "কোর্সের পরীক্ষা", other: "অন্য চাকরির পরীক্ষা" };
+export const COURSE_LABEL = { daily: "ডেইলি কুইজ", weekly: "সাপ্তাহিক পরীক্ষা", written: "রিটেন এক্সাম" };
+
+/** Course exams (daily quiz / weekly / written) that included this lecture. */
+export function courseTestsFor(state, examId) {
+  return (state.tests || []).filter((t) => t.type === "course" && (t.lectureIds || []).includes(examId));
+}
 
 export function allTests(state, type) {
   return (state.tests || []).filter((t) => !type || t.type === type).sort((a, b) => a.at - b.at);

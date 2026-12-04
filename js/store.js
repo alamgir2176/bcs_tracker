@@ -386,7 +386,9 @@ export function lastOutOf(state, examId) {
 
 /* ---------- standalone tests: weekly model test, subject test, other job exams ---------- */
 
-export const TEST_TYPES = ["model", "subject", "other"];
+export const TEST_TYPES = ["model", "subject", "course", "other"];
+/** Course exams (e.g. উত্তরণ): a daily quiz covers one lecture, a weekly or written exam covers several. */
+export const COURSE_KINDS = ["daily", "weekly", "written"];
 
 function cleanBySubject(type, raw) {
   if (type !== "model" || !raw) return { value: null };
@@ -402,10 +404,17 @@ function cleanBySubject(type, raw) {
   return { value: Object.keys(out).length ? out : null };
 }
 
-function prepareTest(input) {
+function prepareTest(input, state) {
   const type = TEST_TYPES.includes(input.type) ? input.type : null;
   if (!type) return { error: "পরীক্ষার ধরন বাছুন" };
   if (type === "subject" && !subjectInfo(input.subject)) return { error: "বিষয় বাছুন" };
+  let lectureIds = null;
+  if (type === "course") {
+    if (!COURSE_KINDS.includes(input.courseKind)) return { error: "কুইজ, সাপ্তাহিক না রিটেন — ধরন বাছুন" };
+    lectureIds = [...new Set((input.lectureIds || []).map(String))].filter((id) => !state || state.exams.some((e) => e.id === id && !e.deletedAt));
+    if (!lectureIds.length) return { error: "অন্তত একটা লেকচার বাছুন" };
+    if (input.courseKind === "daily" && lectureIds.length !== 1) return { error: "ডেইলি কুইজে একটা লেকচার বাছুন" };
+  }
   const bs = cleanBySubject(type, input.bySubject);
   if (bs.error) return bs;
   let src = input;
@@ -415,16 +424,18 @@ function prepareTest(input) {
   if (type === "model" && num(src.outOf) == null && !(num(src.right) != null && num(src.wrong) != null && num(src.skipped) != null)) {
     src = { ...src, outOf: PRELIM_TOTAL };
   }
+  if (type === "course" && input.courseKind === "written") src = { ...src, right: "", wrong: "", skipped: "", neg: false };   // written exams have no negative marking
   const r = readResultInput(src);
   if (r.error) return r;
   const meta = { type, name: String(input.name || "").trim().slice(0, 60) };
+  if (lectureIds) { meta.courseKind = input.courseKind; meta.lectureIds = lectureIds; }
   if (type === "subject") meta.subject = input.subject;
   if (bs.value) meta.bySubject = bs.value;
   return { meta, fields: r.fields };
 }
 
 export function addTest(state, input, at = Date.now()) {
-  const p = prepareTest(input);
+  const p = prepareTest(input, state);
   if (p.error) return p;
   const t = { id: uid("t-"), at, ...p.meta, ...p.fields };
   state.tests.push(t);
@@ -434,12 +445,19 @@ export function addTest(state, input, at = Date.now()) {
 export function editTest(state, id, input, at) {
   const t = state.tests.find((x) => x.id === id);
   if (!t) return { error: "টেস্ট পাওয়া যায়নি" };
-  const p = prepareTest(input);
+  const p = prepareTest(input, state);
   if (p.error) return p;
-  for (const k of ["name", "subject", "bySubject"]) delete t[k];
+  for (const k of ["name", "subject", "bySubject", "courseKind", "lectureIds"]) delete t[k];
   Object.assign(t, p.meta, p.fields);
   if (at) t.at = at;
   return { test: t };
+}
+
+/** Which topics the learner got wrong in a course test (feeds today's priority and the heatmap). */
+export function setTestWrong(state, id, topicIds) {
+  const t = state.tests.find((x) => x.id === id);
+  if (t) t.wrongTopicIds = [...topicIds];
+  return t || null;
 }
 
 export function deleteTest(state, id) {
@@ -456,7 +474,7 @@ export function restoreTest(state, t) {
 export function suggestTestOutOf(state, type, subject) {
   if (type === "model") return PRELIM_TOTAL;
   const l = state.tests
-    .filter((t) => t.type === type && t.outOf && (type !== "subject" || t.subject === subject))
+    .filter((t) => t.type === type && t.outOf && (type !== "subject" ? type !== "course" || t.courseKind === subject : t.subject === subject))
     .sort((a, b) => b.at - a.at);
   return l.length ? l[0].outOf : "";
 }

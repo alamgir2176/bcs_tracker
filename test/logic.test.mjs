@@ -999,3 +999,46 @@ test("উত্তরণ course pack adds as its own routine and lands in the he
   assert.ok(h.subjects.find((s) => s.id === "_other"), "written lectures sit in বিবিধ");
   assert.ok(h.coverage.planned >= h.coverage.total * 0.8, `${h.coverage.planned}/${h.coverage.total}`);
 });
+
+/* ---------- course exams (daily quiz / weekly / written) ---------- */
+test("course exam: validation, no negative marking in written, edits keep wrong-topic tags", async () => {
+  const fs = await import("node:fs");
+  const st = S.emptyState(NOW);
+  const { routine } = S.addPack(st, JSON.parse(fs.readFileSync(new URL("../data/uttoron-51.json", import.meta.url))), NOW);
+  const ex = st.exams.filter((e) => e.routineId === routine.id);
+  assert.ok(S.addTest(st, { type: "course", score: 10 }).error);                                   // no kind
+  assert.ok(S.addTest(st, { type: "course", courseKind: "daily", score: 10, lectureIds: [] }, NOW).error);   // no lecture
+  assert.ok(S.addTest(st, { type: "course", courseKind: "daily", score: 10, lectureIds: [ex[0].id, ex[1].id] }, NOW).error); // daily = one lecture
+  assert.ok(S.addTest(st, { type: "course", courseKind: "weekly", score: 10, lectureIds: ["nope"] }, NOW).error);
+  const d = S.addTest(st, { type: "course", courseKind: "daily", lectureIds: [ex[3].id], right: 14, wrong: 4, neg: true, outOf: 20 }, NOW).test;
+  assert.equal(d.score, 14 - 4 * 0.5);
+  const w = S.addTest(st, { type: "course", courseKind: "written", lectureIds: [ex[0].id, ex[10].id], score: 38, outOf: 50, right: 5, wrong: 9, neg: true }, NOW).test;
+  assert.equal(w.neg, false); assert.equal(w.score, 38); assert.equal(w.right, null);
+  S.setTestWrong(st, d.id, [ex[3].topics[0].id]);
+  S.editTest(st, d.id, { type: "course", courseKind: "daily", lectureIds: [ex[3].id], score: 15, outOf: 20 }, NOW);
+  assert.deepEqual(d.wrongTopicIds, [ex[3].topics[0].id]);
+  assert.equal(L.courseTestsFor(st, ex[3].id).length, 1);
+  assert.equal(S.suggestTestOutOf(st, "course", "daily"), 20);
+  assert.equal(S.suggestTestOutOf(st, "course", "weekly"), "");
+});
+
+test("course exam feeds the heatmap and today's priority", async () => {
+  const H = await import("../js/heat.js");
+  const fs = await import("node:fs");
+  const rd = (f) => JSON.parse(fs.readFileSync(new URL("../data/" + f, import.meta.url)));
+  const st = S.emptyState(NOW);
+  const { routine } = S.addPack(st, rd("uttoron-51.json"), NOW);
+  const lec = st.exams.find((e) => e.routineId === routine.id && e.subject === "bn-gram");
+  const tid = lec.topics[0].id, node = rd("syllabus.json").maps[tid][0];
+  const tree = rd("syllabus.json"), bp = (await import("../js/blueprint.js")).BLUEPRINT;
+  const cell = (h) => h.subjects.flatMap((s) => s.macros.flatMap((m) => m.micros)).find((c) => c.id === node);
+  assert.equal(cell(H.heatTree(st, tree, bp, NOW)).exams, 0);
+  const t = S.addTest(st, { type: "course", courseKind: "weekly", lectureIds: [lec.id], score: 6, outOf: 10 }, NOW).test;
+  S.setTestWrong(st, t.id, [tid]);
+  const c = cell(H.heatTree(st, tree, bp, NOW));
+  assert.equal(c.exams, 1); assert.equal(c.misses, 1);
+  assert.ok(Math.abs(c.value.score - (0.6 - 0.08)) < 1e-9);
+  assert.equal(L.buildCtx(st, routine, NOW).wrongAt[tid], t.at);
+  assert.equal(L.allTests(st, "course").length, 1);
+  assert.equal(L.lossStats(st) != null, true);   // course tests count as BCS-type evidence
+});

@@ -12,6 +12,7 @@ const str = (v) => (v == null || v === "" ? "" : String(v));
 const KINDS = [
   ["model", "মডেল টেস্ট"],
   ["subject", "বিষয়ভিত্তিক"],
+  ["course", "কোর্সের পরীক্ষা"],
   ["other", "অন্য চাকরির পরীক্ষা"],
   ["routine", "রুটিনের পরীক্ষা"],
 ];
@@ -29,6 +30,9 @@ export function openResultForm(app, opts = {}) {
   let kind = editingAttempt || fixedExam ? "routine" : editingTest ? editingTest.type : opts.type || "model";
   let vals = {};
   let close = () => {};
+  // course exam state lives outside build() so switching kinds or re-rendering keeps the choices
+  let courseKind = (existing && existing.courseKind) || "daily";
+  const lectureSel = new Set((existing && existing.lectureIds) || []);
 
   const todayKey = L.dayKey(Date.now());
 
@@ -67,6 +71,43 @@ export function openResultForm(app, opts = {}) {
       nameInp = h("input", { class: "input", maxlength: "60", placeholder: "যেমন: ব্যাংক প্রিলি (ঐচ্ছিক)", value: str(src.name) });
     }
 
+    // ---- lectures of a course exam (daily quiz: one; weekly / written: several)
+    let lecturePicker = null;
+    if (kind === "course") {
+      const pool = state.routines.filter((r) => !r.archived);
+      const course = pool.filter((r) => /uttoron/.test(r.packId || ""));
+      const bySubj = [];
+      for (const r of course.length ? course : pool) {
+        const names = new Map((r.subjects || []).map((x) => [x.id, x.name]));
+        const groups = new Map();
+        for (const e of L.routineExams(state, r.id)) {
+          const g = groups.get(e.subject) || []; g.push(e); groups.set(e.subject, g);
+        }
+        for (const [sid, list] of groups) bySubj.push({ label: names.get(sid) || "অন্যান্য", list });
+      }
+      if (!bySubj.length) lecturePicker = h("p", { class: "small muted" }, "আগে সেটিংস থেকে কোর্সের রুটিন যোগ করুন।");
+      else if (courseKind === "daily") {
+        const sel = h("select", { class: "input", on: { change: () => { lectureSel.clear(); if (sel.value) lectureSel.add(sel.value); } } },
+          h("option", { value: "" }, "লেকচার বাছুন"),
+          bySubj.map((g) => h("optgroup", { label: g.label }, g.list.map((e) => h("option", { value: e.id, selected: lectureSel.has(e.id) }, e.name)))));
+        if (lectureSel.size > 1) { const f = [...lectureSel][0]; lectureSel.clear(); lectureSel.add(f); sel.value = f; }
+        lecturePicker = h("label", { class: "field" }, "কোন লেকচারের কুইজ", sel);
+      } else {
+        const count = h("div", { class: "small", style: "margin:6px 0" });
+        const upd = () => { count.textContent = lectureSel.size ? `${toBn(lectureSel.size)}টা লেকচার বাছা হয়েছে` : "যে লেকচারগুলো থেকে প্রশ্ন এসেছে সেগুলোতে টিক দিন"; };
+        upd();
+        lecturePicker = h("div", { class: "lec-pick" }, count, bySubj.map((g) => {
+          const n = () => g.list.filter((e) => lectureSel.has(e.id)).length;
+          const sum = h("summary", null, `${g.label} (${toBn(g.list.length)})`);
+          const d = h("details", { open: n() > 0 }, sum,
+            h("div", { class: "pick" }, g.list.map((e) => h("label", null,
+              h("input", { type: "checkbox", checked: lectureSel.has(e.id), on: { change: (ev) => { if (ev.target.checked) lectureSel.add(e.id); else lectureSel.delete(e.id); upd(); sum.textContent = `${g.label} (${toBn(g.list.length)})${n() ? " · " + toBn(n()) + " টিক" : ""}`; } } }), e.name))));
+          if (n()) sum.textContent = `${g.label} (${toBn(g.list.length)}) · ${toBn(n())} টিক`;
+          return d;
+        }));
+      }
+    }
+
     // ---- main inputs
     const numInput = (k, extra = {}) => h("input", { class: "input", type: "number", inputMode: "decimal", step: "any", value: str(pick(k)), ...extra });
     const score = numInput("score");
@@ -103,7 +144,7 @@ export function openResultForm(app, opts = {}) {
         const id = fixedExam ? fixedExam.id : examSel ? examSel.value : editingAttempt ? editingAttempt.examId : null;
         return id ? S.lastOutOf(state, id) : "";
       }
-      return S.suggestTestOutOf(state, kind, subjSel ? subjSel.value : null);
+      return S.suggestTestOutOf(state, kind, kind === "course" ? courseKind : subjSel ? subjSel.value : null);
     }
     function refreshOutOf() {
       if (outTouched) return;
@@ -175,7 +216,7 @@ export function openResultForm(app, opts = {}) {
         neg: neg.checked, negRate: negRate.value, passed: passed.value, selectPct: selectPct.value, timeMin: timeMin.value, cutoff: cutoff.value, rank: rank.value, examinees: examinees.value,
         date: dateInp.value, name: nameInp ? nameInp.value : vals.name || "",
         subject: subjSel ? subjSel.value : vals.subject, examId: examSel ? examSel.value : vals.examId,
-        bySubject,
+        bySubject, courseKind, lectureIds: [...lectureSel],
       };
     }
 
@@ -204,6 +245,8 @@ export function openResultForm(app, opts = {}) {
           label: "মোট যোগ করুন",
           run: () => openResultForm(app, kind === "routine" ? { exam, attempt: rec } : { test: rec }),
         });
+      } else if (kind === "course" && app.tagWrongTest && courseKind !== "written") {
+        toast("জমা হলো", { label: "ভুল টপিক বাছুন", run: () => app.tagWrongTest(rec) });
       } else if (kind === "routine" && exam) {
         toast("পরীক্ষার হিসাব জমা হলো", { label: "ভুল টপিক বাছুন", run: () => app.tagWrong(exam, rec) });
       } else {
@@ -221,22 +264,26 @@ export function openResultForm(app, opts = {}) {
           h("button", { class: "chip-btn", type: "button", "aria-pressed": kind === k ? "true" : "false",
             on: { click: () => { vals = collect(); delete vals.__outTouched; vals.outOf = undefined; kind = k; build(container); } } }, label))),
       kind === "routine" && examSel ? h("label", { class: "field" }, "কোন পরীক্ষা", examSel) : null,
+      kind === "course" ? h("div", { class: "chips", style: "padding:8px 0 0" }, Object.entries(L.COURSE_LABEL).map(([k, label]) =>
+        h("button", { class: "chip-btn", type: "button", "aria-pressed": courseKind === k ? "true" : "false",
+          on: { click: () => { vals = collect(); delete vals.__outTouched; vals.outOf = undefined; courseKind = k; if (k === "daily" && lectureSel.size > 1) { const f = [...lectureSel][0]; lectureSel.clear(); lectureSel.add(f); } build(container); } } }, label))) : null,
+      lecturePicker,
       subjSel ? h("label", { class: "field" }, "বিষয়", subjSel) : null,
       nameInp ? h("label", { class: "field" }, "পরীক্ষার নাম", nameInp) : null,
-      h("p", { class: "small muted", style: "margin-top:8px" }, kind === "other" ? "শুধু প্রাপ্ত নম্বর দিলেই চলবে। কোচিংয়ের উত্তরমালা ধরে হিসাব করা নম্বর দিলেও ঠিক আছে। এটা BCS-এর হিসাব থেকে আলাদা থাকবে।" : "শুধু প্রাপ্ত নম্বর দিলেই চলবে।"),
+      h("p", { class: "small muted", style: "margin-top:8px" }, kind === "course" && courseKind === "written" ? "রিটেন পরীক্ষায় নেগেটিভ মার্কিং নেই। প্রাপ্ত নম্বর আর মোট নম্বর দিন।" : kind === "other" ? "শুধু প্রাপ্ত নম্বর দিলেই চলবে। কোচিংয়ের উত্তরমালা ধরে হিসাব করা নম্বর দিলেও ঠিক আছে। এটা BCS-এর হিসাব থেকে আলাদা থাকবে।" : "শুধু প্রাপ্ত নম্বর দিলেই চলবে।"),
       h("div", { class: "inline" },
         h("label", { class: "field" }, "প্রাপ্ত নম্বর", score),
         h("label", { class: "field" }, "কতর মধ্যে (মোট)", outOf)),
       hint,
       h("details", { class: "more", open: hasOptional },
         h("summary", null, "আরও তথ্য দিলে বিশ্লেষণ ভালো হবে (ঐচ্ছিক)"),
-        h("div", { class: "form-grp" }, "প্রশ্নের হিসাব"),
-        h("div", { class: "inline" },
+        kind === "course" && courseKind === "written" ? null : h("div", { class: "form-grp" }, "প্রশ্নের হিসাব"),
+        kind === "course" && courseKind === "written" ? null : h("div", { class: "inline" },
           h("label", { class: "field" }, "সঠিক", right),
           h("label", { class: "field" }, "ভুল", wrong),
           h("label", { class: "field" }, "ছেড়েছি", skip)),
-        h("div", { class: "check-row" }, h("label", { class: "check-row", style: "margin:0" }, neg, "ভুলে নম্বর কাটা যায়, প্রতিটায়"), negRate),
-        note,
+        kind === "course" && courseKind === "written" ? null : h("div", { class: "check-row" }, h("label", { class: "check-row", style: "margin:0" }, neg, "ভুলে নম্বর কাটা যায়, প্রতিটায়"), negRate),
+        kind === "course" && courseKind === "written" ? null : note,
         h("div", { class: "form-grp" }, "সময় ও প্রতিযোগিতা"),
         h("div", { class: "inline" },
           h("label", { class: "field" }, "সময় (মিনিট)", timeMin),

@@ -493,3 +493,8 @@ dialog.modal::backdrop { background: rgba(0, 0, 0, .45); }
 .brandbar .search-btn{margin-left:auto}
 .brandbar .search-btn + .theme-btn{margin-left:0}
 .sr-main{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+/* course exam: lecture picker */
+.lec-pick details { border: 1px solid var(--line); border-radius: 12px; padding: 4px 12px; margin-top: 8px; }
+.lec-pick summary { cursor: pointer; padding: 8px 0; font-weight: 600; }
+.lec-pick .pick { margin: 0 0 10px; }

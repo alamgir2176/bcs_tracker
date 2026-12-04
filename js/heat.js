@@ -5,7 +5,7 @@
 // belongs to exactly one macro node). Reads and exam results of every routine that touches a node are combined here.
 // Routine pages keep their own per-routine counts; nothing in this file changes stored data.
 
-import { readList, examAttempts, attemptResult, verdictThresholds, effTopics, dayKey, DAY } from "./logic.js";
+import { readList, examAttempts, courseTestsFor, attemptResult, verdictThresholds, effTopics, dayKey, DAY } from "./logic.js";
 
 const HEAT_TARGET = 2;          // reads of a node that count as "well read" (settings.heatTarget overrides)
 const STALE_FACTOR = 3;         // a node not read for revisionDays × 3 is "stale"
@@ -79,7 +79,7 @@ function microStats(state, node, topicIds, ctx) {
   const seen = new Set(), atts = [];
   let misses = 0;
   for (const tid of topicIds) for (const ex of examsByTopic.get(tid) || []) {
-    for (const a of examAttempts(state, ex.id)) {
+    for (const a of [...examAttempts(state, ex.id), ...courseTestsFor(state, ex.id)]) {
       if (seen.has(a.id)) continue;
       seen.add(a.id);
       atts.push(a);
