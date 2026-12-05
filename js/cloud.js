@@ -27,6 +27,11 @@ function set(patch) { Object.assign(info, patch); for (const f of listeners) try
 export const status = () => ({ ...info });
 export function onStatus(f) { listeners.add(f); f({ ...info }); return () => listeners.delete(f); }
 export const wasSignedIn = () => { try { return localStorage.getItem(FLAG) === "1"; } catch { return false; } };
+const ACCESS = "sopanika-access";       // "account" (signed in) or "local" (no login, data only on this phone); empty = show the login page
+export const access = () => { try { return localStorage.getItem(ACCESS) || null; } catch { return null; } };
+export function setAccess(v) { try { v ? localStorage.setItem(ACCESS, v) : localStorage.removeItem(ACCESS); } catch { /* ignore */ } }
+export function continueLocal() { setAccess("local"); host && host.render(); }
+let leaving = false;                    // true while the person is signing out on purpose
 const flag = (on) => { try { on ? localStorage.setItem(FLAG, "1") : localStorage.removeItem(FLAG); } catch { /* ignore */ } };
 
 async function load() {
@@ -107,7 +112,13 @@ function watch() {
 
 async function onUser(u) {
   user = u;
-  if (!u) { if (unsub) { unsub(); unsub = null; } set({ status: "off", email: null, name: null, at: null, error: null }); return; }
+  if (!u) {
+    if (unsub) { unsub(); unsub = null; }
+    // an expired session keeps the app usable; only an explicit sign-out goes back to the login page
+    set({ status: "off", email: null, name: null, at: null, error: leaving ? null : (access() === "account" ? "লগইনের মেয়াদ শেষ হয়েছে। আবার লগইন করুন, ডেটা ফোনে আছে।" : null) });
+    return;
+  }
+  setAccess("account");
   set({ email: u.email, name: u.displayName });
   const st = host.getState();
   if (st.sync && st.sync.uid && st.sync.uid !== u.uid) {
@@ -117,6 +128,7 @@ async function onUser(u) {
   if (!st.sync || !st.sync.uid) S.stashPrevious(st);   // a safety copy before the very first merge
   await syncNow({ first: true });
   watch();
+  host.render();
 }
 
 /** Start: restore an earlier session (only loads Firebase if the person signed in before). */
@@ -151,13 +163,17 @@ export async function signIn() {
   }
 }
 
-export async function signOut() {
-  flag(false);
+export async function signOut({ wipe = false } = {}) {
+  leaving = true;
+  flag(false); setAccess(null);
   try { if (auth) await fb.signOut(auth); } catch { /* ignore */ }
   const st = host && host.getState();
   if (st && st.sync) { delete st.sync.uid; host.persist(); }
   user = null; if (unsub) { unsub(); unsub = null; }
   set({ status: "off", email: null, name: null, at: null, error: null });
+  leaving = false;
+  if (wipe) { S.wipeLocal(); location.reload(); return; }
+  host && host.render();
 }
 
 // sync again when the phone comes back online or the app is reopened

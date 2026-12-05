@@ -645,3 +645,15 @@ dialog.modal::backdrop { background: rgba(0, 0, 0, .45); }
 .cloud-dot{width:10px;height:10px;border-radius:50%;background:var(--grey);flex:none}
 .cloud-dot.ok{background:var(--green)}.cloud-dot.syncing{background:var(--yellow)}.cloud-dot.offline{background:var(--grey)}.cloud-dot.error{background:var(--red)}
 .cloud-err{color:var(--red);margin-top:8px}
+
+/* login page */
+.gate{min-height:100dvh;display:grid;place-items:center;padding:24px 16px}
+.gate-card{width:100%;max-width:380px;text-align:center;display:grid;justify-items:center;gap:8px}
+.gate-name{font-size:30px;margin:8px 0 0}
+.gate-tag{color:var(--muted);margin:0}
+.gate-sub{margin:10px 0 14px;max-width:32ch;line-height:1.6}
+.gate-btn{width:100%;min-height:48px;font-size:16px}
+.gate-msg{min-height:20px;margin:4px 0 0}
+.gate-alt{display:grid;gap:6px;justify-items:center;margin-top:18px}
+.linkbtn{background:none;border:0;padding:8px;color:var(--accent,var(--ink));font:inherit;text-decoration:underline;cursor:pointer;min-height:40px}
+.linkbtn.danger{color:var(--red)}

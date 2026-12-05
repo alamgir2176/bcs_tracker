@@ -533,6 +533,13 @@ export function importJSON(text) {
   return { state: normalize(s) };
 }
 
+/** Remove everything this app stored on the device (used by "sign out and clear this phone"). */
+export function wipeLocal() {
+  const store = ls();
+  if (!store) return;
+  try { for (const k of Object.keys(store)) if (k.startsWith(STORAGE_KEY) || k === "sopanika-access" || k === "sopanika-cloud") store.removeItem(k); } catch { /* ignore */ }
+}
+
 /** Keep a copy of the current data before a restore, so a wrong import is reversible. */
 export function stashPrevious(state) {
   const store = ls();

@@ -122,10 +122,40 @@ function go(hash) {
 
 /* ======================= render shell ======================= */
 
+function gateScreen() {
+  const file = h("input", { type: "file", accept: "application/json,.json", style: "display:none", on: { change: async (e) => {
+    const f = e.target.files[0]; e.target.value = "";
+    if (f && await restoreFromFile(f)) Cloud.continueLocal();
+  } } });
+  const msg = h("p", { class: "gate-msg small", role: "status" });
+  const btn = h("button", { class: "btn primary gate-btn", type: "button", on: { click: () => Cloud.signIn() } }, "Google দিয়ে লগইন");
+  const off = Cloud.onStatus((st) => {
+    if (!btn.isConnected && btn.dataset.ready) { off(); return; }
+    btn.disabled = st.status === "syncing";
+    btn.textContent = st.status === "syncing" ? "অপেক্ষা করুন…" : "Google দিয়ে লগইন";
+    msg.textContent = st.error || "";
+    msg.classList.toggle("cloud-err", !!st.error);
+  });
+  btn.dataset.ready = "1";
+  return h("main", { class: "gate" },
+    h("div", { class: "gate-card" },
+      logo(72),
+      h("h1", { class: "gate-name" }, BRAND.name),
+      h("p", { class: "gate-tag" }, BRAND.tagline),
+      h("p", { class: "small muted gate-sub" }, "নিজের রুটিন ধরে পড়া, পরীক্ষা আর অগ্রগতি এক জায়গায় ট্র্যাক করুন। লগইন করলে ফোন, কম্পিউটার যেকোনো জায়গায় একই ডেটা পাবেন।"),
+      btn, msg,
+      h("div", { class: "gate-alt" },
+        h("button", { class: "linkbtn", type: "button", on: { click: () => Cloud.continueLocal() } }, "লগইন ছাড়া চালান"),
+        h("span", { class: "tiny muted" }, "ডেটা শুধু এই ফোনে থাকবে। পরে চাইলে লগইন করা যাবে।"),
+        h("button", { class: "linkbtn", type: "button", on: { click: () => file.click() } }, "ব্যাকআপ ফাইল থেকে শুরু করুন"),
+        file)));
+}
+
 function render() {
   const r = route();
   const app = root();
   clear(app);
+  if (!Cloud.access()) { app.append(gateScreen()); return; }
   if (!state.routines.length && !state.settings.seeded) {
     app.append(h("div", { class: "empty" }, "রুটিন লোড হচ্ছে…"));
     return;
@@ -1387,15 +1417,10 @@ function addRoutineModal() {
     const name = h("input", { class: "input", placeholder: "যেমন: ১০ দিনের ক্র্যাশ কোর্স" });
     const days = h("input", { class: "input", type: "number", min: "1", inputMode: "numeric", value: "30" });
     const file = h("input", { type: "file", accept: "application/json,.json", style: "display:none", on: { change: async (e) => {
-      const f = e.target.files[0];
-      e.target.value = "";
-      if (!f) return;
-      let obj;
-      try { obj = JSON.parse(await f.text()); } catch { toast("ফাইলটা পড়া গেল না"); return; }
-      const res = S.addPack(state, obj);
-      if (res.error) { toast(res.error); return; }
-      close(); persist(); render(); toast(`“${res.routine.name}” যোগ হলো`);
-    } } });
+    const f = e.target.files[0];
+    e.target.value = "";
+    if (f) await restoreFromFile(f);
+  } } });
     return h("div", null,
       h("h2", null, "নতুন রুটিন"),
       h("div", { class: "form-grp" }, "তৈরি রুটিন"),
@@ -1443,7 +1468,7 @@ function cloudCard() {
     box.append(h("h2", null, "অ্যাকাউন্ট ও সিঙ্ক"));
     if (!st.email) {
       box.append(
-        h("p", { class: "small muted" }, "লগইন করলে ডেটা আপনার অ্যাকাউন্টে জমা থাকে। ফোন, কম্পিউটার যেকোনো জায়গা থেকে খুললে একই ডেটা পাবেন। লগইন ছাড়াও অ্যাপ আগের মতো চলবে।"),
+        h("p", { class: "small muted" }, "এখন লগইন ছাড়া চলছে, ডেটা শুধু এই ফোনে। লগইন করলে ডেটা আপনার অ্যাকাউন্টে জমা থাকবে, ফোন-কম্পিউটার যেকোনো জায়গায় একই ডেটা পাবেন।"),
         h("div", { class: "row wrap", style: "margin-top:10px" }, h("button", { class: "btn primary", type: "button", on: { click: () => Cloud.signIn() } }, "Google দিয়ে লগইন")),
         st.error ? h("p", { class: "small cloud-err" }, st.error) : null);
       return;
@@ -1455,11 +1480,33 @@ function cloudCard() {
       st.error ? h("p", { class: "small cloud-err" }, st.error) : null,
       h("div", { class: "row wrap" },
         h("button", { class: "btn", type: "button", on: { click: () => Cloud.syncNow() } }, "এখনই সিঙ্ক"),
-        h("button", { class: "btn", type: "button", on: { click: async () => { if (await confirmModal({ title: "লগআউট করবেন?", text: "এই ফোনের ডেটা ফোনেই থাকবে। আবার লগইন না করা পর্যন্ত নতুন বদল সার্ভারে যাবে না।", okLabel: "লগআউট" })) Cloud.signOut(); } } }, "লগআউট")));
+        h("button", { class: "btn", type: "button", on: { click: async () => { if (await confirmModal({ title: "লগআউট করবেন?", text: "এই ফোনের ডেটা ফোনেই থাকবে। লগইন পেইজ আবার আসবে, সেখান থেকে লগইন ছাড়াও ঢুকতে পারবেন।", okLabel: "লগআউট" })) Cloud.signOut(); } } }, "লগআউট")),
+      h("button", { class: "linkbtn danger", type: "button", style: "margin-top:10px", on: { click: async () => {
+        if (st.status !== "ok") { toast("আগে সিঙ্ক শেষ হতে দিন, নইলে নতুন বদল হারাতে পারে।"); return; }
+        if (await confirmModal({ title: "ফোন থেকে ডেটা মুছবেন?", text: "লগআউট হয়ে এই ফোনের সব ডেটা মুছে যাবে। আপনার অ্যাকাউন্টে ডেটা থাকবে, লগইন করলে ফিরে পাবেন। যে ফোন অন্য কেউ ব্যবহার করে সেখানে এটা কাজে লাগে।", okLabel: "মুছুন", danger: true })) Cloud.signOut({ wipe: true });
+      } } }, "লগআউট করে এই ফোন থেকে ডেটা মুছুন"));
   };
   const off = Cloud.onStatus((st) => { if (!box.isConnected && box.dataset.ready) { off(); return; } paint(st); });
   box.dataset.ready = "1";
   return box;
+}
+
+/** Replace the data with a backup file. Returns true when it was restored. */
+async function restoreFromFile(f) {
+  const res = S.importJSON(await f.text());
+  if (res.error) { toast(res.error); return false; }
+  const ok = await confirmModal({
+    title: "ব্যাকআপ থেকে ফেরাবেন?",
+    text: `এখনকার সব ডাটা এই ফাইলের ডাটা দিয়ে বদলে যাবে (${toBn(res.state.routines.length)}টা রুটিন)। বদলানোর আগে এখনকারটার একটা কপি ব্রাউজারে রাখা হবে।`,
+    okLabel: "ফেরান", danger: true,
+  });
+  if (!ok) return false;
+  S.stashPrevious(state);
+  state = res.state;
+  state.settings.seeded = true;
+  S.touchAll(state);               // a restore must beat older copies in the cloud
+  persist(); render(); toast("ডাটা ফিরে এসেছে");
+  return true;
 }
 
 function backupCard() {
