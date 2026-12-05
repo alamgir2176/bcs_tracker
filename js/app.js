@@ -8,7 +8,8 @@ import * as H from "./heat.js";
 import { searchAll, normalize } from "./search.js";
 import * as Cloud from "./cloud.js";
 import * as N from "./notify.js";
-import { toolsScreen, todayToolsCard, studyTimeCard, TOOL_NAME } from "./tools.js";
+import { toolsScreen, todayToolsCard, studyTimeCard, widgetNode, WIDGETS, DEFAULT_WIDGETS, TOOL_NAME } from "./tools.js";
+import { studyByDay, totalDue, fmtMins } from "./tools-data.js";
 
 const { toBn, pctText, formatMarks, fmtDate, dayKey } = L;
 const PACK_URL = "data/important-topics.json";
@@ -212,6 +213,12 @@ function myName() { return N.personName(state, Cloud.status().name); }
 function runNotify() {
   if (!state || !Cloud.access()) return;
   const items = N.evaluate(state, notif, { now: now(), name: myName(), usageMins: N.usageToday(localStorage, now()) });
+  try {
+    const t = JSON.parse(localStorage.getItem("sopanika-timer") || "null");
+    if (t && t.mode === "focus" && t.pausedLeft == null && (t.done || t.endAt <= Date.now()) && !notif.seen["timer:" + t.startedAt] && !N.hasOff(state, "study")) {
+      items.push({ id: "timer:" + t.startedAt, kind: "study", title: "টাইমার শেষ", text: `${myName() ? myName() + ", " : ""}${toBn(t.planned)} মিনিটের সেশন শেষ। জমা করতে সরঞ্জামের টাইমার খুলুন।`, go: "tools/timer" });
+    }
+  } catch { /* unreadable timer */ }
   if (items.length) { N.addItems(notif, items, now()); N.saveList(localStorage, notif); }
   paintBadge();
 }
@@ -392,20 +399,76 @@ function weekDots() {
   return out;
 }
 
+/** Distinct topics read on each of the last 7 days, oldest first. */
+function weekBars() {
+  const per = new Map();
+  for (const [tid, l] of Object.entries(state.reads)) for (const ts of l) { const k = dayKey(ts); if (!per.has(k)) per.set(k, new Set()); per.get(k).add(tid); }
+  const out = [];
+  for (let i = 6; i >= 0; i--) { const ts = now() - i * L.DAY; out.push({ n: (per.get(dayKey(ts)) || new Set()).size, today: i === 0, wd: WD[new Date(ts).getDay()] }); }
+  return out;
+}
+
+/** Days in a row (ending today, or yesterday if nothing is read yet today) with at least one read. */
+function readStreakDays() {
+  const days = new Set();
+  for (const l of Object.values(state.reads)) for (const ts of l) days.add(dayKey(ts));
+  let k = dayKey(now()), n = 0;
+  if (!days.has(k)) k = L.addDays(k, -1);
+  while (days.has(k)) { n++; k = L.addDays(k, -1); }
+  return n;
+}
+
 function todayHero(rs) {
   const { goal, done } = todayTotals(rs);
-  const dots = weekDots();
+  const bars = weekBars(), max = Math.max(3, ...bars.map((b) => b.n));
   const finished = goal > 0 && done >= goal;
-  return h("section", { class: "card hero" },
-    h("div", { class: "hero-top" },
+  return h("section", { class: "hero2" },
+    h("div", { class: "hero2-top" },
       h("div", null,
-        h("div", { class: "hero-k" }, "আজকের লক্ষ্য"),
-        h("div", { class: "hero-n" }, toBn(done), h("span", null, ` / ${toBn(goal)} টা`)),
-        h("div", { class: "small muted" }, !goal ? "আজকের জন্য কিছু নেই" : finished ? "আজকের পড়া শেষ, চাইলে আরও পড়ুন" : `আরও ${toBn(goal - done)}টা বাকি`)),
-      h("button", { class: "btn primary", type: "button", on: { click: () => go("today") } }, finished ? "তালিকা দেখুন" : "পড়া শুরু করুন")),
-    goal ? h("div", { class: "bar", style: "margin-top:12px" }, h("i", { class: "a", style: `width:${Math.min(100, (done / goal) * 100)}%` })) : null,
-    h("div", { class: "week", role: "img", "aria-label": `গত ৭ দিনে ${dots.filter((d) => d.on).length} দিন পড়েছেন` },
-      dots.map((d) => h("span", { class: "wk" + (d.on ? " on" : "") + (d.today ? " today" : "") }, h("i"), h("b", null, d.wd)))));
+        h("div", { class: "hero2-k" }, "আজকের লক্ষ্য"),
+        h("div", { class: "hero2-n" }, toBn(done), h("span", null, ` / ${toBn(goal)} টা`)),
+        h("div", { class: "hero2-s" }, !goal ? "আজকের জন্য কিছু নেই" : finished ? "আজকের পড়া শেষ, চাইলে আরও পড়ুন" : `আরও ${toBn(goal - done)}টা বাকি`)),
+      h("button", { class: "btn gold", type: "button", on: { click: () => go("today") } }, finished ? "তালিকা দেখুন" : "পড়া শুরু করুন")),
+    goal ? h("div", { class: "hero2-bar" }, h("i", { style: `width:${Math.min(100, (done / goal) * 100)}%` })) : null,
+    h("div", { class: "stairs", role: "img", "aria-label": `গত ৭ দিনে ${toBn(bars.filter((b) => b.n).length)} দিন পড়েছেন` },
+      bars.map((b, i) => h("div", { class: "stair" + (b.today ? " today" : "") + (b.n ? "" : " empty") }, h("i", { style: `height:${b.n ? Math.max(18, Math.round((b.n / max) * 100)) : 10 + i * 4}%` }), h("b", null, b.wd)))));
+}
+
+function quickStats() {
+  const streak = readStreakDays(), mins = studyByDay(state, 1)[0].mins, due = totalDue(state);
+  const tile = (n, label, to) => h("button", { class: "qs", type: "button", on: { click: () => go(to) } }, h("b", null, n), h("span", null, label));
+  return h("div", { class: "qstats" }, tile(toBn(streak), "দিন টানা", "analysis"), tile(mins ? fmtMins(mins, toBn).replace(" মিনিট", "মি.").replace(" ঘণ্টা ", "ঘ. ") : "০", "আজ পড়ার সময়", "tools/timer"), tile(toBn(due), "কার্ড রিভিউ", "tools/flash"));
+}
+
+function widgetsSection() {
+  const ids = (state.settings.homeWidgets || DEFAULT_WIDGETS).filter((id) => WIDGETS.some(([w]) => w === id));
+  const ctx = toolsCtx();
+  return h("section", { class: "widgets" },
+    h("div", { class: "spread", style: "margin:4px 0 8px" }, h("h2", { style: "margin:0" }, "আমার উইজেট"), h("button", { class: "btn small", type: "button", on: { click: editWidgets } }, ids.length ? "সাজান" : "+ উইজেট যোগ")),
+    ids.length ? h("div", { class: "wgrid" }, ids.map((id) => widgetNode(ctx, id))) : h("p", { class: "small muted" }, "সরঞ্জাম থেকে কাজ, কাউন্টডাউন, কার্ড রিভিউ ইত্যাদি এখানে রাখতে পারেন।"));
+}
+
+function editWidgets() {
+  const on = (state.settings.homeWidgets || DEFAULT_WIDGETS).filter((id) => WIDGETS.some(([w]) => w === id));
+  let order = [...on, ...WIDGETS.map(([id]) => id).filter((id) => !on.includes(id))];
+  const checked = new Set(on);
+  openModal((close) => {
+    const list = h("div", { class: "wedit" });
+    const paint = () => {
+      clear(list);
+      order.forEach((id, i) => {
+        const label = WIDGETS.find(([w]) => w === id)[1];
+        const cb = h("input", { type: "checkbox", checked: checked.has(id), on: { change: () => { cb.checked ? checked.add(id) : checked.delete(id); } } });
+        const mv = (d) => { const j = i + d; if (j < 0 || j >= order.length) return; [order[i], order[j]] = [order[j], order[i]]; paint(); };
+        list.append(h("div", { class: "trow" }, h("label", { class: "check-row grow", style: "margin:0" }, cb, label),
+          h("button", { class: "btn ghost small", type: "button", "aria-label": "উপরে", disabled: i === 0, on: { click: () => mv(-1) } }, "↑"),
+          h("button", { class: "btn ghost small", type: "button", "aria-label": "নিচে", disabled: i === order.length - 1, on: { click: () => mv(1) } }, "↓")));
+      });
+    };
+    paint();
+    return h("div", null, h("h2", null, "হোমের উইজেট"), h("p", { class: "small muted" }, "টিক দিন, ওঠানামা করিয়ে সাজান। সরঞ্জামের যেকোনো কিছু এখানে রাখা যায়।"), list,
+      h("div", { class: "modal-actions" }, h("button", { class: "btn primary", type: "button", on: { click: () => { close(); commit(() => { state.settings.homeWidgets = order.filter((id) => checked.has(id)); }); } } }, "সংরক্ষণ")));
+  });
 }
 
 /** One line per routine when several are shown at once; tap to open it in full. */
@@ -448,7 +511,7 @@ function homeScreen() {
   const idx = buildIndex();
   const side = h("div", { class: "col" });
   const main = h("div", { class: "col" });
-  main.append(todayHero(rs));
+  main.append(todayHero(rs), quickStats(), widgetsSection());
   if (rs.length === 1) main.append(homeCard(rs[0], idx));
   else main.append(h("div", { class: "hlist" }, rs.map((r) => homeRow(r))));
   const ins = L.insights(state).slice(0, 2);

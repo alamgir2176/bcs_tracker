@@ -4,9 +4,9 @@
 
 import { dayKey, addDays, uid, DAY } from "./logic.js";
 
-export const LIMITS = { tasks: 3000, countdowns: 300, notes: 1000, roadmaps: 200, sessions: 8000, steps: 300, noteChars: 20000, title: 300 };
+export const LIMITS = { decks: 200, cards: 2500, cardChars: 400, tasks: 3000, countdowns: 300, notes: 1000, roadmaps: 200, sessions: 8000, steps: 300, noteChars: 20000, title: 300 };
 const clip = (s, n) => String(s ?? "").slice(0, n);
-const COLLS = ["tasks", "countdowns", "notes", "roadmaps", "sessions"];
+const COLLS = ["tasks", "countdowns", "notes", "roadmaps", "sessions", "decks", "cards"];
 
 export function ensureCollections(state) {
   for (const k of COLLS) if (!Array.isArray(state[k])) state[k] = [];
@@ -17,7 +17,8 @@ export function ensureCollections(state) {
 
 export function seedTools(state, now = Date.now()) {
   ensureCollections(state);
-  if (state.settings.toolsSeeded) return false;
+  const flash = seedFlash(state, now);
+  if (state.settings.toolsSeeded) return flash;
   state.settings.toolsSeeded = true;
   const t = dayKey(now);
   const has = (coll, id) => state[coll].some((x) => x.id === id);
@@ -34,6 +35,16 @@ export function seedTools(state, now = Date.now()) {
     { id: "s4", title: "দুর্বল টপিকের রিভিশন", date: addDays(t, 90), done: false },
     { id: "s5", title: "শেষ প্রস্তুতি ও পরীক্ষা", date: addDays(t, 120), done: false },
   ] });
+  return true;
+}
+
+function seedFlash(state, now) {
+  if (state.settings.flashSeeded) return false;
+  state.settings.flashSeeded = true;
+  const t = dayKey(now);
+  if (!state.decks.some((d) => d.id === "seed-deck-1")) state.decks.push({ id: "seed-deck-1", title: "নমুনা: ইংরেজি শব্দ", createdAt: now });
+  const words = [["Ephemeral", "ক্ষণস্থায়ী"], ["Candid", "স্পষ্টবাদী, অকপট"], ["Prudent", "বিচক্ষণ"], ["Obsolete", "অচল, সেকেলে"], ["Benevolent", "পরোপকারী"]];
+  words.forEach(([front, back], i) => { if (!state.cards.some((c) => c.id === "seed-card-" + i)) state.cards.push({ id: "seed-card-" + i, deck: "seed-deck-1", front, back, box: 0, due: t, reps: 0, lapses: 0, createdAt: now }); });
   return true;
 }
 
@@ -213,3 +224,73 @@ export function fmtMins(m, bn) {
   if (!h) return `${f(r)} মিনিট`;
   return r ? `${f(h)} ঘণ্টা ${f(r)} মিনিট` : `${f(h)} ঘণ্টা`;
 }
+
+/* ---------- flashcards ---------- */
+
+const BOX_DAYS = [0, 1, 3, 7, 16, 35, 70];           // days until the next review, by box (box 0 = new or just forgotten)
+export const GRADES = [["again", "ভুল"], ["hard", "কঠিন"], ["good", "ঠিক"], ["easy", "সহজ"]];
+
+export function addDeck(state, title, now = Date.now()) {
+  ensureCollections(state);
+  const name = clip(title, LIMITS.title).trim();
+  if (!name || state.decks.length >= LIMITS.decks) return null;
+  const d = { id: uid("dk-"), title: name, createdAt: now };
+  state.decks.push(d);
+  return d;
+}
+
+export function addCard(state, deckId, front, back, now = Date.now()) {
+  ensureCollections(state);
+  const f = clip(front, LIMITS.cardChars).trim(), b = clip(back, LIMITS.cardChars).trim();
+  if (!f || !b || state.cards.length >= LIMITS.cards || !state.decks.some((d) => d.id === deckId)) return null;
+  const c = { id: uid("cd-"), deck: deckId, front: f, back: b, box: 0, due: dayKey(now), reps: 0, lapses: 0, createdAt: now };
+  state.cards.push(c);
+  return c;
+}
+
+/** "front | back" per line (tab, "|" or ";" also work, and a CSV with two columns). Returns { added, skipped }. */
+export function importCards(state, deckId, text, now = Date.now()) {
+  let added = 0, skipped = 0;
+  for (const raw of String(text || "").split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line) continue;
+    const m = line.match(/^(.*?)\s*(?:\t|\||;|,)\s*(.+)$/);
+    if (m && addCard(state, deckId, m[1], m[2], now)) added++; else skipped++;
+  }
+  return { added, skipped };
+}
+
+export function removeDeck(state, deckId) {
+  state.decks = state.decks.filter((d) => d.id !== deckId);
+  state.cards = state.cards.filter((c) => c.deck !== deckId);
+}
+
+/** cards due today or earlier, oldest due first; new cards (reps 0) are capped so a big import does not flood one day */
+export function dueCards(state, deckId = null, now = Date.now(), newLimit = 20) {
+  const today = dayKey(now);
+  const all = (state.cards || []).filter((c) => (!deckId || c.deck === deckId) && c.due <= today);
+  const seen = all.filter((c) => c.reps > 0).sort((a, b) => a.due.localeCompare(b.due) || a.createdAt - b.createdAt);
+  const fresh = all.filter((c) => c.reps === 0).sort((a, b) => a.createdAt - b.createdAt).slice(0, newLimit);
+  return [...seen, ...fresh];
+}
+
+/** Move a card after an answer. `again` keeps it due today so the session shows it once more. */
+export function gradeCard(card, grade, now = Date.now()) {
+  const today = dayKey(now);
+  card.reps = (card.reps || 0) + 1;
+  card.last = now;
+  if (grade === "again") { card.box = 0; card.lapses = (card.lapses || 0) + 1; card.due = today; return card; }
+  const step = grade === "easy" ? 2 : grade === "good" ? 1 : 0;
+  card.box = Math.min(BOX_DAYS.length - 1, (card.box || 0) + step);
+  const days = grade === "hard" ? Math.max(1, Math.round(BOX_DAYS[card.box] / 2)) : Math.max(1, BOX_DAYS[card.box]);
+  card.due = addDays(today, days);
+  return card;
+}
+
+export function deckStats(state, deckId, now = Date.now()) {
+  const cards = (state.cards || []).filter((c) => c.deck === deckId);
+  const today = dayKey(now);
+  return { total: cards.length, due: cards.filter((c) => c.due <= today).length, fresh: cards.filter((c) => !c.reps).length, mature: cards.filter((c) => (c.box || 0) >= 4).length };
+}
+
+export function totalDue(state, now = Date.now()) { return dueCards(state, null, now).length; }

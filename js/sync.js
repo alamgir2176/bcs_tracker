@@ -7,7 +7,7 @@
 // Reads are a list of timestamps per topic: merging is a union, an undo leaves a tombstone for that one timestamp.
 
 const DAY = 864e5;
-const COLL = { routines: "routine", exams: "exam", attempts: "attempt", tests: "test", tasks: "task", countdowns: "cd", notes: "note", roadmaps: "road", sessions: "sess" };
+const COLL = { routines: "routine", exams: "exam", attempts: "attempt", tests: "test", tasks: "task", countdowns: "cd", notes: "note", roadmaps: "road", sessions: "sess", decks: "deck", cards: "card" };
 const KV = ["today", "skipped"];          // per-routine objects: last writer wins
 const TOMB_KEEP = 120 * DAY;
 
@@ -183,6 +183,8 @@ export function merge(local, remote) {
   out.exams = out.exams.filter((e) => rids.has(e.routineId));
   const eids = new Set(out.exams.map((e) => e.id));
   out.attempts = out.attempts.filter((a) => eids.has(a.examId));
+  const dids = new Set((out.decks || []).map((d) => d.id));
+  out.cards = (out.cards || []).filter((c) => dids.has(c.deck));
   for (const f of KV) for (const rid of Object.keys(out[f])) if (!rids.has(rid)) delete out[f][rid];
 
   out.sync = { ...ls, u, tomb };

@@ -7,7 +7,7 @@ import { toBn, fmtDate, dayKey } from "./logic.js";
 import * as T from "./tools-data.js";
 
 export const TOOL_TABS = [
-  ["glance", "এক নজরে"], ["tasks", "কাজ"], ["countdown", "কাউন্টডাউন"], ["road", "রোডম্যাপ"], ["notes", "নোট"], ["timer", "টাইমার"],
+  ["glance", "এক নজরে"], ["tasks", "কাজ"], ["countdown", "কাউন্টডাউন"], ["road", "রোডম্যাপ"], ["notes", "নোট"], ["flash", "ফ্ল্যাশকার্ড"], ["timer", "টাইমার"],
 ];
 export const TOOL_NAME = "সরঞ্জাম";
 
@@ -18,11 +18,14 @@ const sj = (id) => (BLUEPRINT.find((b) => b.id === id) || {}).short || id || "�
 /* ---------- small shared pieces ---------- */
 
 let liveFns = [], liveId = null;
+function runLive() { for (const f of liveFns) { try { f(); } catch { /* a detached node */ } } }
 function startLive() {
   if (liveId) return;
+  // nothing runs while the page is hidden (screen off, other app): the clocks are computed from timestamps, so they catch up on return
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && document.querySelector(".page-tools")) runLive(); });
   liveId = setInterval(() => {
-    if (!document.querySelector(".page-tools")) { clearInterval(liveId); liveId = null; return; }
-    for (const f of liveFns) { try { f(); } catch { /* a detached node */ } }
+    if (!document.querySelector(".page-tools")) { clearInterval(liveId); liveId = null; setWake(false); return; }
+    if (!document.hidden) runLive();
   }, 1000);
 }
 
@@ -265,6 +268,42 @@ function roadPanel(c) {
 
 /* ---------- study timer ---------- */
 
+const SVGNS = "http://www.w3.org/2000/svg";
+const svg = (name, attrs = {}) => { const e = document.createElementNS(SVGNS, name); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; };
+
+/** A watch-like dial: minute ticks, a progress arc, and a small dot that moves once a second. Only attributes change per tick. */
+function makeDial(size = 220) {
+  const r = size / 2, arcR = r - 16, circ = 2 * Math.PI * arcR;
+  const root = svg("svg", { viewBox: `0 0 ${size} ${size}`, width: size, height: size, class: "dial", "aria-hidden": "true" });
+  root.append(svg("circle", { cx: r, cy: r, r: r - 3, class: "dial-bezel" }));
+  for (let i = 0; i < 60; i++) {
+    const big = i % 5 === 0, a = (i * 6 * Math.PI) / 180, r1 = r - 8, r2 = r1 - (big ? 9 : 4);
+    root.append(svg("line", { x1: r + r1 * Math.sin(a), y1: r - r1 * Math.cos(a), x2: r + r2 * Math.sin(a), y2: r - r2 * Math.cos(a), class: big ? "dial-tick big" : "dial-tick" }));
+  }
+  root.append(svg("circle", { cx: r, cy: r, r: arcR - 8, class: "dial-face" }));
+  const arc = svg("circle", { cx: r, cy: r, r: arcR - 8, class: "dial-arc", "stroke-dasharray": `0 ${2 * Math.PI * (arcR - 8)}`, transform: `rotate(-90 ${r} ${r})` });
+  const hand = svg("circle", { cx: r, cy: r - (r - 8), r: 4.5, class: "dial-dot" });
+  root.append(arc, hand);
+  const c2 = 2 * Math.PI * (arcR - 8);
+  return { el: root, set(frac, secs) {
+    arc.setAttribute("stroke-dasharray", `${Math.max(0, Math.min(1, frac)) * c2} ${c2}`);
+    const a = (secs * 6 * Math.PI) / 180, rr = r - 8;
+    hand.setAttribute("cx", r + rr * Math.sin(a)); hand.setAttribute("cy", r - rr * Math.cos(a));
+  } };
+}
+
+/** Keep the screen on only when the person asks for it (it costs battery); released as soon as the timer stops. */
+let wakeSentinel = null;
+async function setWake(on) {
+  try {
+    if (!on) { await wakeSentinel?.release(); wakeSentinel = null; return; }
+    if (wakeSentinel || !("wakeLock" in navigator) || document.hidden) return;
+    wakeSentinel = await navigator.wakeLock.request("screen");
+    wakeSentinel.addEventListener("release", () => { wakeSentinel = null; });
+  } catch { wakeSentinel = null; }
+}
+const awakePref = () => { try { return localStorage.getItem("sopanika-awake") === "1"; } catch { return false; } };
+
 function timerPanel(c) {
   let tm = readTimer();
   const subject = h("select", { class: "input", "aria-label": "বিষয়" }, h("option", { value: "" }, "সাধারণ"), ...BLUEPRINT.map((b) => h("option", { value: b.id }, b.name)));
@@ -272,8 +311,9 @@ function timerPanel(c) {
   subject.addEventListener("change", () => { c.ui.timerSubject = subject.value; if (tm) { tm.subject = subject.value; writeTimer(tm); } });
   const mins = h("input", { class: "input", type: "number", min: 1, max: 240, value: c.ui.timerMins || 25, "aria-label": "মিনিট", style: "max-width:90px" });
 
-  const face = h("div", { class: "tm-face" }), sub = h("div", { class: "tm-sub" });
-  const ringBox = h("div", { class: "tm-ring" }, face, sub);
+  const dial = makeDial(220);
+  const faceEl = h("div", { class: "tm-face" }), subEl = h("div", { class: "tm-sub" });
+  const ringBox = h("div", { class: "tm-ring" }, dial.el, h("div", { class: "tm-in" }, faceEl, subEl));
   const ctl = h("div", { class: "row wrap", style: "justify-content:center;margin-top:12px" });
 
   const left = () => (tm ? (tm.pausedLeft != null ? tm.pausedLeft : Math.max(0, tm.endAt - Date.now())) : 0);
@@ -302,17 +342,19 @@ function timerPanel(c) {
   }
 
   function tick() {
-    clear(ringBox);
-    const total = tm ? (tm.mode === "break" ? tm.planned : tm.planned) * 60000 : (Number(mins.value) || 25) * 60000;
+    const total = (tm ? tm.planned : Number(mins.value) || 25) * 60000;
     const l = tm ? left() : total;
-    ringBox.append(ring(tm ? 1 - l / total : 0, 190, "টাইমার"));
-    const inner = h("div", { class: "tm-in" }, h("div", { class: "tm-face" }, mmss(l)), h("div", { class: "tm-sub" }, !tm ? "প্রস্তুত" : tm.done ? "শেষ!" : tm.mode === "break" ? "বিরতি" : tm.pausedLeft != null ? "থেমে আছে" : sj(tm.subject)));
-    ringBox.append(inner);
-    document.title = tm && !tm.done && tm.pausedLeft == null ? `${mmss(l)} · সোপানিকা` : "সোপানিকা: BCS প্রস্তুতি ট্র্যাকার, ধাপে ধাপে প্রস্তুতি";
-    if (tm && !tm.done && tm.pausedLeft == null && l <= 0) {
+    dial.set(tm ? 1 - l / total : 0, tm && tm.pausedLeft == null && !tm.done ? new Date().getSeconds() : 0);
+    faceEl.textContent = mmss(l);
+    subEl.textContent = !tm ? "প্রস্তুত" : tm.done ? "শেষ!" : tm.mode === "break" ? "বিরতি" : tm.pausedLeft != null ? "থেমে আছে" : sj(tm.subject);
+    const running = tm && !tm.done && tm.pausedLeft == null;
+    document.title = running ? `${mmss(l)} · সোপানিকা` : "সোপানিকা: BCS প্রস্তুতি ট্র্যাকার, ধাপে ধাপে প্রস্তুতি";
+    if (running && l <= 0) {
+      setWake(false);
       if (tm.mode === "focus") { tm.done = true; writeTimer(tm); beep(); drawCtl(); }
       else { writeTimer(null); tm = null; beep(); c.render(); }
     }
+    setWake(!!running && awakePref());
   }
   if (tm && !tm.done && tm.pausedLeft == null && tm.endAt <= Date.now() && tm.mode === "focus") { tm.done = true; writeTimer(tm); }
   liveFns.push(() => { if (ringBox.isConnected) tick(); });
@@ -325,29 +367,163 @@ function timerPanel(c) {
   return h("div", { class: "masonry" },
     h("div", { class: "card tm-card" }, ringBox, ctl,
       !tm ? h("div", { class: "tm-set" }, presets, h("div", { class: "inline" }, field("বিষয়", subject), field("মিনিট", mins))) : h("div", { class: "tm-set" }, field("বিষয়", subject)),
-      h("p", { class: "tiny muted", style: "text-align:center;margin-top:10px" }, "ট্যাব খোলা না থাকলেও সময় চলে। আবার খুললে বাকি সময় দেখাবে।")),
+      h("label", { class: "check-row", style: "justify-content:center;margin-top:12px" }, h("input", { type: "checkbox", checked: awakePref(), on: { change: (e) => { try { localStorage.setItem("sopanika-awake", e.target.checked ? "1" : "0"); } catch { /* private mode */ } tick(); } } }), "চলার সময় স্ক্রিন জাগিয়ে রাখুন"),
+      h("p", { class: "tiny muted", style: "text-align:center;margin-top:6px" }, "স্ক্রিন বন্ধ হলে বা অন্য অ্যাপে গেলেও সময় ঠিকই চলে, কিন্তু ঘণ্টা বাজে না। আবার খুললে বাকি সময় বা \"শেষ\" দেখাবে। স্ক্রিন জাগিয়ে রাখলে ব্যাটারি বেশি খরচ হয়, তাই বন্ধ রাখা আছে।")),
     h("div", { class: "card" }, h("h2", null, "আজকের পড়া"),
       h("div", { class: "tm-today" }, h("b", null, T.fmtMins(today, toBn)), h("span", { class: "muted small" }, `ধারাবাহিক ${toBn(T.studyStreak(c.state))} দিন (দিনে ২০ মিনিট+)`)),
       recent.length ? h("div", { class: "sess" }, ...recent.map((s) => h("div", { class: "spread small" }, h("span", null, `${sj(s.subject)} · ${T.fmtMins(s.mins, toBn)}`), h("span", { class: "muted tiny" }, new Date(s.at).toLocaleString("bn-BD", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })),
         h("button", { class: "btn ghost small", type: "button", "aria-label": "সেশন মুছুন", on: { click: () => removeWithUndo(c, "sessions", s) } }, "✕")))) : h("p", { class: "small muted" }, "এখনো কোনো সেশন নেই। টাইমার চালিয়ে পড়লে এখানে জমা হবে, বিশ্লেষণেও আসবে।")));
 }
 
+/* ---------- flashcards ---------- */
+
+const shuffle = (a) => { const x = a.slice(); for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; } return x; };
+
+function editDeck(c, deck) {
+  const isNew = !deck;
+  openModal((close) => {
+    const title = h("input", { class: "input", value: deck?.title || "", maxLength: 300, placeholder: "যেমন: ইংরেজি শব্দ, সূত্র, তারিখ" });
+    return h("div", null, h("h2", null, isNew ? "নতুন ডেক" : "ডেকের নাম"), field("ডেকের নাম", title),
+      h("div", { class: "modal-actions" },
+        !isNew ? h("button", { class: "btn danger", type: "button", on: { click: () => { close(); const copy = JSON.parse(JSON.stringify({ d: deck, cards: c.state.cards.filter((x) => x.deck === deck.id) }));
+          c.commit(() => T.removeDeck(c.state, deck.id)); c.ui.fs = null;
+          toast("ডেক মুছে ফেলা হয়েছে", { label: "ফেরান", run: () => c.commit(() => { c.state.decks.push(copy.d); c.state.cards.push(...copy.cards); }) }); } } }, "ডেক মুছুন") : null,
+        h("button", { class: "btn primary", type: "button", on: { click: () => { if (!title.value.trim()) return; close();
+          c.commit(() => { if (isNew) { const d = T.addDeck(c.state, title.value); if (d) c.ui.fs = { manage: d.id }; } else deck.title = title.value.trim().slice(0, 300); }); } } }, "সংরক্ষণ")));
+  });
+}
+
+function startSession(c, deck, mode) {
+  const cards = mode === "review" ? T.dueCards(c.state, deck.id) : shuffle(c.state.cards.filter((x) => x.deck === deck.id));
+  if (!cards.length) { toast(mode === "review" ? "আজ রিভিউ করার মতো কার্ড নেই" : "ডেকে কোনো কার্ড নেই"); return; }
+  c.ui.fs = { mode, deck: deck.id, q: cards.map((x) => x.id), pos: 0, flipped: false, total: cards.length, right: 0, wrong: 0 };
+  c.render();
+}
+
+function sessionView(c) {
+  const fs = c.ui.fs, deck = c.state.decks.find((d) => d.id === fs.deck);
+  const wrap = h("div", { class: "card fcs" });
+  const exit = () => { c.ui.fs = null; c.render(); };
+  const card = fs.q.length > fs.pos ? c.state.cards.find((x) => x.id === fs.q[fs.pos]) : null;
+  if (!deck || !card) {
+    const bad = fs.wrong, good = fs.right;
+    return h("div", { class: "card fcs fc-done" }, h("h2", null, "সেশন শেষ"),
+      h("p", null, `${toBn(good)}টা ঠিক, ${toBn(bad)}বার ভুল।`),
+      h("div", { class: "row", style: "justify-content:center" }, h("button", { class: "btn primary", type: "button", on: { click: exit } }, "ডেকে ফিরুন")));
+  }
+  const done = fs.pos, total = fs.q.length;
+  wrap.append(h("div", { class: "spread small" }, h("button", { class: "btn ghost small", type: "button", on: { click: exit } }, "‹ বের হন"), h("span", { class: "muted" }, `${deck.title} · ${toBn(Math.min(done + 1, total))}/${toBn(total)}`)),
+    h("div", { class: "bar thin", style: "margin:8px 0 14px" }, h("i", { class: "g", style: `width:${Math.round((done / total) * 100)}%` })));
+  const face = h("button", { class: "fc-face" + (fs.flipped ? " back" : ""), type: "button", "aria-label": fs.flipped ? "উত্তর" : "প্রশ্ন, উত্তর দেখতে ট্যাপ করুন", on: { click: () => { fs.flipped = !fs.flipped; c.render(); } } },
+    h("span", { class: "tiny muted" }, fs.flipped ? "উত্তর" : "প্রশ্ন"), h("span", { class: "fc-text" }, fs.flipped ? card.back : card.front));
+  wrap.append(face);
+  if (!fs.flipped) { wrap.append(h("div", { class: "row", style: "justify-content:center;margin-top:14px" }, h("button", { class: "btn primary", type: "button", on: { click: () => { fs.flipped = true; c.render(); } } }, "উত্তর দেখুন"))); }
+  else {
+    const next = (g) => {
+      if (fs.mode === "review") { T.gradeCard(card, g); if (g === "again") { fs.q.push(card.id); fs.wrong++; } else fs.right++; c.save(); }
+      else if (g === "again") { fs.q.push(card.id); fs.wrong++; } else fs.right++;
+      fs.pos++; fs.flipped = false; c.render();
+    };
+    const hint = (g) => { if (fs.mode !== "review") return ""; const t = JSON.parse(JSON.stringify(card)); T.gradeCard(t, g); const dd = Math.round((new Date(t.due) - new Date(dayKey(Date.now()))) / 864e5); return dd <= 0 ? "আজই" : `${toBn(dd)} দিন`; };
+    const grades = fs.mode === "review" ? T.GRADES : [T.GRADES[0], T.GRADES[2]];
+    wrap.append(h("div", { class: "fc-grades", style: `--n:${grades.length}` }, ...grades.map(([g, label]) => h("button", { class: "btn fc-g fc-" + g, type: "button", on: { click: () => next(g) } }, h("b", null, label), h("span", { class: "tiny" }, hint(g))))));
+  }
+  return wrap;
+}
+
+function manageView(c) {
+  const deck = c.state.decks.find((d) => d.id === c.ui.fs.manage);
+  if (!deck) { c.ui.fs = null; return flashPanel(c); }
+  const cards = c.state.cards.filter((x) => x.deck === deck.id).sort((a, b) => a.createdAt - b.createdAt);
+  const f = h("input", { class: "input", placeholder: "সামনের পিঠ (প্রশ্ন)", maxLength: 400, "aria-label": "প্রশ্ন" });
+  const b = h("input", { class: "input", placeholder: "পেছনের পিঠ (উত্তর)", maxLength: 400, "aria-label": "উত্তর" });
+  const add = () => { if (!f.value.trim() || !b.value.trim()) return; c.commit(() => T.addCard(c.state, deck.id, f.value, b.value)); };
+  b.addEventListener("keydown", (e) => { if (e.key === "Enter") add(); });
+  const bulk = h("textarea", { class: "input", rows: 5, placeholder: "প্রতি লাইনে একটা কার্ড: প্রশ্ন | উত্তর\nযেমন:\nEphemeral | ক্ষণস্থায়ী", "aria-label": "একসাথে যোগ" });
+  return h("div", null,
+    h("div", { class: "row wrap", style: "margin-bottom:12px" }, h("button", { class: "btn", type: "button", on: { click: () => { c.ui.fs = null; c.render(); } } }, "‹ সব ডেক"), h("h2", { style: "margin:0;flex:1" }, deck.title), h("button", { class: "btn small", type: "button", on: { click: () => editDeck(c, deck) } }, "নাম বদলান বা মুছুন")),
+    h("div", { class: "card" }, h("h3", null, "কার্ড যোগ করুন"), h("div", { class: "row add-row wrap" }, h("div", { class: "grow" }, f), h("div", { class: "grow" }, b), h("button", { class: "btn primary", type: "button", on: { click: add } }, "যোগ")),
+      h("details", { class: "tdone" }, h("summary", null, "একসাথে অনেকগুলো যোগ করুন"), bulk,
+        h("div", { class: "row", style: "margin-top:8px" }, h("button", { class: "btn", type: "button", on: { click: () => { const r = T.importCards(c.state, deck.id, bulk.value); c.save(); toast(`${toBn(r.added)}টা যোগ হয়েছে${r.skipped ? `, ${toBn(r.skipped)}টা বাদ` : ""}`); bulk.value = ""; c.render(); } } }, "যোগ করুন"),
+          h("button", { class: "btn", type: "button", on: { click: async () => { const txt = cards.map((x) => `${x.front} | ${x.back}`).join("\n"); try { await navigator.clipboard.writeText(txt); toast("কপি হয়েছে"); } catch { bulk.value = txt; toast("নিচের বাক্সে দেওয়া হলো"); } } } }, "সব কপি করুন")))),
+    h("div", { class: "card", style: "margin-top:12px" }, h("h3", null, `কার্ড (${toBn(cards.length)})`),
+      cards.length ? h("div", null, ...cards.map((x) => h("div", { class: "trow" }, h("button", { class: "trow-main", type: "button", on: { click: () => editCard(c, x) } }, h("span", { class: "trow-title" }, x.front, h("span", { class: "muted" }, "  —  " + x.back))))))
+        : h("p", { class: "small muted" }, "এখনো কোনো কার্ড নেই।")));
+}
+
+function editCard(c, card) {
+  openModal((close) => {
+    const f = h("textarea", { class: "input", rows: 3, maxLength: 400 }), b = h("textarea", { class: "input", rows: 3, maxLength: 400 });
+    f.value = card.front; b.value = card.back;
+    return h("div", null, h("h2", null, "কার্ড সম্পাদনা"), field("সামনের পিঠ", f), field("পেছনের পিঠ", b),
+      h("div", { class: "modal-actions" },
+        h("button", { class: "btn danger", type: "button", on: { click: () => { close(); removeWithUndo(c, "cards", card); } } }, "মুছুন"),
+        h("button", { class: "btn primary", type: "button", on: { click: () => { if (!f.value.trim() || !b.value.trim()) return; close(); c.commit(() => { card.front = f.value.trim().slice(0, 400); card.back = b.value.trim().slice(0, 400); }); } } }, "সংরক্ষণ")));
+  });
+}
+
+function flashPanel(c) {
+  if (c.ui.fs?.q) return sessionView(c);
+  if (c.ui.fs?.manage) return manageView(c);
+  const decks = c.state.decks;
+  const due = T.totalDue(c.state);
+  return h("div", null,
+    h("div", { class: "row wrap", style: "margin-bottom:12px;align-items:center" }, h("button", { class: "btn primary", type: "button", on: { click: () => editDeck(c, null) } }, "+ নতুন ডেক"),
+      h("span", { class: "small muted" }, due ? `আজ ${toBn(due)}টা কার্ড রিভিউ বাকি` : "আজকের রিভিউ শেষ")),
+    decks.length ? h("div", { class: "masonry" }, ...decks.map((d) => {
+      const st = T.deckStats(c.state, d.id);
+      return h("section", { class: "card" }, h("h2", null, d.title),
+        h("p", { class: "small muted" }, `${toBn(st.total)}টা কার্ড · ${toBn(st.due)}টা রিভিউ বাকি · ${toBn(st.mature)}টা মুখস্থ`),
+        h("div", { class: "bar thin", style: "margin:6px 0 12px" }, h("i", { class: "g", style: `width:${st.total ? Math.round((st.mature / st.total) * 100) : 0}%` })),
+        h("div", { class: "row wrap" },
+          h("button", { class: "btn primary", type: "button", disabled: !st.due, on: { click: () => startSession(c, d, "review") } }, st.due ? `রিভিউ (${toBn(st.due)})` : "রিভিউ শেষ"),
+          h("button", { class: "btn", type: "button", disabled: !st.total, on: { click: () => startSession(c, d, "practice") } }, "প্র্যাকটিস"),
+          h("button", { class: "btn ghost", type: "button", on: { click: () => { c.ui.fs = { manage: d.id }; c.render(); } } }, "কার্ড")));
+    })) : h("div", { class: "card empty" }, "কোনো ডেক নেই। একটা ডেক বানিয়ে কার্ড যোগ করুন।"),
+    h("p", { class: "tiny muted", style: "margin-top:12px" }, "রিভিউ: কার্ড মনে রাখার ওপর ভিত্তি করে পরের দিন ঠিক হয় (১, ৩, ৭, ১৬… দিন)। প্র্যাকটিস: সব কার্ড একবার ঘুরে দেখা, সময়সূচি বদলায় না। অফলাইনেও চলে।"));
+}
+
 /* ---------- overview ---------- */
 
+const mini = (c, id, title, ...kids) => h("section", { class: "card mini" }, h("button", { class: "mini-head", type: "button", on: { click: () => c.go("tools/" + id) } }, h("h2", null, title), h("span", { class: "muted small" }, "খুলুন ›")), ...kids);
+
+/** Small cards for the tools overview and the home page widgets. */
+const WIDGET_BUILD = {
+  tasks(c) {
+    const today = dayKey(Date.now()), due = T.dueNow(c.state);
+    return mini(c, "tasks", "আজকের কাজ", due.length ? h("div", null, ...due.slice(0, 4).map((t) => taskRow(c, t, today))) : h("p", { class: "small muted" }, c.state.tasks.some((t) => !t.done) ? "আজ কোনো কাজ বাকি নেই।" : "কোনো কাজ নেই।"));
+  },
+  countdown(c) {
+    const fc = T.featuredCountdown(c.state);
+    if (!fc) return mini(c, "countdown", "কাউন্টডাউন", h("p", { class: "small muted" }, "পরীক্ষা বা মিশনের তারিখ দিয়ে উল্টো গণনা শুরু করুন।"));
+    const n = h("span", { class: "cd-mini" }, ""), sub = h("span", { class: "tiny muted" }, "");
+    const paint = () => { const t = cdText(fc); n.textContent = `${t.big} ${t.unit}`; sub.textContent = t.small; };
+    paint(); liveFns.push(paint);
+    return mini(c, "countdown", "কাউন্টডাউন", h("div", { class: "cd-mini-row" }, n), h("div", { class: "small" }, fc.title), sub);
+  },
+  road(c) {
+    const road = c.state.roadmaps[0], p = road && T.roadProgress(road);
+    return mini(c, "road", "রোডম্যাপ", road ? h("div", null, h("div", { class: "small" }, road.title), h("div", { class: "bar thin", style: "margin:6px 0" }, h("i", { class: "g", style: `width:${Math.round(p.frac * 100)}%` })), p.next ? h("div", { class: "small muted" }, "পরের ধাপ: " + p.next.title) : null) : h("p", { class: "small muted" }, "লক্ষ্য ঠিক করে ধাপে ভাগ করুন।"));
+  },
+  notes(c) {
+    const ns = T.sortedNotes(c.state).slice(0, 3);
+    return mini(c, "notes", "নোট", ns.length ? h("div", null, ...ns.map((n) => h("button", { class: "linkrow", type: "button", on: { click: () => openNote(c, n.id) } }, n.title || "শিরোনামহীন"))) : h("p", { class: "small muted" }, "এখনো কোনো নোট নেই।"));
+  },
+  flash(c) {
+    const nd = T.totalDue(c.state);
+    return mini(c, "flash", "ফ্ল্যাশকার্ড", h("p", { class: "small muted" }, c.state.cards.length ? (nd ? `আজ ${toBn(nd)}টা কার্ড রিভিউ বাকি` : "আজকের রিভিউ শেষ") : "কার্ড বানিয়ে মুখস্থ করুন।"),
+      nd ? h("button", { class: "btn small primary", type: "button", on: { click: () => c.go("tools/flash") } }, "রিভিউ শুরু করুন") : null);
+  },
+  timer(c) {
+    return mini(c, "timer", "টাইমার", h("div", { class: "tm-today" }, h("b", null, T.fmtMins(T.studyByDay(c.state, 1)[0].mins, toBn)), h("span", { class: "muted small" }, "আজ পড়েছেন")));
+  },
+};
+export const WIDGETS = [["tasks", "আজকের কাজ"], ["countdown", "কাউন্টডাউন"], ["flash", "ফ্ল্যাশকার্ড রিভিউ"], ["road", "রোডম্যাপ"], ["notes", "নোট"], ["timer", "পড়ার সময়"]];
+export const DEFAULT_WIDGETS = ["tasks", "countdown"];
+export function widgetNode(c, id) { const f = WIDGET_BUILD[id]; return f ? f(c) : null; }
+
 function glancePanel(c) {
-  const today = dayKey(Date.now()), due = T.dueNow(c.state), fc = T.featuredCountdown(c.state);
-  const goTo = (id) => c.go("tools/" + id);
-  const mini = (id, title, ...kids) => h("section", { class: "card mini" }, h("button", { class: "mini-head", type: "button", on: { click: () => goTo(id) } }, h("h2", null, title), h("span", { class: "muted small" }, "খুলুন ›")), ...kids);
-  const cards = [];
-  cards.push(mini("tasks", "কাজ", due.length ? h("div", null, ...due.slice(0, 4).map((t) => taskRow(c, t, today))) : h("p", { class: "small muted" }, c.state.tasks.some((t) => !t.done) ? "আজ কোনো কাজ বাকি নেই।" : "কোনো কাজ নেই।")));
-  if (fc) { const cdn = cdText(fc), n = h("span", { class: "cd-mini" }, ""); const paint = () => { const t = cdText(fc); n.textContent = `${t.big} ${t.unit}`; }; paint(); liveFns.push(paint); cards.push(mini("countdown", "কাউন্টডাউন", h("div", { class: "cd-mini-row" }, n), h("div", { class: "small muted" }, fc.title))); void cdn; }
-  else cards.push(mini("countdown", "কাউন্টডাউন", h("p", { class: "small muted" }, "পরীক্ষা বা মিশনের তারিখ দিয়ে উল্টো গণনা শুরু করুন।")));
-  const road = c.state.roadmaps[0];
-  cards.push(mini("road", "রোডম্যাপ", road ? h("div", null, h("div", { class: "small" }, road.title), h("div", { class: "bar thin", style: "margin:6px 0" }, h("i", { class: "g", style: `width:${Math.round(T.roadProgress(road).frac * 100)}%` })), T.roadProgress(road).next ? h("div", { class: "small muted" }, "পরের ধাপ: " + T.roadProgress(road).next.title) : null) : h("p", { class: "small muted" }, "লক্ষ্য ঠিক করে ধাপে ভাগ করুন।")));
-  const ns = T.sortedNotes(c.state).slice(0, 3);
-  cards.push(mini("notes", "নোট", ns.length ? h("div", null, ...ns.map((n) => h("button", { class: "linkrow", type: "button", on: { click: () => openNote(c, n.id) } }, n.title || "শিরোনামহীন"))) : h("p", { class: "small muted" }, "এখনো কোনো নোট নেই।")));
-  cards.push(mini("timer", "টাইমার", h("div", { class: "tm-today" }, h("b", null, T.fmtMins(T.studyByDay(c.state, 1)[0].mins, toBn)), h("span", { class: "muted small" }, "আজ পড়েছেন"))));
-  return h("div", { class: "masonry" }, ...cards);
+  return h("div", { class: "masonry" }, ...["tasks", "countdown", "flash", "road", "notes", "timer"].map((id) => WIDGET_BUILD[id](c)));
 }
 
 /* ---------- page ---------- */
@@ -358,8 +534,8 @@ export function toolsScreen(c) {
   wrap.append(h("div", { class: "topbar" }, h("h1", null, TOOL_NAME)));
   const cur = TOOL_TABS.some(([id]) => id === c.tool) ? c.tool : "glance";
   wrap.append(h("div", { class: "chips ana-tabs", role: "tablist", "aria-label": "সরঞ্জামের তালিকা" },
-    TOOL_TABS.map(([id, label]) => h("button", { class: "chip-btn", type: "button", role: "tab", "aria-selected": String(cur === id), "aria-pressed": String(cur === id), on: { click: () => c.go("tools/" + id) } }, label))));
-  const panels = { glance: glancePanel, tasks: tasksPanel, countdown: countdownPanel, road: roadPanel, notes: notesPanel, timer: timerPanel };
+    TOOL_TABS.map(([id, label]) => h("button", { class: "chip-btn", type: "button", role: "tab", "aria-selected": String(cur === id), "aria-pressed": String(cur === id), on: { click: () => { c.ui.fs = null; c.go("tools/" + id); } } }, label))));
+  const panels = { glance: glancePanel, flash: flashPanel, tasks: tasksPanel, countdown: countdownPanel, road: roadPanel, notes: notesPanel, timer: timerPanel };
   try { wrap.append(panels[cur](c)); } catch (e) { console.error(e); wrap.append(h("div", { class: "card" }, h("p", { class: "small muted" }, "এই অংশ এখন দেখানো যাচ্ছে না। পেইজ রিফ্রেশ করে দেখুন।"))); }
   return wrap;
 }

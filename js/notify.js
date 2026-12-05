@@ -57,6 +57,8 @@ export function addItems(data, items, now = Date.now()) {
   return data;
 }
 
+export const hasOff = (state, kind) => (state.settings?.notifOff || []).includes(kind);
+
 export function markAllRead(data) { for (const n of data.items) n.read = true; return data; }
 
 /* ---------- usage clock ---------- */

@@ -90,3 +90,46 @@ test("shape check rejects oversized or broken tool data", () => {
   assert.notEqual(S.checkShape({ ...s, roadmaps: [{ id: "r", steps: "x" }] }), "");
   assert.notEqual(S.checkShape({ ...s, notes: [{ id: "n", body: "x".repeat(50000) }] }), "");
 });
+
+test("flashcards: deck, import, review schedule", () => {
+  const s = fresh();
+  const d = T.addDeck(s, "শব্দ", NOW);
+  const r = T.importCards(s, d.id, "apple | আপেল\nbook\tবই\nbad line\n\ncat;বিড়াল", NOW);
+  assert.deepEqual(r, { added: 3, skipped: 1 });
+  assert.equal(T.dueCards(s, d.id, NOW).length, 3);
+  const c = T.dueCards(s, d.id, NOW)[0];
+  T.gradeCard(c, "good", NOW);
+  assert.equal(c.box, 1); assert.equal(c.due, "2026-12-06");
+  T.gradeCard(c, "easy", NOW + 864e5);
+  assert.equal(c.box, 3); assert.equal(c.due, "2026-12-13");
+  T.gradeCard(c, "again", NOW + 2 * 864e5);
+  assert.equal(c.box, 0); assert.equal(c.lapses, 1); assert.equal(c.due, "2026-12-07");
+  assert.equal(T.dueCards(s, d.id, NOW).length, 2);
+  assert.equal(T.deckStats(s, d.id, NOW).total, 3);
+  T.removeDeck(s, d.id); assert.equal(s.cards.length, 0);
+});
+
+test("new cards are capped per day, old ones come first", () => {
+  const s = fresh(); const d = T.addDeck(s, "d", NOW);
+  for (let i = 0; i < 30; i++) T.addCard(s, d.id, "f" + i, "b" + i, NOW);
+  assert.equal(T.dueCards(s, d.id, NOW).length, 20);
+  assert.equal(T.dueCards(s, d.id, NOW, 5).length, 5);
+});
+
+test("flashcard sync: a graded card on one device wins over the ungraded copy; a deck delete removes its cards", () => {
+  const a = fresh(); const d = T.addDeck(a, "d", NOW); const c = T.addCard(a, d.id, "f", "b", NOW); S.stampState(a, NOW);
+  const b = JSON.parse(JSON.stringify(a));
+  T.gradeCard(a.cards[0], "good", NOW); S.stampState(a, NOW + 1000);
+  const m = S.mergeStates(a, b);
+  assert.equal(m.cards[0].box, 1);
+  T.removeDeck(b, d.id); S.stampState(b, NOW + 5000);
+  const m2 = S.mergeStates(a, b);
+  assert.equal(m2.decks.length, 0); assert.equal(m2.cards.length, 0);
+  assert.notEqual(S.checkShape({ ...JSON.parse(JSON.stringify(fresh())), cards: [{ id: "x", deck: "d", front: 5, back: "b" }] }), "");
+});
+
+test("flash sample deck is seeded once", () => {
+  const s = fresh(); S.seedTools(s);
+  assert.equal(s.decks.length, 1); assert.equal(s.cards.length, 5);
+  assert.equal(S.seedTools(s), false);
+});
