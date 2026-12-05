@@ -137,6 +137,7 @@ const ICONS = {
   moon: [["path", { d: "M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" }]],
   auto: [["circle", { cx: 12, cy: 12, r: 8.5 }], ["path", { d: "M12 3.5v17" }], ["path", { d: "M12 3.5a8.5 8.5 0 0 1 0 17z", fill: "currentColor" }]],
   settings: [["path", { d: "M4 7h9M17 7h3M4 17h3M11 17h9M4 12h3M11 12h9" }], ["circle", { cx: 15, cy: 7, r: 2 }], ["circle", { cx: 9, cy: 17, r: 2 }]],
+  tools: [["rect", { x: 3.5, y: 3.5, width: 7, height: 7, rx: 1.8 }], ["rect", { x: 13.5, y: 3.5, width: 7, height: 7, rx: 1.8 }], ["rect", { x: 3.5, y: 13.5, width: 7, height: 7, rx: 1.8 }], ["rect", { x: 13.5, y: 13.5, width: 7, height: 7, rx: 1.8 }]],
   search: [["circle", { cx: 11, cy: 11, r: 6.5 }], ["path", { d: "M20 20l-4.2-4.2" }]],
 };
 export function icon(name) {

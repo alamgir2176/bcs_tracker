@@ -686,3 +686,55 @@ dialog.modal::backdrop { background: rgba(0, 0, 0, .45); }
 
 /* the login page has no side rail, so it ignores the rail's page offset */
 .app:has(.gate) { padding-left: 0 !important; padding-right: 0 !important; max-width: none; }
+
+/* ---------- সরঞ্জাম (tools) ---------- */
+.tab-tools { display: none; }
+@media (min-width: 768px) { .tab-tools { display: flex; } .tools-btn { display: none; } }
+.add-row { align-items: stretch; flex-wrap: nowrap; }
+.add-row .input { margin-top: 0; }
+@media (max-width: 520px) { .add-row.wrap { flex-wrap: wrap; } .add-row.wrap > .grow { flex-basis: 100%; } }
+.trow { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.tgroup h3 + .trow, .mini .trow:first-child { border-top: 0; }
+.trow .check { width: 34px; height: 34px; font-size: 16px; }
+.trow-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; text-align: left; background: none; border: 0; padding: 4px 0; font: inherit; color: inherit; cursor: pointer; }
+.trow-title { overflow-wrap: anywhere; }
+.trow.done .trow-title { text-decoration: line-through; color: var(--muted); }
+.tgroup.late h3 { color: var(--red); }
+.tdone { margin-top: 12px; }
+.tdone summary { cursor: pointer; color: var(--muted); font-size: 14px; padding: 6px 0; }
+.mv { display: flex; flex: none; }
+.cd-card { text-align: center; }
+.cd-card .spread { text-align: left; }
+.cd-num { display: flex; align-items: baseline; justify-content: center; gap: 8px; margin: 6px 0 2px; }
+.cd-big { font-size: 56px; font-weight: 800; line-height: 1.1; color: var(--accent); font-variant-numeric: tabular-nums; }
+.cd-unit { color: var(--muted); font-size: 16px; }
+.cd-small { color: var(--ink); font-size: 15px; font-variant-numeric: tabular-nums; }
+.cd-card .row { justify-content: center; }
+.cd-mini { font-size: 28px; font-weight: 800; color: var(--accent); }
+.cd-line { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 0 8px; }
+.notes { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.note-card { display: grid; gap: 6px; align-content: start; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; font: inherit; color: inherit; cursor: pointer; min-height: 110px; }
+.note-card.pinned { border-color: var(--marigold); }
+.note-card:hover { border-color: var(--accent); }
+.note-prev { color: var(--muted); font-size: 14px; line-height: 1.5; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; white-space: pre-line; }
+textarea.note-body { min-height: 260px; margin-top: 8px; }
+.road-head { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; margin-bottom: 10px; }
+.road-head h2 { margin-bottom: 2px; }
+.road-pct { font-size: 22px; font-weight: 800; color: var(--accent); }
+.steps { margin-top: 10px; }
+.tm-card { text-align: center; }
+.tm-ring { position: relative; width: 190px; height: 190px; margin: 6px auto 0; }
+.tm-in { position: absolute; inset: 0; display: grid; place-content: center; gap: 2px; }
+.tm-face { font-size: 38px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.tm-sub { color: var(--muted); font-size: 14px; }
+.tm-set { margin-top: 14px; text-align: left; }
+.tm-set .chips { justify-content: center; padding: 0 0 4px; }
+.tm-today { display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; }
+.tm-today b { font-size: 20px; }
+.sess > .spread { padding: 6px 0; border-top: 1px solid var(--line); }
+.sbars { display: flex; align-items: flex-end; gap: 4px; height: 64px; margin: 8px 0; }
+.sbars i { flex: 1; background: var(--accent); border-radius: 3px 3px 0 0; opacity: .85; min-height: 2px; }
+.mini-head { display: flex; justify-content: space-between; align-items: center; width: 100%; background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; margin-bottom: 6px; }
+.mini-head h2 { margin: 0; }
+.linkrow { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 6px 0; font: inherit; color: var(--accent); cursor: pointer; border-top: 1px solid var(--line); }
+.linkrow:first-child { border-top: 0; }

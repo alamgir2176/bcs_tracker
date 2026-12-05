@@ -7,7 +7,7 @@
 // Reads are a list of timestamps per topic: merging is a union, an undo leaves a tombstone for that one timestamp.
 
 const DAY = 864e5;
-const COLL = { routines: "routine", exams: "exam", attempts: "attempt", tests: "test" };
+const COLL = { routines: "routine", exams: "exam", attempts: "attempt", tests: "test", tasks: "task", countdowns: "cd", notes: "note", roadmaps: "road", sessions: "sess" };
 const KV = ["today", "skipped"];          // per-routine objects: last writer wins
 const TOMB_KEEP = 120 * DAY;
 
@@ -97,6 +97,9 @@ export function forCloud(state) {
   const { lastBackupAt, seeded, ...shared } = settings || {};      // these two belong to one device
   return { ...rest, settings: shared, sync: { u: sync?.u || {}, tomb: sync?.tomb || {} } };
 }
+
+/** Record what the state holds now as already known (not "just edited"): used after seeding samples. */
+export function markKnown(state) { stamp(state, clockNow(), true); }
 
 /** After a restore from a backup: every record counts as just edited, so it wins over older cloud copies. */
 export function touchAll(state, now = clockNow()) {

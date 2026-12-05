@@ -7,6 +7,7 @@ import * as D from "./dash.js";
 import * as H from "./heat.js";
 import { searchAll, normalize } from "./search.js";
 import * as Cloud from "./cloud.js";
+import { toolsScreen, todayToolsCard, studyTimeCard, TOOL_NAME } from "./tools.js";
 
 const { toBn, pctText, formatMarks, fmtDate, dayKey } = L;
 const PACK_URL = "data/important-topics.json";
@@ -22,7 +23,7 @@ const PACKS = [
 let state;
 let SYLLABUS = null;
 let saveFailed = false;
-const ui = { open: {}, examQ: "", ana: "overview", heat: { metric: "overall", subject: null, micro: null }, routineId: "all", subject: "all", examFilter: "all", list: "unread", more: {}, examsView: "routine", testType: "all" };
+const ui = { tool: "glance", open: {}, examQ: "", ana: "overview", heat: { metric: "overall", subject: null, micro: null }, routineId: "all", subject: "all", examFilter: "all", list: "unread", more: {}, examsView: "routine", testType: "all" };
 
 /* ======================= helpers ======================= */
 
@@ -46,6 +47,11 @@ function commit(fn) {
   persist();
   render();
   window.scrollTo(0, y);
+}
+
+/** What the tools page needs from the app: state, save helpers and navigation. */
+function toolsCtx(extra = {}) {
+  return { state, ui, commit, render, go, save: () => { persist(); }, ...extra };
 }
 
 function activeRoutines() { return L.activeRoutines(state); }
@@ -115,6 +121,7 @@ function route() {
     try { id = decodeURIComponent(hash.slice(5)); } catch { /* a mangled link: fall through to the exams list */ }
     return { tab: "exams", examId: id || null };
   }
+  if (hash === "tools" || hash.startsWith("tools/")) return { tab: "tools", tool: hash.slice(6) || "glance", examId: null };
   if (["home", "today", "exams", "analysis", "settings"].includes(hash)) return { tab: hash, examId: null };
   return { tab: "home", examId: null };
 }
@@ -177,6 +184,7 @@ function render() {
     app.append(h("div", { class: "empty" }, "রুটিন লোড হচ্ছে…"));
     return;
   }
+  if (S.seedTools(state)) persist();
   const page = h("main", { class: "page page-" + (r.examId ? "exam" : r.tab) });
   if (r.examId) {
     const exam = state.exams.find((e) => e.id === r.examId && !e.deletedAt);
@@ -186,6 +194,7 @@ function render() {
   else if (r.tab === "today") page.append(todayScreen());
   else if (r.tab === "exams") page.append(examsScreen());
   else if (r.tab === "analysis") page.append(analysisScreen());
+  else if (r.tab === "tools") page.append(toolsScreen(toolsCtx({ tool: r.tool })));
   else page.append(settingsScreen());
   app.append(brandBar(), page, tabbar(r.examId ? "exams" : r.tab));
 }
@@ -229,8 +238,12 @@ function themeBtn(compact) {
   return b;
 }
 
+function toolsBtn() {
+  return h("button", { class: "theme-btn tools-btn", type: "button", title: TOOL_NAME, "aria-label": TOOL_NAME, on: { click: () => go("tools") } }, icon("tools"));
+}
+
 function brandBar() {
-  return h("header", { class: "brandbar" }, logo(34), h("span", { class: "brand-name" }, BRAND.name), searchBtn(true), themeBtn(true));
+  return h("header", { class: "brandbar" }, logo(34), h("span", { class: "brand-name" }, BRAND.name), searchBtn(true), toolsBtn(), themeBtn(true));
 }
 
 function tabbar(current) {
@@ -240,7 +253,9 @@ function tabbar(current) {
     h("div", { class: "tabbar-in" },
       tabs.map(([id, label]) =>
         h("button", { class: "tab", type: "button", "aria-current": id === current ? "page" : null, on: { click: () => go(id) } },
-          icon(id), h("span", { class: "tab-label" }, label)))));
+          icon(id), h("span", { class: "tab-label" }, label))),
+      h("button", { class: "tab tab-tools", type: "button", "aria-current": current === "tools" ? "page" : null, on: { click: () => go("tools") } },
+        icon("tools"), h("span", { class: "tab-label" }, TOOL_NAME))));
 }
 
 function routineChips() {
@@ -423,6 +438,8 @@ function todayScreen() {
   const tbu = rs.flatMap((r) => L.takenButUnread(state, r).map((x) => ({ ...x, routine: r })));
   if (tbu.length) side.append(takenUnreadCard(tbu, rs.length > 1));
   side.append(rs.length === 1 ? weeklyCard(rs[0], false) : weeklyAll(rs));
+  const tc = todayToolsCard(toolsCtx());
+  if (tc) side.prepend(tc);
   wrap.append(h("div", { class: "split" }, main, side));
   return wrap;
 }
@@ -1110,6 +1127,7 @@ function analysisScreen() {
     else add(safe("গতি", () => D.paceCard(state, rs[0])));
     add(safe("ফানেল", () => D.funnelCard(state, rs)));
     add(safe("কার্যকলাপ", () => D.activityCard(state, rs)));
+    add(safe("পড়ার সময়", () => studyTimeCard(state)));
     if (activeRoutines().length > 1) add(safe("রুটিনের তুলনা", () => compareCard(activeRoutines())));
     if (rs.length > 1) add(safe("বিষয় অনুযায়ী", () => foldCard("বিষয় অনুযায়ী: রুটিন অনুযায়ী", rs.map((r) => [r.name, subjectCard(r, true)]))));
     else add(safe("বিষয় অনুযায়ী", () => subjectCard(rs[0], false)));

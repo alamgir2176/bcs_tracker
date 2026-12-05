@@ -5,7 +5,8 @@ import {
   paceInfo, pickToday, todaySize, validatePack, attemptResult, deriveCounts, negRateOf, effTopics,
 } from "./logic.js";
 import { subjectInfo, PRELIM_TOTAL } from "./blueprint.js";
-import { stamp } from "./sync.js";
+import { stamp, markKnown } from "./sync.js";
+import * as T from "./tools-data.js";
 
 export const STORAGE_KEY = "bcs-tracker-v1";
 const PREV_KEY = "bcs-tracker-v1-prev";
@@ -19,6 +20,11 @@ export function emptyState(now = Date.now()) {
     reads: {},
     attempts: [],
     tests: [],
+    tasks: [],
+    countdowns: [],
+    notes: [],
+    roadmaps: [],
+    sessions: [],
     today: {},
     skipped: {},
     settings: { weakPct: 50, revisionDays: 7, lastBackupAt: null, targetScore: null },
@@ -36,7 +42,7 @@ const str = (x, n = 2000) => typeof x === "string" && x.length <= n;
 export function checkShape(s) {
   if (!isObj(s) || s.v !== 1) return "ডেটার সংস্করণ মেলেনি";
   if (!Array.isArray(s.routines) || !Array.isArray(s.exams) || !isObj(s.reads)) return "ডেটার গঠন ঠিক নেই";
-  for (const k of ["attempts", "tests"]) if (s[k] != null && !Array.isArray(s[k])) return "ডেটার গঠন ঠিক নেই";
+  for (const k of ["attempts", "tests", "tasks", "countdowns", "notes", "roadmaps", "sessions"]) if (s[k] != null && !Array.isArray(s[k])) return "ডেটার গঠন ঠিক নেই";
   for (const k of ["today", "skipped", "settings"]) if (s[k] != null && !isObj(s[k])) return "ডেটার গঠন ঠিক নেই";
   if (s.routines.length > 200 || s.exams.length > 20000) return "ডেটা অস্বাভাবিক রকম বড়";
   for (const r of s.routines) if (!isObj(r) || !str(r.id, 200) || !str(r.name ?? "", 500) || (r.startDate != null && !/^\d{4}-\d{2}-\d{2}$/.test(r.startDate))) return "রুটিনের তথ্য ঠিক নেই";
@@ -47,6 +53,13 @@ export function checkShape(s) {
   for (const v of Object.values(s.reads)) if (!Array.isArray(v) || v.length > 1000 || !v.every((x) => Number.isFinite(x))) return "পড়ার তথ্য ঠিক নেই";
   for (const a of s.attempts || []) if (!isObj(a) || !str(a.id, 200) || !str(a.examId, 200) || !Number.isFinite(a.at)) return "ফলের তথ্য ঠিক নেই";
   for (const t of s.tests || []) if (!isObj(t) || !str(t.id, 200) || !Number.isFinite(t.at)) return "টেস্টের তথ্য ঠিক নেই";
+  for (const [k, max] of [["tasks", T.LIMITS.tasks], ["countdowns", T.LIMITS.countdowns], ["notes", T.LIMITS.notes], ["roadmaps", T.LIMITS.roadmaps], ["sessions", T.LIMITS.sessions]]) {
+    const list = s[k] || [];
+    if (list.length > max) return "সরঞ্জামের ডেটা অস্বাভাবিক রকম বড়";
+    for (const x of list) if (!isObj(x) || !str(x.id, 200)) return "সরঞ্জামের তথ্য ঠিক নেই";
+  }
+  for (const r of s.roadmaps || []) if (!Array.isArray(r.steps) || r.steps.length > T.LIMITS.steps || !r.steps.every((x) => isObj(x) && str(x.id, 200))) return "রোডম্যাপের তথ্য ঠিক নেই";
+  for (const n of s.notes || []) if (typeof (n.body ?? "") !== "string" || String(n.body ?? "").length > T.LIMITS.noteChars * 2) return "নোটের তথ্য ঠিক নেই";
   return "";
 }
 
@@ -92,8 +105,16 @@ function normalize(s) {
     startDate: /^\d{4}-\d{2}-\d{2}$/.test(r.startDate || "") ? r.startDate : today,
     targetReads: Math.min(5, Math.max(1, Math.round(r.targetReads) || 2)),
   }));
+  T.ensureCollections(out);
   out.exams = out.exams.map((e) => ({ ...e, marks: Number.isFinite(Number(e.marks)) ? Number(e.marks) : 0, topics: e.topics || [] }));
   return out;
+}
+
+/** Add the sample tools once. Returns true when something was added (the caller then saves). */
+export function seedTools(state) {
+  const added = T.seedTools(state);
+  if (added) markKnown(state);
+  return added;
 }
 
 export function saveState(state) {
