@@ -7,6 +7,7 @@ import * as D from "./dash.js";
 import * as H from "./heat.js";
 import { searchAll, normalize } from "./search.js";
 import * as Cloud from "./cloud.js";
+import * as N from "./notify.js";
 import { toolsScreen, todayToolsCard, studyTimeCard, TOOL_NAME } from "./tools.js";
 
 const { toBn, pctText, formatMarks, fmtDate, dayKey } = L;
@@ -197,6 +198,61 @@ function render() {
   else if (r.tab === "tools") page.append(toolsScreen(toolsCtx({ tool: r.tool })));
   else page.append(settingsScreen());
   app.append(brandBar(), page, tabbar(r.examId ? "exams" : r.tab));
+  runNotify();
+}
+
+/* ======================= NOTIFICATIONS ======================= */
+
+let notif = N.loadList(localStorage);
+let lastInput = Date.now();
+
+function myName() { return N.personName(state, Cloud.status().name); }
+
+/** Look for new messages. Cheap, runs on render, every minute and when the app comes back to the front. */
+function runNotify() {
+  if (!state || !Cloud.access()) return;
+  const items = N.evaluate(state, notif, { now: now(), name: myName(), usageMins: N.usageToday(localStorage, now()) });
+  if (items.length) { N.addItems(notif, items, now()); N.saveList(localStorage, notif); }
+  paintBadge();
+}
+
+function paintBadge() {
+  const n = N.unreadCount(notif);
+  document.querySelectorAll(".bell-badge").forEach((b) => { b.textContent = n > 9 ? "৯+" : toBn(n); b.hidden = n === 0; });
+}
+
+/** Count only time the app is really in use: in front, and touched in the last 90 seconds. */
+function startUsageClock() {
+  const touch = () => { lastInput = Date.now(); };
+  for (const ev of ["pointerdown", "keydown", "scroll", "touchstart"]) window.addEventListener(ev, touch, { passive: true, capture: true });
+  setInterval(() => {
+    if (document.hidden || !Cloud.access() || Date.now() - lastInput > 90000) return;
+    N.addUsage(localStorage, 15, now());
+    runNotify();
+  }, 15000);
+}
+
+function bellBtn(compact) {
+  const badge = h("span", { class: "bell-badge", hidden: true }, "");
+  const b = h("button", { class: "theme-btn bell-btn", type: "button", title: "বার্তা", "aria-label": "বার্তা", on: { click: openNotifs } }, icon("bell"), compact ? null : "বার্তা", badge);
+  queueMicrotask(paintBadge);
+  return b;
+}
+
+function openNotifs() {
+  runNotify();
+  const list = notif.items.slice();
+  openModal((close) => {
+    const body = list.length
+      ? h("div", { class: "nlist" }, list.map((n) => h("button", { class: "nitem" + (n.read ? "" : " unread"), type: "button", on: { click: () => { close(); if (n.go) go(n.go); } } },
+        h("b", null, n.title), h("span", { class: "small" }, n.text),
+        h("span", { class: "tiny muted" }, new Date(n.at).toLocaleString("bn-BD", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })))))
+      : h("p", { class: "empty" }, "এখন কোনো নতুন বার্তা নেই। দরকারি কিছু হলে এখানে জানানো হবে।");
+    N.markAllRead(notif); N.saveList(localStorage, notif); paintBadge();
+    return h("div", null, h("div", { class: "spread" }, h("h2", null, "বার্তা"),
+      list.length ? h("button", { class: "btn small", type: "button", on: { click: () => { notif.items = []; N.saveList(localStorage, notif); close(); } } }, "সব মুছুন") : null),
+      body, h("p", { class: "tiny muted", style: "margin-top:10px" }, "কোন বার্তা আসবে তা সেটিংসে বদলানো যায়। দিনে অল্প কয়েকটার বেশি আসে না।"));
+  });
 }
 
 const BRAND = { name: "সোপানিকা", tagline: "ধাপে ধাপে প্রস্তুতি" };
@@ -243,13 +299,13 @@ function toolsBtn() {
 }
 
 function brandBar() {
-  return h("header", { class: "brandbar" }, logo(34), h("span", { class: "brand-name" }, BRAND.name), searchBtn(true), toolsBtn(), themeBtn(true));
+  return h("header", { class: "brandbar" }, logo(26), h("span", { class: "brand-name" }, BRAND.name), searchBtn(true), toolsBtn(), bellBtn(true), themeBtn(true));
 }
 
 function tabbar(current) {
   const tabs = [["home", "হোম"], ["today", "আজ"], ["exams", "পরীক্ষা"], ["analysis", "বিশ্লেষণ"], ["settings", "সেটিংস"]];
   return h("nav", { class: "tabbar", "aria-label": "প্রধান মেনু" },
-    h("div", { class: "rail-brand" }, logo(40), h("div", null, h("div", { class: "brand-name" }, BRAND.name), h("div", { class: "brand-tag" }, BRAND.tagline), searchBtn(false), themeBtn(false))),
+    h("div", { class: "rail-brand" }, logo(40), h("div", null, h("div", { class: "brand-name" }, BRAND.name), h("div", { class: "brand-tag" }, BRAND.tagline), searchBtn(false), bellBtn(false), themeBtn(false))),
     h("div", { class: "tabbar-in" },
       tabs.map(([id, label]) =>
         h("button", { class: "tab", type: "button", "aria-current": id === current ? "page" : null, on: { click: () => go(id) } },
@@ -290,7 +346,7 @@ function homeCard(r, idx) {
   const card = h("div", { class: "card home-card" });
   card.append(h("div", { class: "spread" }, h("h2", { style: "margin:0" }, r.name), paceChip(pace, r)));
   const ringWrap = h("div", { class: "ring-wrap" },
-    ring(frac, 168, `অগ্রগতি ${pctText(frac)}`),
+    ring(frac, 132, `অগ্রগতি ${pctText(frac)}`),
     h("div", { class: "ring-mid" }, h("div", { class: "ring-pct" }, pctText(frac)), h("div", { class: "tiny muted" }, `${toBn(pace.doneUnits)} / ${toBn(pace.totalUnits)} পড়া`)));
   const count = h("div", { class: "countdown" },
     pace.status === "overdue"
@@ -376,8 +432,10 @@ function homeRow(r) {
 
 function homeScreen() {
   const wrap = h("div", { class: "page-home" });
-  wrap.append(pageHead("হোম", h("button", { class: "btn", type: "button", on: { click: () => openResultForm(appApi, {}) } }, "+ ফল জমা")));
-  wrap.append(h("div", { class: "dateline small muted" }, new Date(now()).toLocaleDateString("bn-BD", { weekday: "long", day: "numeric", month: "long" })));
+  wrap.append(h("div", { class: "hello" },
+    h("div", null, h("h1", { class: "hello-hi" }, N.greeting(myName(), now())),
+      h("div", { class: "dateline small muted" }, new Date(now()).toLocaleDateString("bn-BD", { weekday: "long", day: "numeric", month: "long" }) + (state.settings.goalText ? " · " + state.settings.goalText : ""))),
+    h("button", { class: "btn", type: "button", on: { click: () => openResultForm(appApi, {}) } }, "+ ফল জমা")));
   if (S.needsBackup(state)) {
     wrap.append(h("div", { class: "banner" },
       h("div", null, "৭ দিনের বেশি হলো ব্যাকআপ নেওয়া হয়নি।"),
@@ -1244,15 +1302,15 @@ function compareCard(rs) {
     }).filter((x) => x != null);
     return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
   };
-  const t = h("table", { class: "cmp" },
-    h("thead", null, h("tr", null, h("th", null, ""), rows.map((x) => h("th", null, x.r.name)))),
-    h("tbody", null,
-      h("tr", null, h("td", null, "কভারেজ"), rows.map((x) => h("td", null, pctText(x.rd.coverage)))),
-      h("tr", null, h("td", null, "প্রস্তুতি"), rows.map((x) => h("td", null, pctText(x.rd.value)))),
-      h("tr", null, h("td", null, "গড় স্কোর"), rows.map((x) => h("td", null, pctText(avgScore(x.r))))),
-      h("tr", null, h("td", null, "অগ্রগতি"), rows.map((x) => h("td", null, paceChip(x.pace, x.r))))));
+  // one block per routine: works with any number of routines and any screen width
+  const stat = (label, val) => h("div", { class: "cmp-stat" }, h("span", { class: "tiny muted" }, label), h("b", null, val));
+  const list = h("div", { class: "cmp-list" }, rows.map((x) => h("div", { class: "cmp-item" },
+    h("div", { class: "cmp-name" }, x.r.name),
+    h("div", { class: "cmp-stats" },
+      stat("কভারেজ", pctText(x.rd.coverage)), stat("প্রস্তুতি", pctText(x.rd.value)), stat("গড় স্কোর", pctText(avgScore(x.r))),
+      h("div", { class: "cmp-stat" }, h("span", { class: "tiny muted" }, "অগ্রগতি"), paceChip(x.pace, x.r))))));
   return h("div", { class: "card" }, h("h2", null, "রুটিনের তুলনা"),
-    h("p", { class: "small muted" }, "একই টপিক দুই রুটিনে থাকলে প্রতিটা আলাদা গোনা হয়।"), t);
+    h("p", { class: "small muted" }, "একই টপিক দুই রুটিনে থাকলে প্রতিটা আলাদা গোনা হয়।"), list);
 }
 
 function subjectCard(r, named) {
@@ -1317,6 +1375,8 @@ function settingsScreen() {
   cols.append(left, right);
   wrap.append(cols);
 
+  left.append(profileCard());
+
   // ---- routines: one compact row each, the edit form opens inside the row
   const rc = h("section", { class: "card set-card" },
     h("div", { class: "spread" },
@@ -1331,6 +1391,8 @@ function settingsScreen() {
     seg([["auto", "স্বয়ংক্রিয়"], ["light", "দিন"], ["dark", "রাত"]], getTheme(), (id) => { setTheme(id); render(); }, "থিম"),
     h("p", { class: "tiny muted", style: "margin-top:8px" }, "স্বয়ংক্রিয় হলে ফোনের সেটিং অনুযায়ী বদলাবে।")));
 
+  left.append(notifPrefsCard());
+
   // ---- rules
   right.append(rulesCard());
 
@@ -1340,6 +1402,39 @@ function settingsScreen() {
   const trash = trashCard(); if (trash) right.append(trash);
   right.append(aboutCard());
   return wrap;
+}
+
+function profileCard() {
+  const st = state.settings;
+  const g = Cloud.status().name || "";
+  const name = h("input", { class: "input", value: st.name || "", maxLength: 40, placeholder: g ? `যেমন ${g.split(/\s+/)[0]}` : "আপনার নাম", "aria-label": "আপনার নাম" });
+  const goal = h("input", { class: "input", value: st.goalText || "", maxLength: 80, placeholder: "যেমন: ৪৭তম বিসিএস (প্রিলি)", "aria-label": "লক্ষ্য" });
+  const shown = N.personName(state, g);
+  const save = () => { commit(() => { st.name = name.value.trim().slice(0, 40); st.goalText = goal.value.trim().slice(0, 80); }); };
+  const avatar = h("div", { class: "avatar", "aria-hidden": "true" }, (shown || "স").slice(0, 1));
+  return h("section", { class: "card set-card profile" },
+    h("div", { class: "prof-head" }, avatar, h("div", null, h("h2", null, "আমার প্রোফাইল"), h("p", { class: "small muted", style: "margin:2px 0 0" }, shown ? `${shown}${st.goalText ? " · " + st.goalText : ""}` : "নাম দিলে অ্যাপ নাম ধরে ডাকবে"))),
+    h("label", { class: "field" }, "নাম", name), h("label", { class: "field" }, "লক্ষ্য (ঐচ্ছিক)", goal),
+    h("div", { class: "row", style: "margin-top:10px" }, h("button", { class: "btn primary", type: "button", on: { click: () => { save(); toast("প্রোফাইল সংরক্ষিত"); } } }, "সংরক্ষণ")),
+    h("p", { class: "tiny muted", style: "margin-top:8px" }, g ? "নাম না দিলে Google অ্যাকাউন্টের নামের প্রথম অংশ ব্যবহার হবে।" : "লগইন করলে এই নাম সব ডিভাইসে একই থাকবে।"));
+}
+
+function notifPrefsCard() {
+  const off = new Set(state.settings.notifOff || []);
+  const row = (kind, hint) => {
+    const cb = h("input", { type: "checkbox", checked: !off.has(kind), on: { change: () => commit(() => {
+      const s = new Set(state.settings.notifOff || []); cb.checked ? s.delete(kind) : s.add(kind); state.settings.notifOff = [...s];
+    }) } });
+    return h("label", { class: "check-row nrow" }, cb, h("span", null, h("b", null, N.KINDS[kind]), h("span", { class: "tiny muted", style: "display:block" }, hint)));
+  };
+  return h("section", { class: "card set-card" }, h("h2", null, "বার্তা"),
+    h("p", { class: "small muted" }, "অ্যাপের ভেতরে ঘণ্টা আইকনে বার্তা আসে। ইন্টারনেট লাগে না, দিনে তিনটার বেশি আসে না।"),
+    row("usage", "দিনে ৩০ মিনিট, ১ ঘণ্টা আর ২ ঘণ্টা ব্যবহার হলে"),
+    row("tasks", "আজ বা দেরি হয়ে যাওয়া কাজ থাকলে"),
+    row("countdown", "৩০, ১৪, ৭, ৩, ১ দিন বাকি থাকলে"),
+    row("study", "পিছিয়ে পড়লে, আজ না পড়লে, টানা দিনের মাইলফলকে"),
+    row("backup", "৭ দিনের বেশি ব্যাকআপ না নিলে"),
+    h("p", { class: "tiny muted", style: "margin-top:8px" }, `আজ অ্যাপে ছিলেন প্রায় ${toBn(N.usageToday(localStorage, now()))} মিনিট (এই ডিভাইসে)।`));
 }
 
 function rulesCard() {
@@ -1632,6 +1727,9 @@ document.addEventListener("keydown", (e) => {
 });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) dayCheck(); });
 setInterval(dayCheck, 60000);
+setInterval(runNotify, 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { lastInput = Date.now(); runNotify(); } });
+startUsageClock();
 window.addEventListener("hashchange", () => { window.scrollTo(0, 0); render(); });
   render();
   loadSyllabus();

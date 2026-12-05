@@ -138,6 +138,8 @@ const ICONS = {
   auto: [["circle", { cx: 12, cy: 12, r: 8.5 }], ["path", { d: "M12 3.5v17" }], ["path", { d: "M12 3.5a8.5 8.5 0 0 1 0 17z", fill: "currentColor" }]],
   settings: [["path", { d: "M4 7h9M17 7h3M4 17h3M11 17h9M4 12h3M11 12h9" }], ["circle", { cx: 15, cy: 7, r: 2 }], ["circle", { cx: 9, cy: 17, r: 2 }]],
   tools: [["rect", { x: 3.5, y: 3.5, width: 7, height: 7, rx: 1.8 }], ["rect", { x: 13.5, y: 3.5, width: 7, height: 7, rx: 1.8 }], ["rect", { x: 3.5, y: 13.5, width: 7, height: 7, rx: 1.8 }], ["rect", { x: 13.5, y: 13.5, width: 7, height: 7, rx: 1.8 }]],
+  bell: [["path", { d: "M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15L6 17z" }], ["path", { d: "M10 21a2 2 0 0 0 4 0" }]],
+  user: [["circle", { cx: 12, cy: 8, r: 4 }], ["path", { d: "M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" }]],
   search: [["circle", { cx: 11, cy: 11, r: 6.5 }], ["path", { d: "M20 20l-4.2-4.2" }]],
 };
 export function icon(name) {

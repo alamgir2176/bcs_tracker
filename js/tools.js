@@ -140,7 +140,7 @@ function countdownCard(c, cd) {
   return h("div", { class: "card cd-card" },
     h("div", { class: "spread" }, h("h2", null, cd.title),
       h("button", { class: "btn ghost small", type: "button", "aria-label": cd.pinned ? "পিন সরান" : "পিন করুন", title: "আজকের পেইজে দেখান", on: { click: () => c.commit(() => { cd.pinned = !cd.pinned; }) } }, cd.pinned ? "★" : "☆")),
-    h("div", { class: "cd-num" }, big, unit), small, when,
+    h("div", { class: "cdt-num" }, big, unit), small, when,
     h("div", { class: "row", style: "margin-top:8px" }, h("button", { class: "btn small", type: "button", on: { click: () => editCountdown(c, cd) } }, "সম্পাদনা")));
 }
 
