@@ -6,6 +6,7 @@ import { subjectInfo, BLUEPRINT } from "./blueprint.js";
 import * as D from "./dash.js";
 import * as H from "./heat.js";
 import { searchAll, normalize } from "./search.js";
+import * as Cloud from "./cloud.js";
 
 const { toBn, pctText, formatMarks, fmtDate, dayKey } = L;
 const PACK_URL = "data/important-topics.json";
@@ -36,6 +37,7 @@ function persist() {
     toast("ডাটা সংরক্ষণ করা যাচ্ছে না। প্রাইভেট মোডে থাকলে বা জায়গা ভরে গেলে এমন হয়।");
   }
   if (ok) saveFailed = false;
+  Cloud.schedule();
 }
 
 function commit(fn) {
@@ -1266,6 +1268,7 @@ function settingsScreen() {
   right.append(rulesCard());
 
   // ---- data
+  right.append(cloudCard());
   right.append(backupCard());
   const trash = trashCard(); if (trash) right.append(trash);
   right.append(aboutCard());
@@ -1432,6 +1435,33 @@ function doExport() {
   toast("ব্যাকআপ ফাইল নামানো হয়েছে। ফাইলটা Google Drive বা ফোনে নিরাপদ জায়গায় রাখুন।");
 }
 
+function cloudCard() {
+  const box = h("section", { class: "card set-card cloud" });
+  const when = (t) => { const m = Math.round((now() - t) / 60000); return m < 1 ? "এইমাত্র" : m < 60 ? `${toBn(m)} মিনিট আগে` : `${toBn(Math.round(m / 60))} ঘণ্টা আগে`; };
+  const paint = (st) => {
+    clear(box);
+    box.append(h("h2", null, "অ্যাকাউন্ট ও সিঙ্ক"));
+    if (!st.email) {
+      box.append(
+        h("p", { class: "small muted" }, "লগইন করলে ডেটা আপনার অ্যাকাউন্টে জমা থাকে। ফোন, কম্পিউটার যেকোনো জায়গা থেকে খুললে একই ডেটা পাবেন। লগইন ছাড়াও অ্যাপ আগের মতো চলবে।"),
+        h("div", { class: "row wrap", style: "margin-top:10px" }, h("button", { class: "btn primary", type: "button", on: { click: () => Cloud.signIn() } }, "Google দিয়ে লগইন")),
+        st.error ? h("p", { class: "small cloud-err" }, st.error) : null);
+      return;
+    }
+    const line = st.status === "syncing" ? "সিঙ্ক চলছে…" : st.status === "ok" ? `সিঙ্ক হয়েছে · ${when(st.at)}` : st.status === "offline" ? "অফলাইন · অনলাইন হলে সিঙ্ক হবে" : "সিঙ্ক হয়নি";
+    box.append(
+      h("div", { class: "cloud-who" }, h("span", { class: "cloud-dot " + st.status }), h("div", null, h("div", { style: "font-weight:700" }, st.name || st.email || "লগইন করা আছে"), st.name && st.email ? h("div", { class: "tiny muted" }, st.email) : null)),
+      h("p", { class: "small", style: "margin:8px 0" }, line),
+      st.error ? h("p", { class: "small cloud-err" }, st.error) : null,
+      h("div", { class: "row wrap" },
+        h("button", { class: "btn", type: "button", on: { click: () => Cloud.syncNow() } }, "এখনই সিঙ্ক"),
+        h("button", { class: "btn", type: "button", on: { click: async () => { if (await confirmModal({ title: "লগআউট করবেন?", text: "এই ফোনের ডেটা ফোনেই থাকবে। আবার লগইন না করা পর্যন্ত নতুন বদল সার্ভারে যাবে না।", okLabel: "লগআউট" })) Cloud.signOut(); } } }, "লগআউট")));
+  };
+  const off = Cloud.onStatus((st) => { if (!box.isConnected && box.dataset.ready) { off(); return; } paint(st); });
+  box.dataset.ready = "1";
+  return box;
+}
+
 function backupCard() {
   const last = state.settings.lastBackupAt;
   const file = h("input", { type: "file", accept: "application/json,.json", style: "display:none", on: { change: async (e) => {
@@ -1449,11 +1479,12 @@ function backupCard() {
     S.stashPrevious(state);
     state = res.state;
     state.settings.seeded = true;
+    S.touchAll(state);               // a restore must beat older copies in the cloud
     persist(); render(); toast("ডাটা ফিরে এসেছে");
   } } });
   return h("div", { class: "card" },
     h("h2", null, "ব্যাকআপ"),
-    h("p", { class: "small muted" }, "ডাটা শুধু এই ব্রাউজারে থাকে। ক্যাশ বা সাইট ডাটা মুছলে, বা ফোন বদলালে এটা হারাবে। তাই নিয়মিত ব্যাকআপ রাখুন।"),
+    h("p", { class: "small muted" }, "লগইন না থাকলে ডাটা শুধু এই ব্রাউজারে থাকে, ক্যাশ মুছলে বা ফোন বদলালে হারাবে। লগইন থাকলেও মাঝেমধ্যে ব্যাকআপ ফাইল রাখা নিরাপদ।"),
     h("p", { class: "small", style: "margin:8px 0" }, last ? `শেষ ব্যাকআপ: ${fmtDate(dayKey(last))}` : "এখনো ব্যাকআপ নেওয়া হয়নি"),
     h("div", { class: "row wrap" },
       h("button", { class: "btn primary", type: "button", on: { click: doExport } }, "ব্যাকআপ নিন"),
@@ -1547,6 +1578,7 @@ window.addEventListener("hashchange", () => { window.scrollTo(0, 0); render(); }
     }
   }
 
+  Cloud.init({ getState: () => state, persist, render, confirm: (text) => confirmModal({ title: "অ্যাকাউন্ট মেলানো", text, okLabel: "মেশান" }) });
   try { navigator.storage?.persist?.(); } catch { /* optional */ }
   if ("serviceWorker" in navigator && window.isSecureContext) {
     navigator.serviceWorker.register("sw.js").catch(() => {});

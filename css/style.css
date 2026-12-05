@@ -639,3 +639,9 @@ dialog.modal::backdrop { background: rgba(0, 0, 0, .45); }
 .col-stack{break-inside:avoid;margin-bottom:14px}
 .col-stack > .card{margin-bottom:14px}
 .col-stack > .card:last-child{margin-bottom:0}
+
+/* account & sync */
+.cloud-who{display:flex;align-items:center;gap:10px}
+.cloud-dot{width:10px;height:10px;border-radius:50%;background:var(--grey);flex:none}
+.cloud-dot.ok{background:var(--green)}.cloud-dot.syncing{background:var(--yellow)}.cloud-dot.offline{background:var(--grey)}.cloud-dot.error{background:var(--red)}
+.cloud-err{color:var(--red);margin-top:8px}

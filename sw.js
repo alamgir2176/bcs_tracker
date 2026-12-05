@@ -1,5 +1,5 @@
 // Offline cache. Bump VERSION whenever any file changes so phones pick up the new copy.
-const VERSION = "v22";
+const VERSION = "v23";
 const CACHE = "bcs-tracker-" + VERSION;
 const FILES = [
   "./",
@@ -19,6 +19,8 @@ const FILES = [
   "data/syllabus.json",
   "js/heat.js",
   "js/search.js",
+  "js/sync.js",
+  "js/cloud.js",
   "manifest.webmanifest",
   "icons/icon.svg",
   "icons/icon-192.png",
@@ -42,7 +44,13 @@ self.addEventListener("activate", (e) => {
 // Network first (so updates arrive), cache as the offline fallback.
 self.addEventListener("fetch", (e) => {
   const req = e.request;
-  if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
+  const url = new URL(req.url);
+  // Firebase's own scripts: keep a copy so a signed-in phone still starts offline
+  if (req.method === "GET" && url.host === "www.gstatic.com" && url.pathname.startsWith("/firebasejs/")) {
+    e.respondWith(caches.open(CACHE).then((c) => c.match(req).then((hit) => hit || fetch(req).then((res) => { if (res.ok) c.put(req, res.clone()); return res; }))));
+    return;
+  }
+  if (req.method !== "GET" || url.origin !== location.origin) return;
   e.respondWith(
     fetch(req)
       .then((res) => {

@@ -5,6 +5,7 @@ import {
   paceInfo, pickToday, todaySize, validatePack, attemptResult, deriveCounts, negRateOf, effTopics,
 } from "./logic.js";
 import { subjectInfo, PRELIM_TOTAL } from "./blueprint.js";
+import { stamp } from "./sync.js";
 
 export const STORAGE_KEY = "bcs-tracker-v1";
 const PREV_KEY = "bcs-tracker-v1-prev";
@@ -66,6 +67,7 @@ export function saveState(state) {
   const store = ls();
   if (!store) return false;
   try {
+    stamp(state);
     store.setItem(STORAGE_KEY, JSON.stringify(state));
     return true;
   } catch {
@@ -548,6 +550,8 @@ export function needsBackup(state, now = Date.now()) {
   const since = state.settings.lastBackupAt ?? state.createdAt;
   return now - since > 7 * DAY;
 }
+
+export { touchAll, isPristine, adoptRemote, merge as mergeStates, forCloud, sameForCloud, stamp as stampState } from "./sync.js";
 
 /* tiny re-exports the UI needs */
 export { routineExams, examAttempts, examStats, attemptResult };
