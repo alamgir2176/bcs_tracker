@@ -132,25 +132,37 @@ function gateScreen() {
     if (f && await restoreFromFile(f)) Cloud.continueLocal();
   } } });
   const msg = h("p", { class: "gate-msg small", role: "status" });
-  const btn = h("button", { class: "btn primary gate-btn", type: "button", on: { click: () => Cloud.signIn() } }, "Google দিয়ে লগইন");
-  const off = Cloud.onStatus((st) => {
-    if (!btn.isConnected && btn.dataset.ready) { off(); return; }
+  let off = null, stop = false;
+  off = Cloud.onStatus((st) => {
+    const btn = document.querySelector(".gbtn");
+    if (!btn) { if (document.querySelector(".gate") == null && off) off(); return; }
     btn.disabled = st.status === "syncing";
-    btn.textContent = st.status === "syncing" ? "অপেক্ষা করুন…" : "Google দিয়ে লগইন";
+    btn.querySelector("span").textContent = st.status === "syncing" ? "অপেক্ষা করুন…" : "Google দিয়ে লগইন";
     msg.textContent = st.error || "";
     msg.classList.toggle("cloud-err", !!st.error);
   });
-  btn.dataset.ready = "1";
+  void stop;
+  const steps = h("div", { class: "gate-steps", "aria-hidden": "true" }, ...[1, 2, 3, 4, 5].map((n) => h("i", { style: `--n:${n}` })));
+  const point = (t, d) => h("li", null, h("b", null, t), h("span", null, d));
   return h("main", { class: "gate" },
-    h("div", { class: "gate-card" },
-      logo(72),
-      h("h1", { class: "gate-name" }, BRAND.name),
-      h("p", { class: "gate-tag" }, BRAND.tagline),
-      h("p", { class: "small muted gate-sub" }, "নিজের রুটিন ধরে পড়া, পরীক্ষা আর অগ্রগতি এক জায়গায় ট্র্যাক করুন। লগইন করলে ফোন, কম্পিউটার যেকোনো জায়গায় একই ডেটা পাবেন।"),
-      btn, msg,
-      h("div", { class: "gate-alt" },
-        h("button", { class: "linkbtn", type: "button", on: { click: () => Cloud.continueLocal() } }, "লগইন ছাড়া চালান"),
-        h("span", { class: "tiny muted" }, "ডেটা শুধু এই ফোনে থাকবে। পরে চাইলে লগইন করা যাবে।"),
+    h("section", { class: "gate-side" },
+      h("div", { class: "gate-brand" }, logo(44), h("span", null, BRAND.name)),
+      h("h1", { class: "gate-head" }, BRAND.tagline),
+      h("ul", { class: "gate-points" },
+        point("আজকের পড়া", "রুটিন ধরে প্রতিদিনের তালিকা"),
+        point("দুর্বল জায়গা", "পরীক্ষার ফল আর পড়া মিলিয়ে হিটম্যাপ"),
+        point("সব ডিভাইসে এক", "লগইন করলে ফোন আর কম্পিউটারে একই ডেটা")),
+      steps),
+    h("section", { class: "gate-main" },
+      h("div", { class: "gate-card" },
+        h("h2", { class: "gate-title" }, "শুরু করুন"),
+        h("p", { class: "small muted gate-sub" }, "BCS প্রস্তুতির পড়া, পরীক্ষা আর অগ্রগতি এক জায়গায়।"),
+        h("button", { class: "gate-btn gbtn", type: "button", on: { click: () => Cloud.signIn() } },
+          h("img", { src: "icons/google.svg", alt: "", width: "20", height: "20" }), h("span", null, "Google দিয়ে লগইন")),
+        msg,
+        h("div", { class: "gate-or" }, h("span", null, "অথবা")),
+        h("button", { class: "btn gate-btn", type: "button", on: { click: () => Cloud.continueLocal() } }, "লগইন ছাড়া চালান"),
+        h("p", { class: "tiny muted gate-note" }, "ডেটা শুধু এই ডিভাইসে থাকবে। পরে চাইলে লগইন করা যাবে।"),
         h("button", { class: "linkbtn", type: "button", on: { click: () => file.click() } }, "ব্যাকআপ ফাইল থেকে শুরু করুন"),
         file),
       h("a", { class: "tiny muted gate-priv", href: "privacy.html" }, "গোপনীয়তা নীতি")));
@@ -1083,30 +1095,32 @@ function analysisScreen() {
       on: { click: () => { ui.ana = id; render(); } } }, label))));
 
   const grid = h("div", { class: "masonry" });
+  // one card failing must not blank the whole page
   const add = (c) => { if (c) grid.append(c); };
+  const safe = (title, fn) => { try { return fn(); } catch (e) { console.error(title, e); return h("div", { class: "card" }, h("h2", null, title), h("p", { class: "small muted" }, "এই অংশ এখন দেখানো যাচ্ছে না। ডেটা ঠিক আছে, পেইজ রিফ্রেশ করে দেখুন।")); } };
   if (ui.ana === "overview") {
     const left = h("div", { class: "col-stack" });
-    for (const c of [D.estimateCard(state), D.competitionCard(state)]) if (c) left.append(c);
+    for (const [t, f] of [["সম্ভাব্য নম্বর", () => D.estimateCard(state)], ["প্রতিযোগিতা", () => D.competitionCard(state)]]) { const c = safe(t, f); if (c) left.append(c); }
     add(left);
-    add(D.insightsCard(state));
-    if (SYLLABUS) { const hm = D.heatmapCard(state, SYLLABUS, ui.heat, render); hm.classList.add("wide"); add(hm); }
+    add(safe("অন্তর্দৃষ্টি", () => D.insightsCard(state)));
+    if (SYLLABUS) { const hm = safe("সিলেবাসের হিটম্যাপ", () => D.heatmapCard(state, SYLLABUS, ui.heat, render)); hm.classList.add("wide"); add(hm); }
   } else if (ui.ana === "read") {
-    for (const r of rs) add(readinessCard(r, rs.length > 1));
-    if (rs.length > 1) add(foldCard("গতি: রুটিন অনুযায়ী", rs.map((r) => [r.name, D.paceCard(state, r)])));
-    else add(D.paceCard(state, rs[0]));
-    add(D.funnelCard(state, rs));
-    add(D.activityCard(state, rs));
-    if (activeRoutines().length > 1) add(compareCard(activeRoutines()));
-    if (rs.length > 1) add(foldCard("বিষয় অনুযায়ী: রুটিন অনুযায়ী", rs.map((r) => [r.name, subjectCard(r, true)])));
-    else add(subjectCard(rs[0], false));
-    add(listsCard(rs));
+    for (const r of rs) add(safe("প্রস্তুতি", () => readinessCard(r, rs.length > 1)));
+    if (rs.length > 1) add(safe("গতি", () => foldCard("গতি: রুটিন অনুযায়ী", rs.map((r) => [r.name, D.paceCard(state, r)]))));
+    else add(safe("গতি", () => D.paceCard(state, rs[0])));
+    add(safe("ফানেল", () => D.funnelCard(state, rs)));
+    add(safe("কার্যকলাপ", () => D.activityCard(state, rs)));
+    if (activeRoutines().length > 1) add(safe("রুটিনের তুলনা", () => compareCard(activeRoutines())));
+    if (rs.length > 1) add(safe("বিষয় অনুযায়ী", () => foldCard("বিষয় অনুযায়ী: রুটিন অনুযায়ী", rs.map((r) => [r.name, subjectCard(r, true)]))));
+    else add(safe("বিষয় অনুযায়ী", () => subjectCard(rs[0], false)));
+    add(safe("তালিকা", () => listsCard(rs)));
   } else {
-    add(D.sourcesCard(state));
-    add(D.modelTrendCard(state));
-    add(D.subjectMapCard(state));
-    add(attentionCard(rs));
-    add(D.lossCard(state));
-    add(D.otherCard(state));
+    add(safe("সব ফলের হিসাব", () => D.sourcesCard(state)));
+    add(safe("মডেল টেস্টের ধারা", () => D.modelTrendCard(state)));
+    add(safe("বিষয়ের মানচিত্র", () => D.subjectMapCard(state)));
+    add(safe("মনোযোগের তালিকা", () => attentionCard(rs)));
+    add(safe("হারানো নম্বর", () => D.lossCard(state)));
+    add(safe("অন্যান্য", () => D.otherCard(state)));
   }
   wrap.append(grid);
   return wrap;

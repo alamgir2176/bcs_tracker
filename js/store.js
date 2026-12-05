@@ -39,7 +39,7 @@ export function checkShape(s) {
   for (const k of ["attempts", "tests"]) if (s[k] != null && !Array.isArray(s[k])) return "ডেটার গঠন ঠিক নেই";
   for (const k of ["today", "skipped", "settings"]) if (s[k] != null && !isObj(s[k])) return "ডেটার গঠন ঠিক নেই";
   if (s.routines.length > 200 || s.exams.length > 20000) return "ডেটা অস্বাভাবিক রকম বড়";
-  for (const r of s.routines) if (!isObj(r) || !str(r.id, 200) || !str(r.name ?? "", 500)) return "রুটিনের তথ্য ঠিক নেই";
+  for (const r of s.routines) if (!isObj(r) || !str(r.id, 200) || !str(r.name ?? "", 500) || (r.startDate != null && !/^\d{4}-\d{2}-\d{2}$/.test(r.startDate))) return "রুটিনের তথ্য ঠিক নেই";
   for (const e of s.exams) {
     if (!isObj(e) || !str(e.id, 200) || !str(e.routineId, 200) || !str(e.name ?? "", 1000) || !Array.isArray(e.topics) || e.topics.length > 3000) return "পরীক্ষার তথ্য ঠিক নেই";
     for (const t of e.topics) if (!isObj(t) || !str(t.id, 200) || !str(t.name ?? "", 1000)) return "টপিকের তথ্য ঠিক নেই";
@@ -83,6 +83,16 @@ function normalize(s) {
   out.tests = s.tests || [];
   out.today = s.today || {};
   out.skipped = s.skipped || {};
+  // a routine from an older or hand-edited file may lack fields the pages rely on
+  const today = dayKey(out.createdAt || Date.now());
+  out.routines = out.routines.map((r) => ({
+    packId: null, packRev: 0, source: "", planBy: "exam", follow: true, archived: false, subjects: [],
+    ...r,
+    days: Math.max(1, Math.round(r.days) || 30),
+    startDate: /^\d{4}-\d{2}-\d{2}$/.test(r.startDate || "") ? r.startDate : today,
+    targetReads: Math.min(5, Math.max(1, Math.round(r.targetReads) || 2)),
+  }));
+  out.exams = out.exams.map((e) => ({ ...e, marks: Number.isFinite(Number(e.marks)) ? Number(e.marks) : 0, topics: e.topics || [] }));
   return out;
 }
 

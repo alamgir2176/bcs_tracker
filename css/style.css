@@ -647,14 +647,42 @@ dialog.modal::backdrop { background: rgba(0, 0, 0, .45); }
 .cloud-err{color:var(--red);margin-top:8px}
 
 /* login page */
-.gate{min-height:100dvh;display:grid;place-items:center;padding:24px 16px}
-.gate-card{width:100%;max-width:380px;text-align:center;display:grid;justify-items:center;gap:8px}
-.gate-name{font-size:30px;margin:8px 0 0}
-.gate-tag{color:var(--muted);margin:0}
-.gate-sub{margin:10px 0 14px;max-width:32ch;line-height:1.6}
-.gate-btn{width:100%;min-height:48px;font-size:16px}
-.gate-msg{min-height:20px;margin:4px 0 0}
-.gate-priv{display:block;text-align:center;margin-top:22px}
-.gate-alt{display:grid;gap:6px;justify-items:center;margin-top:18px}
+.gate{min-height:100dvh;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
+.gate-side{background:var(--brand);color:#eaf5f2;padding:48px clamp(24px,5vw,72px);display:flex;flex-direction:column;gap:28px;position:relative;overflow:hidden}
+.gate-brand{display:flex;align-items:center;gap:12px;font-size:20px;font-weight:700}
+.gate-head{font-size:clamp(30px,4.2vw,48px);line-height:1.2;margin:8px 0 0;max-width:12ch}
+.gate-points{list-style:none;margin:0;padding:0;display:grid;gap:14px;max-width:36ch}
+.gate-points li{display:grid;gap:2px;padding-left:14px;border-left:3px solid var(--marigold)}
+.gate-points b{font-size:16px}
+.gate-points span{font-size:14px;opacity:.8;line-height:1.5}
+.gate-steps{display:flex;align-items:flex-end;gap:6px;height:120px;margin-top:auto}
+.gate-steps i{flex:1;max-width:44px;height:calc(var(--n) * 20%);border-radius:6px 6px 0 0;background:rgba(255,255,255,.14)}
+.gate-steps i:last-child{background:var(--marigold)}
+.gate-main{display:flex;flex-direction:column;justify-content:center;align-items:center;padding:32px 20px;gap:24px;background:var(--bg)}
+.gate-card{width:100%;max-width:360px;display:grid;gap:12px}
+.gate-title{font-size:26px;margin:0}
+.gate-sub{margin:0 0 8px;line-height:1.6}
+.gate-btn{width:100%;min-height:48px;font-size:16px;justify-content:center}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;font:inherit;font-weight:600;cursor:pointer;box-shadow:var(--shadow)}
+.gbtn:hover{border-color:var(--accent)}
+.gbtn:disabled{opacity:.6;cursor:wait}
+.gate-msg{min-height:0;margin:0}
+.gate-msg:empty{display:none}
+.gate-or{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:13px}
+.gate-or::before,.gate-or::after{content:"";flex:1;height:1px;background:var(--line)}
+.gate-note{margin:0;text-align:center}
+.gate-priv{text-align:center}
+.gate .linkbtn{justify-self:center}
+@media (max-width:760px){
+  .gate{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  .gate-side{padding:24px 20px 0;gap:16px}
+  .gate-head{font-size:28px;max-width:none;margin:0}
+  .gate-points{display:none}
+  .gate-steps{height:56px;margin-top:4px}
+  .gate-main{justify-content:flex-start;padding-top:28px}
+}
 .linkbtn{background:none;border:0;padding:8px;color:var(--accent,var(--ink));font:inherit;text-decoration:underline;cursor:pointer;min-height:40px}
 .linkbtn.danger{color:var(--red)}
+
+/* the login page has no side rail, so it ignores the rail's page offset */
+.app:has(.gate) { padding-left: 0 !important; padding-right: 0 !important; max-width: none; }

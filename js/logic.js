@@ -15,8 +15,9 @@ export function dayKey(ts) {
 }
 
 function parseDayKey(key) {
-  const [y, m, d] = key.split("-").map(Number);
-  return new Date(y, m - 1, d).getTime();
+  const [y, m, d] = String(key || dayKey(Date.now())).split("-").map(Number);
+  const t = new Date(y, m - 1, d).getTime();
+  return Number.isFinite(t) ? t : new Date().setHours(0, 0, 0, 0);
 }
 
 export function daysBetweenKeys(fromKey, toKey) {
