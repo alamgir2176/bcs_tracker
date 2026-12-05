@@ -57,11 +57,31 @@ function adopt(merged) {
 
 function explain(e) {
   const c = String(e && (e.code || e.message || e));
+  if (/cloud-newer/.test(c)) return "সার্ভারের ডেটা অ্যাপের নতুন সংস্করণের। অ্যাপটা রিফ্রেশ বা আপডেট করুন।";
+  if (/cloud-unreadable/.test(c)) return "সার্ভারের ডেটা পড়া যাচ্ছে না, তাই কিছু বদলানো হয়নি। ব্যাকআপ নিয়ে সাপোর্টে জানান।";
   if (/permission-denied/.test(c)) return "অনুমতি নেই। Firestore-এর নিরাপত্তা নিয়ম বসানো হয়েছে কি না দেখুন।";
   if (/unavailable|network|offline|failed to fetch/i.test(c)) return "ইন্টারনেট নেই বা সংযোগ ঠিক নেই। অনলাইন হলে নিজে থেকে সিঙ্ক হবে।";
   if (/failed-precondition|not-found/.test(c)) return "Firestore ডাটাবেস চালু করা হয়নি।";
   if (/too large|exceeds|size/i.test(c)) return "ডেটা সিঙ্কের সীমা ছাড়িয়ে গেছে।";
   return "সিঙ্ক হয়নি: " + c.slice(0, 90);
+}
+
+const SKEW = "sopanika-skew";
+function loadSkew() { try { S.setClockOffset(Number(localStorage.getItem(SKEW)) || 0); } catch { /* ignore */ } }
+loadSkew();
+/** After we wrote, the server's own timestamp tells how far this clock is off. Small differences are ignored. */
+async function measureSkew(sentAt) {
+  try {
+    const snap = await fb.getDoc(docRef());
+    const u = snap.exists() && snap.data().updatedAt;
+    const ms = u && (u.toMillis ? u.toMillis() : u);
+    if (!Number.isFinite(ms)) return;
+    const mid = (sentAt + Date.now()) / 2;
+    const skew = ms - mid;
+    const off = Math.abs(skew) > 120000 ? Math.round(skew) : 0;
+    S.setClockOffset(off);
+    try { localStorage.setItem(SKEW, String(off)); } catch { /* ignore */ }
+  } catch { /* a missed measurement just keeps the last one */ }
 }
 
 /** Read the cloud copy, merge it with this device, write back if the cloud lacks something. */
@@ -70,20 +90,29 @@ export async function syncNow({ first = false } = {}) {
   if (busy) { again = true; return; }
   busy = true; set({ status: "syncing", error: null });
   try {
-    let adopted = null;
+    let adopted = null, wrote = false;
+    const sentAt = Date.now();
+    const needMeasure = (() => { try { return localStorage.getItem(SKEW) == null; } catch { return false; } })();   // first sync on this device: write once to learn the clock difference
     await fb.runTransaction(db, async (tx) => {
       const snap = await tx.get(docRef());
       const local = host.getState();
       S.stampState(local);
       let remote = null;
-      if (snap.exists()) { try { remote = JSON.parse(snap.data().state); } catch { remote = null; } }
+      if (snap.exists()) {
+        // never overwrite a cloud copy we cannot understand: stop and tell the person instead
+        try { remote = S.parseSafe(snap.data().state); } catch { throw new Error("cloud-unreadable"); }
+        const bad = S.checkShape(remote);
+        if (bad) throw new Error(/সংস্করণ/.test(bad) ? "cloud-newer" : "cloud-unreadable");
+      }
       const merged = !remote ? JSON.parse(JSON.stringify(local)) : S.isPristine(local) ? S.adoptRemote(remote) : S.mergeStates(local, remote);
-      if (remote && S.sameForCloud(merged, remote)) { adopted = S.sameForCloud(merged, local) ? null : merged; return; }
+      if (remote && !needMeasure && S.sameForCloud(merged, remote)) { adopted = S.sameForCloud(merged, local) ? null : merged; return; }
       const text = JSON.stringify(S.forCloud(merged));
       if (text.length > MAX_BYTES) throw new Error("too large");
       tx.set(docRef(), { state: text, updatedAt: fb.serverTimestamp(), schema: 1 });
+      wrote = true;
       adopted = S.sameForCloud(merged, local) ? null : merged;
     });
+    if (wrote) await measureSkew(sentAt);
     if (adopted) { adopted.sync = { ...(adopted.sync || {}), uid: user.uid }; adopt(adopted); }
     else { const st = host.getState(); if (st.sync) { st.sync.uid = user.uid; host.persist(); } }
     set({ status: "ok", at: Date.now(), error: null });

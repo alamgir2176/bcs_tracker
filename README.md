@@ -48,3 +48,9 @@ npm test
 - `data/full-100-days.json` — ১০০ দিনের পূর্ণাঙ্গ রুটিন, ৪৩টা পরীক্ষা, ২১৯টা টপিক (সেটিংস থেকে এক ট্যাপে যোগ হয়)
 - `js/app.js`, `js/ui.js`, `css/style.css` — পর্দা
 - `test/logic.test.mjs` — ৫৩টা স্বয়ংক্রিয় টেস্ট
+
+## নিরাপত্তা ও নিরীক্ষা
+
+- [AUDIT.md](AUDIT.md): পূর্ণাঙ্গ নিরীক্ষা
+- [privacy.html](privacy.html): গোপনীয়তা নীতি
+- [docs/APK.md](docs/APK.md): APK বানানোর ধাপ

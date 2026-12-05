@@ -11,6 +11,12 @@ const COLL = { routines: "routine", exams: "exam", attempts: "attempt", tests: "
 const KV = ["today", "skipped"];          // per-routine objects: last writer wins
 const TOMB_KEEP = 120 * DAY;
 
+// Device clocks differ. When the app has measured how far this phone is from the server, edits are stamped in server time,
+// so a phone whose clock is a day ahead cannot win every conflict just because its numbers are bigger.
+let clockOffset = 0;
+export function setClockOffset(ms) { clockOffset = Number.isFinite(ms) ? ms : 0; }
+export const clockNow = () => Date.now() + clockOffset;
+
 function hash(str) {
   let h = 5381;
   for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0;
@@ -32,7 +38,7 @@ function fresh() { return { h: {}, rd: {}, u: {}, tomb: {} }; }
  * Stamp changes made since the last call. `baseline` records the current content as "already known"
  * without marking anything as edited (used right after a merge or a restore).
  */
-export function stamp(state, now = Date.now(), baseline = false) {
+export function stamp(state, now = clockNow(), baseline = false) {
   const first = !state.sync;
   if (first) baseline = true;            // data from before sync existed: known, not "just edited"
   const sy = (state.sync ||= fresh());
@@ -93,7 +99,7 @@ export function forCloud(state) {
 }
 
 /** After a restore from a backup: every record counts as just edited, so it wins over older cloud copies. */
-export function touchAll(state, now = Date.now()) {
+export function touchAll(state, now = clockNow()) {
   for (const coll of Object.keys(COLL)) for (const it of state[coll] || []) it.u = now;
   const sy = (state.sync ||= fresh());
   sy.u ||= {};
@@ -177,7 +183,7 @@ export function merge(local, remote) {
   for (const f of KV) for (const rid of Object.keys(out[f])) if (!rids.has(rid)) delete out[f][rid];
 
   out.sync = { ...ls, u, tomb };
-  stamp(out, Date.now(), true);                          // what we now hold is "known", not "edited"
+  stamp(out, clockNow(), true);                          // what we now hold is "known", not "edited"
   return out;
 }
 
@@ -195,6 +201,6 @@ export function isPristine(state) {
 export function adoptRemote(remote) {
   const out = JSON.parse(JSON.stringify(remote));
   out.sync = { h: {}, rd: {}, u: { ...(remote.sync?.u || {}) }, tomb: { ...(remote.sync?.tomb || {}) } };
-  stamp(out, Date.now(), true);
+  stamp(out, clockNow(), true);
   return out;
 }

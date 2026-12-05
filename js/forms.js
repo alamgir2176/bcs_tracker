@@ -75,7 +75,7 @@ export function openResultForm(app, opts = {}) {
     let lecturePicker = null;
     if (kind === "course") {
       const pool = state.routines.filter((r) => !r.archived);
-      const course = pool.filter((r) => /uttoron/.test(r.packId || ""));
+      const course = pool.filter((r) => r.course);
       const bySubj = [];
       for (const r of course.length ? course : pool) {
         const names = new Map((r.subjects || []).map((x) => [x.id, x.name]));

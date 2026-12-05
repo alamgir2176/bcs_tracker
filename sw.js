@@ -1,9 +1,10 @@
 // Offline cache. Bump VERSION whenever any file changes so phones pick up the new copy.
-const VERSION = "v24";
+const VERSION = "v26";
 const CACHE = "bcs-tracker-" + VERSION;
 const FILES = [
   "./",
   "index.html",
+  "privacy.html",
   "css/style.css",
   "js/app.js",
   "js/logic.js",
@@ -15,10 +16,11 @@ const FILES = [
   "data/important-topics.json",
   "data/full-100-days.json",
   "data/micro-140-days.json",
-  "data/uttoron-51.json",
+  "data/course-prelim-written.json",
   "data/syllabus.json",
   "js/heat.js",
   "js/search.js",
+  "js/boot-theme.js",
   "js/sync.js",
   "js/cloud.js",
   "manifest.webmanifest",

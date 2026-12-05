@@ -16,7 +16,7 @@ const PACKS = [
   { id: "important-topics", url: PACK_URL, label: "গুরুত্বপূর্ণ টপিকের রুটিন (২৫টা পরীক্ষা)" },
   { id: "full-100-days", url: "data/full-100-days.json", label: "১০০ দিনের পূর্ণাঙ্গ সিলেবাসের রুটিন (৪৩টা পরীক্ষা)" },
   { id: "micro-140-days", url: "data/micro-140-days.json", label: "১৪০ দিনের মাইক্রো রুটিন (৬০টা কুইজ + মিক্সড/রিভিশন, ১০০টা পরীক্ষা)" },
-  { id: "uttoron-51-pioneer", url: "data/uttoron-51.json", label: "উত্তরণ ৫১তম বিসিএস Pioneer ব্যাচ — কোর্স প্ল্যান (১৪৮টা লেকচার)" },
+  { id: "course-prelim-written", url: "data/course-prelim-written.json", label: "প্রিলি ও লিখিত কোর্স প্ল্যান (১৪৮টা লেকচার)", aliases: ["uttoron-51-pioneer"] },
 ];
 
 let state;
@@ -110,7 +110,11 @@ function downloadFile(name, text, type = "application/json") {
 
 function route() {
   const hash = location.hash.replace(/^#/, "");
-  if (hash.startsWith("exam/")) return { tab: "exams", examId: decodeURIComponent(hash.slice(5)) };
+  if (hash.startsWith("exam/")) {
+    let id = "";
+    try { id = decodeURIComponent(hash.slice(5)); } catch { /* a mangled link: fall through to the exams list */ }
+    return { tab: "exams", examId: id || null };
+  }
   if (["home", "today", "exams", "analysis", "settings"].includes(hash)) return { tab: hash, examId: null };
   return { tab: "home", examId: null };
 }
@@ -148,7 +152,8 @@ function gateScreen() {
         h("button", { class: "linkbtn", type: "button", on: { click: () => Cloud.continueLocal() } }, "লগইন ছাড়া চালান"),
         h("span", { class: "tiny muted" }, "ডেটা শুধু এই ফোনে থাকবে। পরে চাইলে লগইন করা যাবে।"),
         h("button", { class: "linkbtn", type: "button", on: { click: () => file.click() } }, "ব্যাকআপ ফাইল থেকে শুরু করুন"),
-        file)));
+        file),
+      h("a", { class: "tiny muted gate-priv", href: "privacy.html" }, "গোপনীয়তা নীতি")));
 }
 
 function render() {
@@ -1412,7 +1417,7 @@ function routineEditor(r) {
 
 /** Add a routine: ready-made ones first, then blank, then a file. */
 function addRoutineModal() {
-  const todo = PACKS.filter((p) => !state.routines.some((r) => r.packId === p.id));
+  const todo = PACKS.filter((p) => !state.routines.some((r) => r.packId === p.id || (p.aliases || []).includes(r.packId)));
   return openModal((close) => {
     const name = h("input", { class: "input", placeholder: "যেমন: ১০ দিনের ক্র্যাশ কোর্স" });
     const days = h("input", { class: "input", type: "number", min: "1", inputMode: "numeric", value: "30" });
@@ -1466,6 +1471,7 @@ function cloudCard() {
   const paint = (st) => {
     clear(box);
     box.append(h("h2", null, "অ্যাকাউন্ট ও সিঙ্ক"));
+    box.append(h("a", { class: "tiny muted", href: "privacy.html", style: "display:block;margin-bottom:6px" }, "গোপনীয়তা নীতি"));
     if (!st.email) {
       box.append(
         h("p", { class: "small muted" }, "এখন লগইন ছাড়া চলছে, ডেটা শুধু এই ফোনে। লগইন করলে ডেটা আপনার অ্যাকাউন্টে জমা থাকবে, ফোন-কম্পিউটার যেকোনো জায়গায় একই ডেটা পাবেন।"),
@@ -1493,6 +1499,7 @@ function cloudCard() {
 
 /** Replace the data with a backup file. Returns true when it was restored. */
 async function restoreFromFile(f) {
+  if (f.size > 12_000_000) { toast("ফাইলটা অনেক বড়, এটা ব্যাকআপ ফাইল নয়।"); return false; }
   const res = S.importJSON(await f.text());
   if (res.error) { toast(res.error); return false; }
   const ok = await confirmModal({
@@ -1610,9 +1617,9 @@ window.addEventListener("hashchange", () => { window.scrollTo(0, 0); render(); }
       persist();
       render();
     } else {
-      for (const p of PACKS.filter((x) => state.routines.some((r) => r.packId === x.id))) {
+      for (const p of PACKS.filter((x) => state.routines.some((r) => r.packId === x.id || (x.aliases || []).includes(r.packId)))) {
         const res = await fetch(p.url, { cache: "no-cache" });
-        if (res.ok && S.refreshPack(state, await res.json())) { persist(); render(); }
+        if (res.ok && S.refreshPack(state, await res.json(), p.aliases || [])) { persist(); render(); }
       }
     }
   } catch (e) {

@@ -25,6 +25,31 @@ export function emptyState(now = Date.now()) {
   };
 }
 
+/** JSON.parse that drops keys able to change an object's prototype (a hostile backup or cloud document). */
+export function parseSafe(text) {
+  return JSON.parse(text, (k, v) => (k === "__proto__" || k === "constructor" || k === "prototype" ? undefined : v));
+}
+
+const isObj = (x) => x && typeof x === "object" && !Array.isArray(x);
+const str = (x, n = 2000) => typeof x === "string" && x.length <= n;
+/** Structure check for data that did not come from this device's own save (import, cloud). Returns an error text or "". */
+export function checkShape(s) {
+  if (!isObj(s) || s.v !== 1) return "ডেটার সংস্করণ মেলেনি";
+  if (!Array.isArray(s.routines) || !Array.isArray(s.exams) || !isObj(s.reads)) return "ডেটার গঠন ঠিক নেই";
+  for (const k of ["attempts", "tests"]) if (s[k] != null && !Array.isArray(s[k])) return "ডেটার গঠন ঠিক নেই";
+  for (const k of ["today", "skipped", "settings"]) if (s[k] != null && !isObj(s[k])) return "ডেটার গঠন ঠিক নেই";
+  if (s.routines.length > 200 || s.exams.length > 20000) return "ডেটা অস্বাভাবিক রকম বড়";
+  for (const r of s.routines) if (!isObj(r) || !str(r.id, 200) || !str(r.name ?? "", 500)) return "রুটিনের তথ্য ঠিক নেই";
+  for (const e of s.exams) {
+    if (!isObj(e) || !str(e.id, 200) || !str(e.routineId, 200) || !str(e.name ?? "", 1000) || !Array.isArray(e.topics) || e.topics.length > 3000) return "পরীক্ষার তথ্য ঠিক নেই";
+    for (const t of e.topics) if (!isObj(t) || !str(t.id, 200) || !str(t.name ?? "", 1000)) return "টপিকের তথ্য ঠিক নেই";
+  }
+  for (const v of Object.values(s.reads)) if (!Array.isArray(v) || v.length > 1000 || !v.every((x) => Number.isFinite(x))) return "পড়ার তথ্য ঠিক নেই";
+  for (const a of s.attempts || []) if (!isObj(a) || !str(a.id, 200) || !str(a.examId, 200) || !Number.isFinite(a.at)) return "ফলের তথ্য ঠিক নেই";
+  for (const t of s.tests || []) if (!isObj(t) || !str(t.id, 200) || !Number.isFinite(t.at)) return "টেস্টের তথ্য ঠিক নেই";
+  return "";
+}
+
 function ls() {
   try { return globalThis.localStorage || null; } catch { return null; }
 }
@@ -38,10 +63,8 @@ export function loadState() {
     try { raw = store.getItem(STORAGE_KEY); } catch { raw = null; }
     if (raw) {
       try {
-        const s = JSON.parse(raw);
-        if (s && s.v === 1 && Array.isArray(s.routines) && Array.isArray(s.exams)) {
-          return { state: normalize(s), recovered: false };
-        }
+        const s = parseSafe(raw);
+        if (!checkShape(s)) return { state: normalize(s), recovered: false };
         throw new Error("bad shape");
       } catch {
         try { store.setItem(STORAGE_KEY + "-corrupt-" + Date.now(), raw); } catch { /* ignore */ }
@@ -97,6 +120,7 @@ export function addPack(state, pack, now = Date.now()) {
     id: pack.id,
     packId: pack.id,
     packRev: pack.rev || 1,
+    course: !!pack.course,
     name: pack.name,
     source: pack.source || "",
     days: pack.days > 0 ? pack.days : 80,
@@ -125,9 +149,13 @@ export function addPack(state, pack, now = Date.now()) {
 }
 
 /** Apply text/marks fixes from a newer copy of the built-in pack, keeping ids (and so all progress). */
-export function refreshPack(state, pack) {
-  const r = state.routines.find((x) => x.packId === pack.id);
-  if (!r || (pack.rev || 1) <= (r.packRev || 1)) return false;
+export function refreshPack(state, pack, aliases = []) {
+  const r = state.routines.find((x) => x.packId === pack.id || aliases.includes(x.packId));
+  if (!r) return false;
+  let changed = false;
+  if (r.packId !== pack.id) { r.packId = pack.id; changed = true; }          // a routine added under an older pack id
+  if (!!pack.course !== !!r.course) { r.course = !!pack.course; changed = true; }
+  if ((pack.rev || 1) <= (r.packRev || 1)) return changed;
   for (const pe of pack.exams) {
     let e = state.exams.find((x) => x.id === pe.id);
     if (!e) {
@@ -389,7 +417,7 @@ export function lastOutOf(state, examId) {
 /* ---------- standalone tests: weekly model test, subject test, other job exams ---------- */
 
 export const TEST_TYPES = ["model", "subject", "course", "other"];
-/** Course exams (e.g. উত্তরণ): a daily quiz covers one lecture, a weekly or written exam covers several. */
+/** Course exams: a daily quiz covers one lecture, a weekly or written exam covers several. */
 export const COURSE_KINDS = ["daily", "weekly", "written"];
 
 function cleanBySubject(type, raw) {
@@ -525,11 +553,14 @@ export function exportJSON(state) {
 
 export function importJSON(text) {
   let obj;
-  try { obj = JSON.parse(text); } catch { return { error: "ফাইলটা পড়া গেল না (JSON ঠিক নেই)" }; }
+  if (typeof text !== "string" || text.length > 12_000_000) return { error: "ফাইলটা অনেক বড়, এটা ব্যাকআপ ফাইল নয়" };
+  try { obj = parseSafe(text); } catch { return { error: "ফাইলটা পড়া গেল না (JSON ঠিক নেই)" }; }
   const s = obj && obj.app === "bcs-tracker" ? obj.data : obj;
   if (!s || s.v !== 1 || !Array.isArray(s.routines) || !Array.isArray(s.exams) || typeof s.reads !== "object") {
     return { error: "এটা এই অ্যাপের ব্যাকআপ ফাইল নয়" };
   }
+  const bad = checkShape(s);
+  if (bad) return { error: "ব্যাকআপ ফাইলে সমস্যা: " + bad };
   return { state: normalize(s) };
 }
 
@@ -558,7 +589,7 @@ export function needsBackup(state, now = Date.now()) {
   return now - since > 7 * DAY;
 }
 
-export { touchAll, isPristine, adoptRemote, merge as mergeStates, forCloud, sameForCloud, stamp as stampState } from "./sync.js";
+export { touchAll, setClockOffset, isPristine, adoptRemote, merge as mergeStates, forCloud, sameForCloud, stamp as stampState } from "./sync.js";
 
 /* tiny re-exports the UI needs */
 export { routineExams, examAttempts, examStats, attemptResult };

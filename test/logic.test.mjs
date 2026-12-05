@@ -903,12 +903,12 @@ test("heatmap: syllabus data is consistent with the shipped packs", async () => 
   const tree = rd("syllabus.json");
   assert.deepEqual(H.validateSyllabus(tree), []);
   const ids = new Map();
-  for (const f of ["important-topics.json", "full-100-days.json", "micro-140-days.json", "uttoron-51.json"])
+  for (const f of ["important-topics.json", "full-100-days.json", "micro-140-days.json", "course-prelim-written.json"])
     for (const e of rd(f).exams) for (const t of e.topics) ids.set(t.id, e.subject);
   for (const [tid] of Object.entries(tree.maps)) assert.ok(ids.has(tid), "unknown topic " + tid);
   // every topic of every mapped subject (except whole-subject tests) feeds some node
   const names = new Map();
-  for (const f of ["important-topics.json", "full-100-days.json", "micro-140-days.json", "uttoron-51.json"])
+  for (const f of ["important-topics.json", "full-100-days.json", "micro-140-days.json", "course-prelim-written.json"])
     for (const e of rd(f).exams) for (const t of e.topics) names.set(t.id, t.name);
   for (const [tid, sub] of ids) if (tree.subjects[sub] && !names.get(tid).startsWith("সম্পূর্ণ সিলেবাস")) assert.ok(tree.maps[tid], "unmapped " + tid);
   // a topic only feeds nodes of its own subject
@@ -975,10 +975,10 @@ test("search: matches exams, topics and syllabus nodes, digit-insensitive", asyn
   assert.equal(S.searchAll(st, tree, "  ").total, 0);
 });
 
-test("উত্তরণ course pack: valid, lecture counts match the PDF table, maps into the syllabus", async () => {
+test("course pack: valid, lecture counts match the PDF table, maps into the syllabus", async () => {
   const fs = await import("node:fs");
   const rd = (f) => JSON.parse(fs.readFileSync(new URL("../data/" + f, import.meta.url)));
-  const p = rd("uttoron-51.json");
+  const p = rd("course-prelim-written.json");
   assert.deepEqual(L.validatePack(p), []);
   assert.equal(p.exams.length, 148);
   const by = (s) => p.exams.filter((e) => e.subject === s).length;
@@ -988,12 +988,12 @@ test("উত্তরণ course pack: valid, lecture counts match the PDF table,
   const subj = new Set(p.subjects.map((s) => s.id));
   assert.ok(p.exams.every((e) => subj.has(e.subject)));
 });
-test("উত্তরণ course pack adds as its own routine and lands in the heatmap", async () => {
+test("course pack adds as its own routine and lands in the heatmap", async () => {
   const H = await import("../js/heat.js");
   const fs = await import("node:fs");
   const rd = (f) => JSON.parse(fs.readFileSync(new URL("../data/" + f, import.meta.url)));
   const st = S.emptyState(NOW);
-  const res = S.addPack(st, rd("uttoron-51.json"), NOW);
+  const res = S.addPack(st, rd("course-prelim-written.json"), NOW);
   assert.ok(!res.error && res.routine);
   const h = H.heatTree(st, rd("syllabus.json"), (await import("../js/blueprint.js")).BLUEPRINT);
   assert.ok(h.subjects.find((s) => s.id === "_other"), "written lectures sit in বিবিধ");
@@ -1004,7 +1004,7 @@ test("উত্তরণ course pack adds as its own routine and lands in the he
 test("course exam: validation, no negative marking in written, edits keep wrong-topic tags", async () => {
   const fs = await import("node:fs");
   const st = S.emptyState(NOW);
-  const { routine } = S.addPack(st, JSON.parse(fs.readFileSync(new URL("../data/uttoron-51.json", import.meta.url))), NOW);
+  const { routine } = S.addPack(st, JSON.parse(fs.readFileSync(new URL("../data/course-prelim-written.json", import.meta.url))), NOW);
   const ex = st.exams.filter((e) => e.routineId === routine.id);
   assert.ok(S.addTest(st, { type: "course", score: 10 }).error);                                   // no kind
   assert.ok(S.addTest(st, { type: "course", courseKind: "daily", score: 10, lectureIds: [] }, NOW).error);   // no lecture
@@ -1027,7 +1027,7 @@ test("course exam feeds the heatmap and today's priority", async () => {
   const fs = await import("node:fs");
   const rd = (f) => JSON.parse(fs.readFileSync(new URL("../data/" + f, import.meta.url)));
   const st = S.emptyState(NOW);
-  const { routine } = S.addPack(st, rd("uttoron-51.json"), NOW);
+  const { routine } = S.addPack(st, rd("course-prelim-written.json"), NOW);
   const lec = st.exams.find((e) => e.routineId === routine.id && e.subject === "bn-gram");
   const tid = lec.topics[0].id, node = rd("syllabus.json").maps[tid][0];
   const tree = rd("syllabus.json"), bp = (await import("../js/blueprint.js")).BLUEPRINT;
@@ -1046,7 +1046,7 @@ test("course exam feeds the heatmap and today's priority", async () => {
 test("course tests count as evidence for lectures, subjects and readiness", async () => {
   const fs = await import("node:fs");
   const st = S.emptyState();
-  S.addPack(st, JSON.parse(fs.readFileSync(new URL("../data/uttoron-51.json", import.meta.url))));
+  S.addPack(st, JSON.parse(fs.readFileSync(new URL("../data/course-prelim-written.json", import.meta.url))));
   const lec = st.exams.find((e) => e.subject === "bn-lit");
   assert.equal(L.examEvidence(st, lec.id).length, 0);
   const r = S.addTest(st, { type: "course", courseKind: "daily", lectureIds: [lec.id], name: "q", score: 4, outOf: 20 });
@@ -1071,4 +1071,26 @@ test("results of a trashed exam are not counted", () => {
   assert.equal(L.liveAttempts(st).length, 0);
   S.restoreExam(st, e.id);
   assert.equal(L.liveAttempts(st).length, 1);
+});
+
+test("a routine added under an older pack id is recognised and marked as a course routine", async () => {
+  const fs = await import("node:fs");
+  const pack = JSON.parse(fs.readFileSync(new URL("../data/course-prelim-written.json", import.meta.url)));
+  const st = S.emptyState();
+  const { routine } = S.addPack(st, pack);
+  routine.packId = "uttoron-51-pioneer"; routine.packRev = 1; delete routine.course;   // as stored before the rename
+  assert.equal(S.refreshPack(st, pack, ["uttoron-51-pioneer"]), true);
+  assert.equal(routine.packId, "course-prelim-written");
+  assert.equal(routine.course, true);
+  assert.equal(S.refreshPack(st, pack, ["uttoron-51-pioneer"]), false);
+});
+
+test("no platform or brand names in shipped data or UI text", async () => {
+  const fs = await import("node:fs");
+  const dir = new URL("../data/", import.meta.url);
+  for (const f of ["important-topics.json", "full-100-days.json", "micro-140-days.json", "course-prelim-written.json"]) {
+    const t = fs.readFileSync(new URL(f, dir), "utf8");
+    assert.ok(!/live\s*mcq|pioneer|পায়োনিয়ার/i.test(t), f);
+    assert.ok(!/উত্তরণ ৫১|উত্তরণ কোর্স/.test(t), f);
+  }
 });

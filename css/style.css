@@ -654,6 +654,7 @@ dialog.modal::backdrop { background: rgba(0, 0, 0, .45); }
 .gate-sub{margin:10px 0 14px;max-width:32ch;line-height:1.6}
 .gate-btn{width:100%;min-height:48px;font-size:16px}
 .gate-msg{min-height:20px;margin:4px 0 0}
+.gate-priv{display:block;text-align:center;margin-top:22px}
 .gate-alt{display:grid;gap:6px;justify-items:center;margin-top:18px}
 .linkbtn{background:none;border:0;padding:8px;color:var(--accent,var(--ink));font:inherit;text-decoration:underline;cursor:pointer;min-height:40px}
 .linkbtn.danger{color:var(--red)}
