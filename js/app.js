@@ -9,6 +9,7 @@ import { searchAll, normalize } from "./search.js";
 import * as Cloud from "./cloud.js";
 import * as N from "./notify.js";
 import { toolsScreen, todayToolsCard, studyTimeCard, widgetNode, WIDGETS, DEFAULT_WIDGETS, TOOL_NAME } from "./tools.js";
+import { clockNode } from "./cal.js";
 import { studyByDay, totalDue, fmtMins } from "./tools-data.js";
 
 const { toBn, pctText, formatMarks, fmtDate, dayKey } = L;
@@ -423,6 +424,7 @@ function todayHero(rs) {
   const bars = weekBars(), max = Math.max(3, ...bars.map((b) => b.n));
   const finished = goal > 0 && done >= goal;
   return h("section", { class: "hero2" },
+    clockNode(),
     h("div", { class: "hero2-top" },
       h("div", null,
         h("div", { class: "hero2-k" }, "আজকের লক্ষ্য"),
