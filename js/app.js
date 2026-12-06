@@ -433,7 +433,7 @@ function todayHero(rs) {
       h("button", { class: "btn gold", type: "button", on: { click: () => go("today") } }, finished ? "তালিকা দেখুন" : "পড়া শুরু করুন")),
     goal ? h("div", { class: "hero2-bar" }, h("i", { style: `width:${Math.min(100, (done / goal) * 100)}%` })) : null,
     h("div", { class: "stairs", role: "img", "aria-label": `গত ৭ দিনে ${toBn(bars.filter((b) => b.n).length)} দিন পড়েছেন` },
-      bars.map((b, i) => h("div", { class: "stair" + (b.today ? " today" : "") + (b.n ? "" : " empty") }, h("i", { style: `height:${b.n ? Math.max(30, Math.round((b.n / max) * 100)) : 22 + i * 7}%` }), h("b", null, b.wd)))));
+      bars.map((b, i) => h("div", { class: "stair" + (b.today ? " today" : "") + (b.n ? "" : " empty") }, h("i", { style: `height:${b.n ? Math.max(30, Math.round((b.n / max) * 100)) : 16 + i * 6}%` }), h("b", null, b.wd)))));
 }
 
 function quickStats() {
