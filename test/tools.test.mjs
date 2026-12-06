@@ -130,6 +130,20 @@ test("flashcard sync: a graded card on one device wins over the ungraded copy; a
 
 test("flash sample deck is seeded once", () => {
   const s = fresh(); S.seedTools(s);
-  assert.equal(s.decks.length, 1); assert.equal(s.cards.length, 5);
+  assert.equal(s.decks.length, 1); assert.equal(s.cards.length, 333);
+  assert.equal(new Set(s.cards.map((c) => c.front.toLowerCase())).size, 333);
+  assert.ok(s.cards.every((c) => c.back.length < 400 && c.back.includes("সমার্থক:")));
   assert.equal(S.seedTools(s), false);
+});
+
+test("old 5-card sample deck is replaced by the GRE deck and tombstoned", () => {
+  const s = fresh(); S.seedTools(s);
+  s.settings.greSeeded = false;
+  s.decks = [{ id: "seed-deck-1", title: "নমুনা", createdAt: 1 }];
+  s.cards = [0, 1, 2].map((i) => ({ id: "seed-card-" + i, deck: "seed-deck-1", front: "x", back: "y", box: 0, due: "2026-01-01", reps: 0, lapses: 0, createdAt: 1 }));
+  S.seedTools(s);
+  assert.ok(!s.decks.some((d) => d.id === "seed-deck-1"));
+  assert.equal(s.cards.filter((c) => c.deck === "seed-deck-1").length, 0);
+  assert.ok(s.sync.tomb["deck:seed-deck-1"] && s.sync.tomb["card:seed-card-0"]);
+  assert.equal(s.cards.length, 333);
 });

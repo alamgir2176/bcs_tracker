@@ -429,7 +429,7 @@ function sessionView(c) {
   wrap.append(h("div", { class: "spread small" }, h("button", { class: "btn ghost small", type: "button", on: { click: exit } }, "‹ বের হন"), h("span", { class: "muted" }, `${deck.title} · ${toBn(Math.min(done + 1, total))}/${toBn(total)}`)),
     h("div", { class: "bar thin", style: "margin:8px 0 14px" }, h("i", { class: "g", style: `width:${Math.round((done / total) * 100)}%` })));
   const face = h("button", { class: "fc-face" + (fs.flipped ? " back" : ""), type: "button", "aria-label": fs.flipped ? "উত্তর" : "প্রশ্ন, উত্তর দেখতে ট্যাপ করুন", on: { click: () => { fs.flipped = !fs.flipped; c.render(); } } },
-    h("span", { class: "tiny muted" }, fs.flipped ? "উত্তর" : "প্রশ্ন"), h("span", { class: "fc-text" }, fs.flipped ? card.back : card.front));
+    h("span", { class: "tiny muted" }, fs.flipped ? "উত্তর" : "প্রশ্ন"), fs.flipped ? backNode(card.back) : h("span", { class: "fc-text" }, card.front));
   wrap.append(face);
   if (!fs.flipped) { wrap.append(h("div", { class: "row", style: "justify-content:center;margin-top:14px" }, h("button", { class: "btn primary", type: "button", on: { click: () => { fs.flipped = true; c.render(); } } }, "উত্তর দেখুন"))); }
   else {
@@ -461,7 +461,7 @@ function manageView(c) {
         h("div", { class: "row", style: "margin-top:8px" }, h("button", { class: "btn", type: "button", on: { click: () => { const r = T.importCards(c.state, deck.id, bulk.value); c.save(); toast(`${toBn(r.added)}টা যোগ হয়েছে${r.skipped ? `, ${toBn(r.skipped)}টা বাদ` : ""}`); bulk.value = ""; c.render(); } } }, "যোগ করুন"),
           h("button", { class: "btn", type: "button", on: { click: async () => { const txt = cards.map((x) => `${x.front} | ${x.back}`).join("\n"); try { await navigator.clipboard.writeText(txt); toast("কপি হয়েছে"); } catch { bulk.value = txt; toast("নিচের বাক্সে দেওয়া হলো"); } } } }, "সব কপি করুন")))),
     h("div", { class: "card", style: "margin-top:12px" }, h("h3", null, `কার্ড (${toBn(cards.length)})`),
-      cards.length ? h("div", null, ...cards.map((x) => h("div", { class: "trow" }, h("button", { class: "trow-main", type: "button", on: { click: () => editCard(c, x) } }, h("span", { class: "trow-title" }, x.front, h("span", { class: "muted" }, "  —  " + x.back))))))
+      cards.length ? h("div", null, ...cards.map((x) => h("div", { class: "trow" }, h("button", { class: "trow-main", type: "button", on: { click: () => editCard(c, x) } }, h("span", { class: "trow-title" }, x.front, h("span", { class: "muted" }, "  —  " + x.back.split("\n")[0]))))))
         : h("p", { class: "small muted" }, "এখনো কোনো কার্ড নেই।")));
 }
 
@@ -474,6 +474,15 @@ function editCard(c, card) {
         h("button", { class: "btn danger", type: "button", on: { click: () => { close(); removeWithUndo(c, "cards", card); } } }, "মুছুন"),
         h("button", { class: "btn primary", type: "button", on: { click: () => { if (!f.value.trim() || !b.value.trim()) return; close(); c.commit(() => { card.front = f.value.trim().slice(0, 400); card.back = b.value.trim().slice(0, 400); }); } } }, "সংরক্ষণ")));
   });
+}
+
+/** Back of a card. Word cards have lines: meaning, "সমার্থক: ...", "বিপরীত: ...", "“sentence”"; anything else is shown as plain text. */
+function backNode(text) {
+  const lines = String(text).split("\n");
+  if (lines.length < 2) return h("span", { class: "fc-text" }, text);
+  const [head, ...rest] = lines;
+  return h("span", { class: "fc-back" }, h("b", { class: "fc-mean" }, head),
+    ...rest.map((l) => { const m = /^(সমার্থক|বিপরীত):\s*(.*)$/.exec(l); return m ? h("span", { class: "fc-row" }, h("i", { class: m[1] === "সমার্থক" ? "syn" : "ant" }, m[1]), m[2]) : h("em", { class: "fc-ex" }, l); }));
 }
 
 function flashPanel(c) {

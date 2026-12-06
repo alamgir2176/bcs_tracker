@@ -3,6 +3,7 @@
 // with an `id`; sync.js stamps and merges them like routines and exams.
 
 import { dayKey, addDays, uid, DAY } from "./logic.js";
+import { VOCAB } from "./vocab333.js";
 
 export const LIMITS = { decks: 200, cards: 2500, cardChars: 400, tasks: 3000, countdowns: 300, notes: 1000, roadmaps: 200, sessions: 8000, steps: 300, noteChars: 20000, title: 300 };
 const clip = (s, n) => String(s ?? "").slice(0, n);
@@ -38,13 +39,26 @@ export function seedTools(state, now = Date.now()) {
   return true;
 }
 
+let removedSamples = [];
+/** Keys ("deck:id" / "card:id") of the old sample cards removed by the last seed run, so the caller can tombstone them. */
+export function takeRemoved() { const r = removedSamples; removedSamples = []; return r; }
+
+export function greBack([, pos, bn, syn, ant, sent]) {
+  return `${bn} (${pos})\nসমার্থক: ${syn}\n` + (ant ? `বিপরীত: ${ant}\n` : "") + `“${sent}”`;
+}
+
+/** One-time: swap the 5 sample words for the 333 high-frequency GRE words (Barron's "Hit Parade"). Fixed ids, so devices seed identically. */
 function seedFlash(state, now) {
-  if (state.settings.flashSeeded) return false;
-  state.settings.flashSeeded = true;
+  if (state.settings.greSeeded) return false;
+  state.settings.greSeeded = true; state.settings.flashSeeded = true;
+  const oldDeck = state.decks.some((d) => d.id === "seed-deck-1");
+  if (oldDeck) removedSamples.push("deck:seed-deck-1");
+  state.decks = state.decks.filter((d) => d.id !== "seed-deck-1");
+  state.cards = state.cards.filter((c) => { const drop = /^seed-card-\d+$/.test(c.id) && c.deck === "seed-deck-1"; if (drop) removedSamples.push("card:" + c.id); return !drop; });
   const t = dayKey(now);
-  if (!state.decks.some((d) => d.id === "seed-deck-1")) state.decks.push({ id: "seed-deck-1", title: "নমুনা: ইংরেজি শব্দ", createdAt: now });
-  const words = [["Ephemeral", "ক্ষণস্থায়ী"], ["Candid", "স্পষ্টবাদী, অকপট"], ["Prudent", "বিচক্ষণ"], ["Obsolete", "অচল, সেকেলে"], ["Benevolent", "পরোপকারী"]];
-  words.forEach(([front, back], i) => { if (!state.cards.some((c) => c.id === "seed-card-" + i)) state.cards.push({ id: "seed-card-" + i, deck: "seed-deck-1", front, back, box: 0, due: t, reps: 0, lapses: 0, createdAt: now }); });
+  if (!state.decks.some((d) => d.id === "seed-gre")) state.decks.push({ id: "seed-gre", title: "GRE ৩৩৩ (Hit Parade)", createdAt: now });
+  const have = new Set(state.cards.map((c) => c.id));
+  VOCAB.forEach((row, i) => { const id = "seed-gre-" + i; if (!have.has(id)) state.cards.push({ id, deck: "seed-gre", front: row[0], back: greBack(row), box: 0, due: t, reps: 0, lapses: 0, createdAt: now + i }); });
   return true;
 }
 
@@ -290,7 +304,7 @@ export function gradeCard(card, grade, now = Date.now()) {
 export function deckStats(state, deckId, now = Date.now()) {
   const cards = (state.cards || []).filter((c) => c.deck === deckId);
   const today = dayKey(now);
-  return { total: cards.length, due: cards.filter((c) => c.due <= today).length, fresh: cards.filter((c) => !c.reps).length, mature: cards.filter((c) => (c.box || 0) >= 4).length };
+  return { total: cards.length, due: dueCards(state, deckId, now).length, fresh: cards.filter((c) => !c.reps).length, mature: cards.filter((c) => (c.box || 0) >= 4).length };
 }
 
 export function totalDue(state, now = Date.now()) { return dueCards(state, null, now).length; }

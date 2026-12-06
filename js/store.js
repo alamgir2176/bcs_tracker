@@ -5,7 +5,7 @@ import {
   paceInfo, pickToday, todaySize, validatePack, attemptResult, deriveCounts, negRateOf, effTopics,
 } from "./logic.js";
 import { subjectInfo, PRELIM_TOTAL } from "./blueprint.js";
-import { stamp, markKnown } from "./sync.js";
+import { stamp, markKnown, clockNow } from "./sync.js";
 import * as T from "./tools-data.js";
 
 export const STORAGE_KEY = "bcs-tracker-v1";
@@ -118,7 +118,11 @@ function normalize(s) {
 /** Add the sample tools once. Returns true when something was added (the caller then saves). */
 export function seedTools(state) {
   const added = T.seedTools(state);
-  if (added) markKnown(state);
+  if (added) {
+    markKnown(state);
+    // the old sample cards were removed on purpose: tombstone them so another device's copy does not bring them back
+    for (const key of T.takeRemoved()) state.sync.tomb[key] = clockNow();
+  }
   return added;
 }
 
