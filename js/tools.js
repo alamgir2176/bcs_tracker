@@ -1,7 +1,7 @@
 // "সরঞ্জাম" page: small tools that live beside the study tracker. Tasks, countdowns, roadmaps, notes, a study timer.
 // All records are plain arrays in the app state (see tools-data.js), so they sync like everything else.
 
-import { h, clear, openModal, toast, ring } from "./ui.js";
+import { h, clear, openModal, toast, ring, icon } from "./ui.js";
 import { BLUEPRINT } from "./blueprint.js";
 import { toBn, fmtDate, dayKey } from "./logic.js";
 import * as T from "./tools-data.js";
@@ -193,7 +193,7 @@ function notesPanel(c) {
     const ns = T.sortedNotes(c.state, c.ui.noteQ || "");
     if (!ns.length) list.append(h("p", { class: "empty" }, c.ui.noteQ ? "কিছু পাওয়া যায়নি।" : "এখনো কোনো নোট নেই।"));
     for (const n of ns) list.append(h("button", { class: "note-card" + (n.pinned ? " pinned" : ""), type: "button", on: { click: () => openNote(c, n.id) } },
-      h("b", null, (n.pinned ? "📌 " : "") + (n.title || "শিরোনামহীন")), h("span", { class: "note-prev" }, (n.body || "").slice(0, 140)), h("span", { class: "tiny muted" }, new Date(n.edited || n.createdAt).toLocaleDateString("bn-BD"))));
+      h("b", null, n.pinned ? icon("pin", 14) : null, " " + (n.title || "শিরোনামহীন")), h("span", { class: "note-prev" }, (n.body || "").slice(0, 140)), h("span", { class: "tiny muted" }, new Date(n.edited || n.createdAt).toLocaleDateString("bn-BD"))));
   };
   q.addEventListener("input", () => { c.ui.noteQ = q.value; paint(); });
   paint();
@@ -254,7 +254,7 @@ function roadCard(c, road) {
   const nd = h("input", { class: "input", type: "date", "aria-label": "ধাপের তারিখ", style: "max-width:160px" });
   const add = () => { if (!nt.value.trim()) return; c.commit(() => T.addStep(road, { title: nt.value, date: nd.value || null })); };
   nt.addEventListener("keydown", (e) => { if (e.key === "Enter") add(); });
-  if (line && road.goal) list.append(h("div", { class: "tl-item goal" }, h("span", { class: "tl-node flag" }, "🏁"), h("div", { class: "tl-body" }, h("span", { class: "trow-title" }, "লক্ষ্য"), h("span", { class: "tiny muted" }, dateText(road.goal)))));
+  if (line && road.goal) list.append(h("div", { class: "tl-item goal" }, h("span", { class: "tl-node flag" }, icon("flag", 20)), h("div", { class: "tl-body" }, h("span", { class: "trow-title" }, "লক্ষ্য"), h("span", { class: "tiny muted" }, dateText(road.goal)))));
   card.append(list, h("div", { class: "row wrap add-row", style: "margin-top:10px" }, h("div", { class: "grow" }, nt), nd, h("button", { class: "btn primary", type: "button", on: { click: add } }, "যোগ")),
     h("div", { class: "row", style: "margin-top:10px" }, h("button", { class: "btn small", type: "button", on: { click: () => editRoadmap(c, road) } }, "নাম ও তারিখ বদলান")));
   return card;
@@ -545,7 +545,8 @@ function glancePanel(c) {
 /* ---------- page ---------- */
 
 /** Launcher tiles: [id, emoji, tint]. Names come from TOOL_TABS. */
-const TILE = { glance: ["🧭", "#0f766e"], cal: ["🗓️", "#2563eb"], plan: ["🕐", "#7c3aed"], tasks: ["✅", "#16a34a"], countdown: ["⏳", "#d97706"], road: ["🛣️", "#0891b2"], notes: ["📝", "#ca8a04"], flash: ["🃏", "#db2777"], timer: ["⏱️", "#dc2626"] };
+const TILE = { glance: "#0f766e,#0a4f49", cal: "#3b7bd4,#25509a", plan: "#7466d6,#4d3fae", tasks: "#35a06a,#1f704a", countdown: "#e0932a,#b86d12", road: "#16a0b5,#0b6c80", notes: "#d2a21f,#a07600", flash: "#cc4a85,#963060", timer: "#dc5a47,#aa3a2b" };
+const tint = (id) => `background:linear-gradient(145deg,${TILE[id]})`;
 const toolName = (id) => (TOOL_TABS.find(([x]) => x === id) || [])[1] || id;
 
 /** Visible tools in launcher order: pinned first, hidden ones left out. */
@@ -560,10 +561,10 @@ function editTools(c) {
     const st = c.state.settings, hidden = new Set(st.toolsHidden || []), pins = new Set(st.toolsPinned || []);
     const list = h("div", { class: "tool-edit" });
     const paint = () => list.replaceChildren(...TOOL_TABS.map(([id, label]) => h("div", { class: "te-row" },
-      h("span", { class: "te-ic", style: `background:${TILE[id][1]}22` }, TILE[id][0]),
+      h("span", { class: "te-ic", style: tint(id) }, icon(id, 18)),
       h("span", { class: "grow" }, label),
-      h("button", { type: "button", class: "icon-btn" + (pins.has(id) ? " on" : ""), "aria-label": "পিন", "aria-pressed": String(pins.has(id)), on: { click: () => { pins.has(id) ? pins.delete(id) : pins.add(id); paint(); } } }, "📌"),
-      h("button", { type: "button", class: "icon-btn" + (hidden.has(id) ? "" : " on"), "aria-label": hidden.has(id) ? "দেখান" : "লুকান", "aria-pressed": String(!hidden.has(id)), on: { click: () => { hidden.has(id) ? hidden.delete(id) : hidden.add(id); paint(); } } }, hidden.has(id) ? "🚫" : "👁️"))));
+      h("button", { type: "button", class: "icon-btn" + (pins.has(id) ? " on" : ""), "aria-label": "পিন", "aria-pressed": String(pins.has(id)), on: { click: () => { pins.has(id) ? pins.delete(id) : pins.add(id); paint(); } } }, icon("pin", 18)),
+      h("button", { type: "button", class: "icon-btn" + (hidden.has(id) ? "" : " on"), "aria-label": hidden.has(id) ? "দেখান" : "লুকান", "aria-pressed": String(!hidden.has(id)), on: { click: () => { hidden.has(id) ? hidden.delete(id) : hidden.add(id); paint(); } } }, icon(hidden.has(id) ? "eyeoff" : "glance", 18)))));
     paint();
     return h("div", null, h("h2", null, "সাজান"), list, h("div", { class: "modal-actions" },
       h("button", { class: "btn primary", type: "button", on: { click: () => { close(); c.commit(() => { st.toolsHidden = [...hidden]; st.toolsPinned = TOOL_TABS.map(([id]) => id).filter((id) => pins.has(id)); }); } } }, "সংরক্ষণ")));
@@ -573,9 +574,9 @@ function editTools(c) {
 function launcher(c) {
   const ids = launcherTools(c.state.settings), pins = new Set(c.state.settings.toolsPinned || []);
   const tile = (id) => h("button", { class: "app-tile", type: "button", on: { click: () => c.go("tools/" + id) } },
-    h("span", { class: "app-ic", style: `background:${TILE[id][1]}1f;color:${TILE[id][1]}` }, TILE[id][0], pins.has(id) ? h("i", { class: "app-pin", "aria-hidden": "true" }, "📌") : null),
+    h("span", { class: "app-ic", style: tint(id) }, icon(id, 30), pins.has(id) ? h("i", { class: "app-pin", "aria-hidden": "true" }, icon("pin", 11)) : null),
     h("span", { class: "app-name" }, toolName(id)));
-  const more = h("button", { class: "app-tile", type: "button", on: { click: () => editTools(c) } }, h("span", { class: "app-ic more" }, "⚙️"), h("span", { class: "app-name" }, "সাজান"));
+  const more = h("button", { class: "app-tile", type: "button", on: { click: () => editTools(c) } }, h("span", { class: "app-ic more" }, icon("plus", 28)), h("span", { class: "app-name" }, "সাজান"));
   return h("div", { class: "app-grid" }, ids.map(tile), more);
 }
 
@@ -586,7 +587,7 @@ export function toolsScreen(c) {
   const cur = c.tool;
   wrap.append(h("div", { class: "tool-bar" },
     h("button", { class: "icon-btn", type: "button", "aria-label": TOOL_NAME, on: { click: () => { c.ui.fs = null; c.go("tools"); } } }, "‹"),
-    h("span", { class: "tool-title" }, h("span", { "aria-hidden": "true" }, TILE[cur][0]), " ", toolName(cur))));
+    h("span", { class: "tool-title" }, h("span", { class: "tool-ic", style: tint(cur) }, icon(cur, 17)), toolName(cur))));
   const panels = { glance: glancePanel, cal: calendarPanel, plan: (c) => planPanel(c, (f) => liveFns.push(f)), flash: flashPanel, tasks: tasksPanel, countdown: countdownPanel, road: roadPanel, notes: notesPanel, timer: timerPanel };
   try { wrap.append(panels[cur](c)); } catch (e) { console.error(e); wrap.append(h("div", { class: "card" }, h("p", { class: "small muted" }, "এই অংশ এখন দেখানো যাচ্ছে না। পেইজ রিফ্রেশ করে দেখুন।"))); }
   return wrap;

@@ -141,9 +141,30 @@ const ICONS = {
   bell: [["path", { d: "M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15L6 17z" }], ["path", { d: "M10 21a2 2 0 0 0 4 0" }]],
   user: [["circle", { cx: 12, cy: 8, r: 4 }], ["path", { d: "M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" }]],
   search: [["circle", { cx: 11, cy: 11, r: 6.5 }], ["path", { d: "M20 20l-4.2-4.2" }]],
+  // tool and plan glyphs
+  glance: [["path", { d: "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" }], ["circle", { cx: 12, cy: 12, r: 3 }]],
+  cal: [["rect", { x: 3.5, y: 5, width: 17, height: 15.5, rx: 2.5 }], ["path", { d: "M3.5 10h17M8 3v4M16 3v4" }]],
+  plan: [["circle", { cx: 12, cy: 12, r: 9 }], ["path", { d: "M12 3v9h8.5" }]],
+  tasks: [["path", { d: "M10.5 6.5H21M10.5 12.5H21M10.5 18.5H21M3.5 6.5l1.6 1.6L8 5M3.5 12.5l1.6 1.6L8 11M3.5 18.5l1.6 1.6L8 17" }]],
+  countdown: [["path", { d: "M6 3h12M6 21h12M7 3v3.5a5 5 0 0 0 2 4l1.5 1.5-1.5 1.5a5 5 0 0 0-2 4V21M17 3v3.5a5 5 0 0 1-2 4L13.5 12l1.5 1.5a5 5 0 0 1 2 4V21" }]],
+  road: [["circle", { cx: 6, cy: 18, r: 2.2 }], ["circle", { cx: 18, cy: 6, r: 2.2 }], ["path", { d: "M8.2 18H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.8" }]],
+  notes: [["path", { d: "M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19l-4 1z" }], ["path", { d: "M14.5 6.5l3 3" }]],
+  flash: [["rect", { x: 3.5, y: 8, width: 13, height: 12.5, rx: 2.5 }], ["path", { d: "M7.5 4.5h11a2 2 0 0 1 2 2v10" }]],
+  timer: [["circle", { cx: 12, cy: 13.5, r: 7.5 }], ["path", { d: "M12 13.5V9.5M9.5 3h5M12 3v3M18.5 6.5l1.2-1.2" }]],
+  plus: [["path", { d: "M12 5v14M5 12h14" }]],
+  pin: [["path", { d: "M9 4h6l-1 5 3.5 3.5V14h-11v-1.5L10 9 9 4zM12 14v6.5" }]],
+  eyeoff: [["path", { d: "M3 3l18 18" }], ["path", { d: "M10.6 5.2A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.3 6.8C3.7 8.6 2 12 2 12s3.6 7 10 7c1.6 0 3-.4 4.3-1" }], ["path", { d: "M9.9 9.9a3 3 0 0 0 4.2 4.2" }]],
+  flag: [["path", { d: "M5 21V4M5 4h11l-2 4 2 4H5" }]],
+  utensils: [["path", { d: "M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 3c-2 1.5-3 4-3 7h3v11" }]],
+  book: [["path", { d: "M4 4.5C4 3.7 4.7 3 5.5 3H19v15H5.5C4.7 18 4 18.7 4 19.5v-15zM4 19.5C4 20.3 4.7 21 5.5 21H19" }]],
+  droplet: [["path", { d: "M12 3c3.5 4.2 6 7.2 6 10.5a6 6 0 0 1-12 0C6 10.2 8.5 7.2 12 3z" }]],
+  cup: [["path", { d: "M5 8h11v6a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5V8zM16 9.5h1.5a2.5 2.5 0 0 1 0 5H16M8 3.5v2M12 3.5v2" }]],
+  leaf: [["path", { d: "M5 19c0-8 5-13 14-14 0 9-5 14-13 14zM5 19l7-7" }]],
+  bolt: [["path", { d: "M13 2.5L4.5 13.5H11L10 21.5l8.5-11H12L13 2.5z" }]],
+  bed: [["path", { d: "M3 18V6M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5" }], ["circle", { cx: 7, cy: 11.5, r: 1.5 }]],
 };
-export function icon(name) {
-  return svgEl("svg", { viewBox: "0 0 24 24", width: 22, height: 22, fill: "none", stroke: "currentColor", "stroke-width": 1.8, "stroke-linecap": "round", "stroke-linejoin": "round", class: "ico", "aria-hidden": "true" },
+export function icon(name, size = 22) {
+  return svgEl("svg", { viewBox: "0 0 24 24", width: size, height: size, fill: "none", stroke: "currentColor", "stroke-width": 1.8, "stroke-linecap": "round", "stroke-linejoin": "round", class: "ico", "aria-hidden": "true" },
     (ICONS[name] || []).map(([t, a]) => svgEl(t, a)));
 }
 
