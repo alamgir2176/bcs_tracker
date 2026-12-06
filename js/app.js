@@ -124,7 +124,7 @@ function route() {
     try { id = decodeURIComponent(hash.slice(5)); } catch { /* a mangled link: fall through to the exams list */ }
     return { tab: "exams", examId: id || null };
   }
-  if (hash === "tools" || hash.startsWith("tools/")) return { tab: "tools", tool: hash.slice(6) || "glance", examId: null };
+  if (hash === "tools" || hash.startsWith("tools/")) return { tab: "tools", tool: hash.slice(6) || "home", examId: null };
   if (["home", "today", "exams", "analysis", "settings"].includes(hash)) return { tab: hash, examId: null };
   return { tab: "home", examId: null };
 }

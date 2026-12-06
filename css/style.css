@@ -884,3 +884,19 @@ button.cal-item:hover { background: var(--grey-soft); }
 .icon-pick { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 2px; }
 .ip { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); font-size: 20px; padding: 0; }
 .ip.on { border-color: var(--accent); background: var(--accent-soft); }
+
+/* tools launcher */
+.app-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px 10px; padding: 8px 2px 24px; }
+@media (min-width: 700px) { .app-grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); } }
+.app-tile { display: flex; flex-direction: column; align-items: center; gap: 8px; background: none; border: 0; color: var(--ink); font: inherit; padding: 0; }
+.app-ic { position: relative; width: 68px; height: 68px; border-radius: 20px; display: grid; place-items: center; font-size: 32px; transition: transform .12s; }
+.app-tile:active .app-ic { transform: scale(.92); }
+.app-ic.more { background: var(--grey-soft); }
+.app-pin { position: absolute; top: -4px; right: -4px; font-size: 13px; font-style: normal; }
+.app-name { font-size: 13.5px; font-weight: 600; text-align: center; line-height: 1.25; }
+.tool-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.tool-title { font-size: 19px; font-weight: 700; }
+.te-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+.te-ic { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; font-size: 19px; }
+.tool-edit .icon-btn { font-size: 16px; opacity: .45; }
+.tool-edit .icon-btn.on { opacity: 1; background: var(--accent-soft); }

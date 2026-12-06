@@ -544,13 +544,49 @@ function glancePanel(c) {
 
 /* ---------- page ---------- */
 
+/** Launcher tiles: [id, emoji, tint]. Names come from TOOL_TABS. */
+const TILE = { glance: ["🧭", "#0f766e"], cal: ["🗓️", "#2563eb"], plan: ["🕐", "#7c3aed"], tasks: ["✅", "#16a34a"], countdown: ["⏳", "#d97706"], road: ["🛣️", "#0891b2"], notes: ["📝", "#ca8a04"], flash: ["🃏", "#db2777"], timer: ["⏱️", "#dc2626"] };
+const toolName = (id) => (TOOL_TABS.find(([x]) => x === id) || [])[1] || id;
+
+/** Visible tools in launcher order: pinned first, hidden ones left out. */
+export function launcherTools(settings = {}) {
+  const hidden = new Set(settings.toolsHidden || []), pins = (settings.toolsPinned || []).filter((id) => TILE[id]);
+  const all = TOOL_TABS.map(([id]) => id).filter((id) => !hidden.has(id));
+  return [...pins.filter((id) => all.includes(id)), ...all.filter((id) => !pins.includes(id))];
+}
+
+function editTools(c) {
+  openModal((close) => {
+    const st = c.state.settings, hidden = new Set(st.toolsHidden || []), pins = new Set(st.toolsPinned || []);
+    const list = h("div", { class: "tool-edit" });
+    const paint = () => list.replaceChildren(...TOOL_TABS.map(([id, label]) => h("div", { class: "te-row" },
+      h("span", { class: "te-ic", style: `background:${TILE[id][1]}22` }, TILE[id][0]),
+      h("span", { class: "grow" }, label),
+      h("button", { type: "button", class: "icon-btn" + (pins.has(id) ? " on" : ""), "aria-label": "পিন", "aria-pressed": String(pins.has(id)), on: { click: () => { pins.has(id) ? pins.delete(id) : pins.add(id); paint(); } } }, "📌"),
+      h("button", { type: "button", class: "icon-btn" + (hidden.has(id) ? "" : " on"), "aria-label": hidden.has(id) ? "দেখান" : "লুকান", "aria-pressed": String(!hidden.has(id)), on: { click: () => { hidden.has(id) ? hidden.delete(id) : hidden.add(id); paint(); } } }, hidden.has(id) ? "🚫" : "👁️"))));
+    paint();
+    return h("div", null, h("h2", null, "সাজান"), list, h("div", { class: "modal-actions" },
+      h("button", { class: "btn primary", type: "button", on: { click: () => { close(); c.commit(() => { st.toolsHidden = [...hidden]; st.toolsPinned = TOOL_TABS.map(([id]) => id).filter((id) => pins.has(id)); }); } } }, "সংরক্ষণ")));
+  });
+}
+
+function launcher(c) {
+  const ids = launcherTools(c.state.settings), pins = new Set(c.state.settings.toolsPinned || []);
+  const tile = (id) => h("button", { class: "app-tile", type: "button", on: { click: () => c.go("tools/" + id) } },
+    h("span", { class: "app-ic", style: `background:${TILE[id][1]}1f;color:${TILE[id][1]}` }, TILE[id][0], pins.has(id) ? h("i", { class: "app-pin", "aria-hidden": "true" }, "📌") : null),
+    h("span", { class: "app-name" }, toolName(id)));
+  const more = h("button", { class: "app-tile", type: "button", on: { click: () => editTools(c) } }, h("span", { class: "app-ic more" }, "⚙️"), h("span", { class: "app-name" }, "সাজান"));
+  return h("div", { class: "app-grid" }, ids.map(tile), more);
+}
+
 export function toolsScreen(c) {
   liveFns = []; startLive();
   const wrap = h("div", { class: "tools" });
-  wrap.append(h("div", { class: "topbar" }, h("h1", null, TOOL_NAME)));
-  const cur = TOOL_TABS.some(([id]) => id === c.tool) ? c.tool : "glance";
-  wrap.append(h("div", { class: "chips ana-tabs", role: "tablist", "aria-label": "সরঞ্জামের তালিকা" },
-    TOOL_TABS.map(([id, label]) => h("button", { class: "chip-btn", type: "button", role: "tab", "aria-selected": String(cur === id), "aria-pressed": String(cur === id), on: { click: () => { c.ui.fs = null; c.go("tools/" + id); } } }, label))));
+  if (!TOOL_TABS.some(([id]) => id === c.tool)) { wrap.append(h("div", { class: "topbar" }, h("h1", null, TOOL_NAME)), launcher(c)); return wrap; }
+  const cur = c.tool;
+  wrap.append(h("div", { class: "tool-bar" },
+    h("button", { class: "icon-btn", type: "button", "aria-label": TOOL_NAME, on: { click: () => { c.ui.fs = null; c.go("tools"); } } }, "‹"),
+    h("span", { class: "tool-title" }, h("span", { "aria-hidden": "true" }, TILE[cur][0]), " ", toolName(cur))));
   const panels = { glance: glancePanel, cal: calendarPanel, plan: (c) => planPanel(c, (f) => liveFns.push(f)), flash: flashPanel, tasks: tasksPanel, countdown: countdownPanel, road: roadPanel, notes: notesPanel, timer: timerPanel };
   try { wrap.append(panels[cur](c)); } catch (e) { console.error(e); wrap.append(h("div", { class: "card" }, h("p", { class: "small muted" }, "এই অংশ এখন দেখানো যাচ্ছে না। পেইজ রিফ্রেশ করে দেখুন।"))); }
   return wrap;
