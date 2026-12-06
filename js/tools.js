@@ -6,9 +6,10 @@ import { BLUEPRINT } from "./blueprint.js";
 import { toBn, fmtDate, dayKey } from "./logic.js";
 import * as T from "./tools-data.js";
 import { calendarPanel, scheduleWidget } from "./cal.js";
+import { planPanel, planWidget } from "./plan.js";
 
 export const TOOL_TABS = [
-  ["glance", "এক নজরে"], ["cal", "ক্যালেন্ডার"], ["tasks", "কাজ"], ["countdown", "কাউন্টডাউন"], ["road", "রোডম্যাপ"], ["notes", "নোট"], ["flash", "ফ্ল্যাশকার্ড"], ["timer", "টাইমার"],
+  ["glance", "এক নজরে"], ["cal", "ক্যালেন্ডার"], ["plan", "দিনের ছক"], ["tasks", "কাজ"], ["countdown", "কাউন্টডাউন"], ["road", "রোডম্যাপ"], ["notes", "নোট"], ["flash", "ফ্ল্যাশকার্ড"], ["timer", "টাইমার"],
 ];
 export const TOOL_NAME = "সরঞ্জাম";
 
@@ -230,8 +231,17 @@ function roadCard(c, road) {
   const card = h("div", { class: "card road" }, head, bar);
   if (!open) { if (p.next) card.append(h("p", { class: "small muted", style: "margin-top:8px" }, "পরের ধাপ: " + p.next.title)); return card; }
 
-  const list = h("div", { class: "steps" });
+  const line = c.ui.roadView === "line";
+  const list = h("div", { class: line ? "steps tl" : "steps" });
+  let nowSet = false;
   road.steps.forEach((s, i) => {
+    if (line) {
+      const late = !s.done && s.date && s.date < today, cur = !s.done && !nowSet; if (cur) nowSet = true;
+      list.append(h("div", { class: "tl-item" + (s.done ? " done" : "") + (cur ? " cur" : "") },
+        h("button", { class: "tl-node", type: "button", "aria-label": s.done ? "সম্পন্ন, বাতিল করুন" : "ধাপ সম্পন্ন", on: { click: () => c.commit(() => { s.done = !s.done; }) } }, s.done ? "✓" : ""),
+        h("button", { class: "tl-body", type: "button", on: { click: () => editStep(c, road, s) } }, h("span", { class: "trow-title" }, s.title), s.date ? h("span", { class: "tiny " + (late ? "late" : "muted") }, dateText(s.date)) : null)));
+      return;
+    }
     const late = !s.done && s.date && s.date < today;
     list.append(h("div", { class: "trow" + (s.done ? " done" : "") },
       h("button", { class: "check" + (s.done ? " on" : ""), type: "button", "aria-label": "ধাপ সম্পন্ন", on: { click: () => c.commit(() => { s.done = !s.done; }) } }, s.done ? "✓" : String(toBn(i + 1))),
@@ -244,6 +254,7 @@ function roadCard(c, road) {
   const nd = h("input", { class: "input", type: "date", "aria-label": "ধাপের তারিখ", style: "max-width:160px" });
   const add = () => { if (!nt.value.trim()) return; c.commit(() => T.addStep(road, { title: nt.value, date: nd.value || null })); };
   nt.addEventListener("keydown", (e) => { if (e.key === "Enter") add(); });
+  if (line && road.goal) list.append(h("div", { class: "tl-item goal" }, h("span", { class: "tl-node flag" }, "🏁"), h("div", { class: "tl-body" }, h("span", { class: "trow-title" }, "লক্ষ্য"), h("span", { class: "tiny muted" }, dateText(road.goal)))));
   card.append(list, h("div", { class: "row wrap add-row", style: "margin-top:10px" }, h("div", { class: "grow" }, nt), nd, h("button", { class: "btn primary", type: "button", on: { click: add } }, "যোগ")),
     h("div", { class: "row", style: "margin-top:10px" }, h("button", { class: "btn small", type: "button", on: { click: () => editRoadmap(c, road) } }, "নাম ও তারিখ বদলান")));
   return card;
@@ -261,9 +272,11 @@ function editStep(c, road, s) {
 }
 
 function roadPanel(c) {
+  if (!c.ui.roadView) { try { c.ui.roadView = localStorage.getItem("sopanika-roadview") === "line" ? "line" : "list"; } catch { c.ui.roadView = "list"; } }
   const rs = c.state.roadmaps;
   return h("div", null,
-    h("div", { class: "row", style: "margin-bottom:12px" }, h("button", { class: "btn primary", type: "button", on: { click: () => editRoadmap(c, null) } }, "+ নতুন রোডম্যাপ")),
+    h("div", { class: "spread", style: "margin-bottom:12px" }, h("button", { class: "btn primary", type: "button", on: { click: () => editRoadmap(c, null) } }, "+ নতুন রোডম্যাপ"),
+      h("div", { class: "seg seg-sm", role: "group", "aria-label": "দেখার ধরন" }, [["list", "তালিকা"], ["line", "টাইমলাইন"]].map(([k, l]) => h("button", { type: "button", "aria-pressed": String((c.ui.roadView || "list") === k), on: { click: () => { c.ui.roadView = k; try { localStorage.setItem("sopanika-roadview", k); } catch { /* ignore */ } c.render(); } } }, l)))),
     rs.length ? h("div", { class: "masonry" }, ...rs.map((r) => roadCard(c, r))) : h("div", { class: "card empty" }, "কোনো রোডম্যাপ নেই। লক্ষ্য ঠিক করে ধাপে ভাগ করে নিন।"));
 }
 
@@ -491,6 +504,7 @@ const mini = (c, id, title, ...kids) => h("section", { class: "card mini" }, h("
 /** Small cards for the tools overview and the home page widgets. */
 const WIDGET_BUILD = {
   cal(c) { return scheduleWidget(c, mini); },
+  plan(c) { return planWidget(c, mini, (f) => liveFns.push(f)); },
   tasks(c) {
     const today = dayKey(Date.now()), due = T.dueNow(c.state);
     return mini(c, "tasks", "আজকের কাজ", due.length ? h("div", null, ...due.slice(0, 4).map((t) => taskRow(c, t, today))) : h("p", { class: "small muted" }, c.state.tasks.some((t) => !t.done) ? "আজ কোনো কাজ বাকি নেই।" : "কোনো কাজ নেই।"));
@@ -520,12 +534,12 @@ const WIDGET_BUILD = {
     return mini(c, "timer", "টাইমার", h("div", { class: "tm-today" }, h("b", null, T.fmtMins(T.studyByDay(c.state, 1)[0].mins, toBn)), h("span", { class: "muted small" }, "আজ পড়েছেন")));
   },
 };
-export const WIDGETS = [["cal", "আজকের সূচি"], ["tasks", "আজকের কাজ"], ["countdown", "কাউন্টডাউন"], ["flash", "ফ্ল্যাশকার্ড রিভিউ"], ["road", "রোডম্যাপ"], ["notes", "নোট"], ["timer", "পড়ার সময়"]];
+export const WIDGETS = [["cal", "আজকের সূচি"], ["plan", "এখন কী"], ["tasks", "আজকের কাজ"], ["countdown", "কাউন্টডাউন"], ["flash", "ফ্ল্যাশকার্ড রিভিউ"], ["road", "রোডম্যাপ"], ["notes", "নোট"], ["timer", "পড়ার সময়"]];
 export const DEFAULT_WIDGETS = ["cal", "tasks", "countdown"];
 export function widgetNode(c, id) { const f = WIDGET_BUILD[id]; return f ? f(c) : null; }
 
 function glancePanel(c) {
-  return h("div", { class: "masonry" }, ...["cal", "tasks", "countdown", "flash", "road", "notes", "timer"].map((id) => WIDGET_BUILD[id](c)));
+  return h("div", { class: "masonry" }, ...["cal", "plan", "tasks", "countdown", "flash", "road", "notes", "timer"].map((id) => WIDGET_BUILD[id](c)));
 }
 
 /* ---------- page ---------- */
@@ -537,7 +551,7 @@ export function toolsScreen(c) {
   const cur = TOOL_TABS.some(([id]) => id === c.tool) ? c.tool : "glance";
   wrap.append(h("div", { class: "chips ana-tabs", role: "tablist", "aria-label": "সরঞ্জামের তালিকা" },
     TOOL_TABS.map(([id, label]) => h("button", { class: "chip-btn", type: "button", role: "tab", "aria-selected": String(cur === id), "aria-pressed": String(cur === id), on: { click: () => { c.ui.fs = null; c.go("tools/" + id); } } }, label))));
-  const panels = { glance: glancePanel, cal: calendarPanel, flash: flashPanel, tasks: tasksPanel, countdown: countdownPanel, road: roadPanel, notes: notesPanel, timer: timerPanel };
+  const panels = { glance: glancePanel, cal: calendarPanel, plan: (c) => planPanel(c, (f) => liveFns.push(f)), flash: flashPanel, tasks: tasksPanel, countdown: countdownPanel, road: roadPanel, notes: notesPanel, timer: timerPanel };
   try { wrap.append(panels[cur](c)); } catch (e) { console.error(e); wrap.append(h("div", { class: "card" }, h("p", { class: "small muted" }, "এই অংশ এখন দেখানো যাচ্ছে না। পেইজ রিফ্রেশ করে দেখুন।"))); }
   return wrap;
 }
