@@ -6,6 +6,15 @@ const CK = "sopanika-dict-cache";
 function cacheGet(w) { try { return (JSON.parse(localStorage.getItem(CK) || "{}"))[w] || null; } catch { return null; } }
 function cachePut(w, v) { try { const o = JSON.parse(localStorage.getItem(CK) || "{}"); o[w] = v; const k = Object.keys(o); for (const x of k.slice(0, Math.max(0, k.length - 150))) delete o[x]; localStorage.setItem(CK, JSON.stringify(o)); } catch { /* storage unavailable */ } }
 
+/** One short line saying where the connection breaks: our own site, each outside host without CORS, and policy blocks. */
+async function diagnose() {
+  const ping = async (url, opt) => { try { await fetch(url, opt); return "ঠিক"; } catch { return "ব্যর্থ"; } };
+  const own = await ping("sw.js", { cache: "no-store" });
+  const hosts = [["অভিধান", D.API_EN + "test"], ["উইকশনারি", D.API_WK + "test"], ["ডেটামিউজ", D.API_DM + "rel_syn=test"]];
+  const out = await Promise.all(hosts.map(async ([k, u]) => `${k} ${await ping(u, { mode: "no-cors" })}`));
+  return `নিজের সাইট ${own} · ${out.join(" · ")}`;
+}
+
 export function dictPanel(c) {
   const root = h("div", { class: "dict" });
   const entries = D.localEntries(c.state);
@@ -58,9 +67,11 @@ export function dictPanel(c) {
       const [en, bn] = await Promise.all([D.fetchOnline(word), local ? "" : D.fetchBn(word).catch(() => "")]);
       cachePut(key, { en, bn }); if (c.ui.dictQ === word) apply(en, bn);
     } catch (e) {
+      await new Promise((r) => setTimeout(r, 150));   // policy-violation events arrive a moment after the failed fetch
+      const probe = await diagnose();
       const blocked = violations.length > 0;
       net.replaceChildren(h("p", { class: "small muted" }, blocked ? "অ্যাপের নিরাপত্তা নীতি অনলাইন অভিধান আটকেছে। অ্যাপটি পুরোপুরি বন্ধ করে আবার খুলুন (দরকার হলে ব্রাউজারের ট্যাব রিফ্রেশ করুন)।" : "অনলাইন অভিধানের সাথে সংযোগ হয়নি (ইন্টারনেট নেই, বা সাময়িক সমস্যা)।"),
-        h("p", { class: "tiny muted" }, (blocked ? violations.slice(0, 2).join(" · ") : (e.details || []).join(" · ")) || String(e.message)), h("button", { class: "btn small", type: "button", on: { click: () => open(word, local) } }, "আবার চেষ্টা"));
+        h("p", { class: "tiny muted" }, probe + (blocked ? " · আটকানো: " + violations.slice(0, 2).join(", ") : "")), h("button", { class: "btn small", type: "button", on: { click: () => open(word, local) } }, "আবার চেষ্টা"));
       bnIn.hidden = false;
     }
   }
