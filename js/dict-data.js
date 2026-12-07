@@ -8,6 +8,7 @@ export const MY_DECK = "my-words";
 export const API_EN = "https://api.dictionaryapi.dev/api/v2/entries/en/";
 export const API_WK = "https://en.wiktionary.org/api/rest_v1/page/definition/";
 export const API_DM = "https://api.datamuse.com/words?max=10&";
+export const API_GT = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=bn&dt=t&dt=bd&q=";
 export const API_BN = "https://api.mymemory.translated.net/get?langpair=en|bn&q=";
 export const isLatinWord = (q) => /^[A-Za-z][A-Za-z' -]{0,39}$/.test(String(q).trim());
 
@@ -100,12 +101,24 @@ export async function fetchOnline(word, f = fetch) {
   return en.meanings.length || en.syn.length || en.ant.length ? en : null;
 }
 
-/** Machine translation: only a hint, the person can edit it before saving. */
+const hasBn = (s) => /[\u0980-\u09FF]/.test(String(s));
+
+/** Google's free translate endpoint → "মূল অর্থ, বিকল্প, বিকল্প" (Bangla letters only). */
+export function parseGt(j) {
+  const main = (Array.isArray(j?.[0]) ? j[0] : []).map((x) => x?.[0]).filter(Boolean).join("").trim();
+  const alts = [];
+  for (const g of Array.isArray(j?.[1]) ? j[1] : []) for (const t of (g?.[1] || []).slice(0, 3)) alts.push(String(t));
+  return [...new Set([main, ...alts].filter((x) => x && hasBn(x)))].slice(0, 4).join(", ").slice(0, 80);
+}
+
+/** Machine translation, only a hint the person can edit: Google's free endpoint first (several meanings), MyMemory as backup. */
 export async function fetchBn(word, f = fetch) {
-  const r = await f(API_BN + encodeURIComponent(word.trim()));
+  const q = encodeURIComponent(word.trim());
+  try { const r = await f(API_GT + q); if (r.ok) { const t = parseGt(await r.json()); if (t) return t; } } catch { /* try the backup */ }
+  const r = await f(API_BN + q);
   if (!r.ok) throw new Error("http " + r.status);
   const j = await r.json(), t = String(j?.responseData?.translatedText || "").trim();
-  if (!t || Number(j.responseStatus) !== 200 || t.toLowerCase() === word.trim().toLowerCase() || /MYMEMORY|QUERY LENGTH/i.test(t)) return "";
+  if (!t || Number(j.responseStatus) !== 200 || !hasBn(t) || /MYMEMORY|QUERY LENGTH/i.test(t)) return "";
   return t.slice(0, 80);
 }
 

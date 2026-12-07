@@ -39,6 +39,9 @@ test("dictionary: online parsing and failures", async () => {
   await assert.rejects(D.fetchOnline("x", async () => ({ status: 500, ok: false })));
   assert.equal(await D.fetchBn("abate", async () => ({ ok: true, json: async () => ({ responseStatus: 200, responseData: { translatedText: "হ্রাস পাওয়া" } }) })), "হ্রাস পাওয়া");
   assert.equal(await D.fetchBn("abate", async () => ({ ok: true, json: async () => ({ responseStatus: 200, responseData: { translatedText: "abate" } }) })), "");
+  const gt = [[["ক্ষণস্থায়ী", "ephemeral"]], [["adjective", ["ক্ষণস্থায়ী", "অচিরস্থায়ী", "ephemeral"]]]];
+  assert.equal(D.parseGt(gt), "ক্ষণস্থায়ী, অচিরস্থায়ী");
+  assert.equal(await D.fetchBn("x", async (u) => (u.includes("googleapis") ? { ok: true, json: async () => gt } : { ok: false })), "ক্ষণস্থায়ী, অচিরস্থায়ী");
 });
 test("habits: toggle, streak, best, rate, no future days", () => {
   const s = { habits: [] };

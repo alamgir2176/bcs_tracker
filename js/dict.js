@@ -6,6 +6,13 @@ const CK = "sopanika-dict-cache";
 function cacheGet(w) { try { return (JSON.parse(localStorage.getItem(CK) || "{}"))[w] || null; } catch { return null; } }
 function cachePut(w, v) { try { const o = JSON.parse(localStorage.getItem(CK) || "{}"); o[w] = v; const k = Object.keys(o); for (const x of k.slice(0, Math.max(0, k.length - 150))) delete o[x]; localStorage.setItem(CK, JSON.stringify(o)); } catch { /* storage unavailable */ } }
 
+/** Reads the word aloud with the phone's own speech engine: works offline, sends nothing anywhere. */
+function say(word) {
+  if (!("speechSynthesis" in window)) { toast("এই ব্রাউজারে উচ্চারণ শোনা যায় না"); return; }
+  const u = new SpeechSynthesisUtterance(word); u.lang = "en-US"; u.rate = 0.85;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+
 /** One short line saying where the connection breaks: our own site, each outside host without CORS, and policy blocks. */
 async function diagnose() {
   const ping = async (url, opt) => { try { await fetch(url, opt); return "ঠিক"; } catch { return "ব্যর্থ"; } };
@@ -36,12 +43,15 @@ export function dictPanel(c) {
     const saveRow = h("div", { class: "row", style: "margin-top:10px" });
     const paintSave = () => saveRow.replaceChildren(D.hasCard(c.state, word) ? h("span", { class: "pill accent" }, "ফ্ল্যাশকার্ডে আছে") :
       h("button", { class: "btn primary", type: "button", on: { click: () => { c.commit(() => { D.saveWord(c.state, { ...data, bn: bnIn.value }); }); toast("আমার শব্দে রাখা হলো"); } } }, "ফ্ল্যাশকার্ডে রাখুন"));
-    card.append(...[h("div", { class: "dict-word" }, h("b", null, word), local?.pos ? h("span", { class: "tiny muted" }, local.pos) : null),
+    const ph = h("span", { class: "dict-ph" }, cacheGet(key)?.en?.phonetic || "");
+    card.append(...[h("div", { class: "dict-word" }, h("b", null, word), local?.pos ? h("span", { class: "tiny muted" }, local.pos) : null, ph,
+        h("button", { class: "dict-say", type: "button", "aria-label": "উচ্চারণ শুনুন", on: { click: () => say(word) } }, icon("speaker", 20))),
       local ? h("div", { class: "dict-bn" }, local.bn) : null,
       local?.syn.length ? h("div", { class: "dict-row" }, h("i", { class: "syn" }, "সমার্থক"), chips(local.syn)) : null,
       local?.ant.length ? h("div", { class: "dict-row" }, h("i", { class: "ant" }, "বিপরীত"), chips(local.ant)) : null,
       local?.ex ? h("em", { class: "fc-ex" }, `“${local.ex}”`) : null, net].filter(Boolean));
-    if (!local) card.append(h("div", { class: "tiny muted", style: "margin-top:8px" }, "বাংলা অর্থ (সংশোধন করে নিন):"), bnIn); else card.append(bnIn); bnIn.hidden = !!local;
+    if (!local?.bn) card.append(h("div", { class: "tiny muted", style: "margin-top:8px" }, "বাংলা অর্থ (সংশোধন করে নিন):"), bnIn); else card.append(bnIn);
+    bnIn.hidden = !!local?.bn;
     card.append(saveRow);
     detail.replaceChildren(card); paintSave();
     if (!D.isLatinWord(word)) return;
@@ -50,7 +60,7 @@ export function dictPanel(c) {
       net.replaceChildren();
       if (!en) net.append(h("p", { class: "small muted" }, "অনলাইন অভিধানে এই শব্দ পাওয়া যায়নি। বানান দেখুন।"));
       else {
-        if (en.phonetic) net.append(h("div", { class: "tiny muted" }, en.phonetic));
+        if (en.phonetic) ph.textContent = en.phonetic;
         for (const m of en.meanings) net.append(h("div", { class: "dict-mean" }, h("span", { class: "pill" }, m.pos), ...m.defs.map((d) => h("div", { class: "dict-def" }, d.def, d.ex ? h("em", { class: "fc-ex" }, `“${d.ex}”`) : null))));
         const s = en.syn.filter((x) => !data.syn.includes(x)), a = en.ant.filter((x) => !data.ant.includes(x));
         if (s.length) net.append(h("div", { class: "dict-row" }, h("i", { class: "syn" }, "সমার্থক"), chips(s)));
@@ -59,12 +69,12 @@ export function dictPanel(c) {
         if (m0) { data.def ||= m0.defs[0].def; data.pos ||= m0.pos; data.ex ||= m0.defs.find((d) => d.ex)?.ex || ""; }
         data.syn = [...new Set([...data.syn, ...en.syn])].slice(0, 8); data.ant = [...new Set([...data.ant, ...en.ant])].slice(0, 8);
       }
-      if (!local && bn) { bnIn.value ||= bn; bnIn.hidden = false; net.append(h("p", { class: "tiny muted" }, "বাংলা অর্থ যন্ত্র-অনুবাদ: ভুল থাকতে পারে, যাচাই করে নিন।")); }
+      if (!local?.bn && bn) { bnIn.value ||= bn; bnIn.hidden = false; net.append(h("p", { class: "tiny muted" }, "বাংলা অর্থ যন্ত্র-অনুবাদ: ভুল থাকতে পারে, যাচাই করে নিন।")); }
     };
     if (cached) { apply(cached.en, cached.bn); return; }
     net.append(h("p", { class: "small muted" }, "অনলাইনে সংজ্ঞা আনা হচ্ছে…"));
     try {
-      const [en, bn] = await Promise.all([D.fetchOnline(word), local ? "" : D.fetchBn(word).catch(() => "")]);
+      const [en, bn] = await Promise.all([D.fetchOnline(word), local?.bn ? "" : D.fetchBn(word).catch(() => "")]);
       cachePut(key, { en, bn }); if (c.ui.dictQ === word) apply(en, bn);
     } catch (e) {
       await new Promise((r) => setTimeout(r, 150));   // policy-violation events arrive a moment after the failed fetch
