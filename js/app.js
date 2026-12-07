@@ -313,7 +313,8 @@ function brandBar() {
 function tabbar(current) {
   const tabs = [["home", "হোম"], ["today", "আজ"], ["exams", "পরীক্ষা"], ["analysis", "বিশ্লেষণ"], ["settings", "সেটিংস"]];
   return h("nav", { class: "tabbar", "aria-label": "প্রধান মেনু" },
-    h("div", { class: "rail-brand" }, logo(40), h("div", null, h("div", { class: "brand-name" }, BRAND.name), h("div", { class: "brand-tag" }, BRAND.tagline), searchBtn(false), bellBtn(false), themeBtn(false))),
+    h("div", { class: "rail-brand" }, logo(40), h("div", null, h("div", { class: "brand-name" }, BRAND.name), h("div", { class: "brand-tag" }, BRAND.tagline))),
+    h("div", { class: "rail-actions" }, searchBtn(true), bellBtn(true), themeBtn(true)),
     h("div", { class: "tabbar-in" },
       tabs.map(([id, label]) =>
         h("button", { class: "tab", type: "button", "aria-current": id === current ? "page" : null, on: { click: () => go(id) } },
@@ -423,30 +424,30 @@ function todayHero(rs) {
   const { goal, done } = todayTotals(rs);
   const bars = weekBars(), max = Math.max(3, ...bars.map((b) => b.n));
   const finished = goal > 0 && done >= goal;
+  const frac = goal ? Math.min(1, done / goal) : 0;
   return h("section", { class: "hero2" },
     clockNode(),
-    h("div", { class: "hero2-top" },
-      h("div", null,
+    h("div", { class: "hero2-main" },
+      h("span", { class: "hring" }, ring(frac, 84, `আজকের অগ্রগতি ${pctText(frac)}`), h("b", null, toBn(done), h("small", null, `/${toBn(goal)}`))),
+      h("div", { class: "hero2-txt" },
         h("div", { class: "hero2-k" }, "আজকের লক্ষ্য"),
-        h("div", { class: "hero2-n" }, toBn(done), h("span", null, ` / ${toBn(goal)} টা`)),
-        h("div", { class: "hero2-s" }, !goal ? "আজকের জন্য কিছু নেই" : finished ? "আজকের পড়া শেষ, চাইলে আরও পড়ুন" : `আরও ${toBn(goal - done)}টা বাকি`)),
-      h("button", { class: "btn gold", type: "button", on: { click: () => go("today") } }, finished ? "তালিকা দেখুন" : "পড়া শুরু করুন")),
-    goal ? h("div", { class: "hero2-bar" }, h("i", { style: `width:${Math.min(100, (done / goal) * 100)}%` })) : null,
+        h("div", { class: "hero2-s" }, !goal ? "আজকের জন্য কিছু নেই" : finished ? "আজকের পড়া শেষ" : `আরও ${toBn(goal - done)}টা বাকি`))),
+    h("button", { class: "btn gold hero2-cta", type: "button", on: { click: () => go("today") } }, finished ? "তালিকা দেখুন" : "পড়া শুরু করুন"),
     h("div", { class: "stairs", role: "img", "aria-label": `গত ৭ দিনে ${toBn(bars.filter((b) => b.n).length)} দিন পড়েছেন` },
       bars.map((b, i) => h("div", { class: "stair" + (b.today ? " today" : "") + (b.n ? "" : " empty") }, h("i", { style: `height:${b.n ? Math.max(30, Math.round((b.n / max) * 100)) : 16 + i * 6}%` }), h("b", null, b.wd)))));
 }
 
 function quickStats() {
   const streak = readStreakDays(), mins = studyByDay(state, 1)[0].mins, due = totalDue(state);
-  const tile = (n, label, to) => h("button", { class: "qs", type: "button", on: { click: () => go(to) } }, h("b", null, n), h("span", null, label));
-  return h("div", { class: "qstats" }, tile(toBn(streak), "দিন টানা", "analysis"), tile(mins ? fmtMins(mins, toBn).replace(" মিনিট", "মি.").replace(" ঘণ্টা ", "ঘ. ") : "০", "আজ পড়ার সময়", "tools/timer"), tile(toBn(due), "কার্ড রিভিউ", "tools/flash"));
+  const tile = (ic, n, label, to) => h("button", { class: "qs", type: "button", on: { click: () => go(to) } }, h("span", { class: "qs-top" }, h("span", { class: "qs-ic", "aria-hidden": "true" }, icon(ic, 15)), h("b", null, n)), h("span", { class: "qs-l" }, label));
+  return h("div", { class: "qstats" }, tile("bolt", toBn(streak), "দিন টানা", "analysis"), tile("timer", mins ? fmtMins(mins, toBn).replace(" মিনিট", "মি.").replace(" ঘণ্টা ", "ঘ. ") : "০", "আজ পড়ার সময়", "tools/timer"), tile("flash", toBn(due), "কার্ড রিভিউ", "tools/flash"));
 }
 
 function widgetsSection() {
   const ids = (state.settings.homeWidgets || DEFAULT_WIDGETS).filter((id) => WIDGETS.some(([w]) => w === id));
   const ctx = toolsCtx();
   return h("section", { class: "widgets" },
-    h("div", { class: "spread", style: "margin:4px 0 8px" }, h("h2", { style: "margin:0" }, "আমার উইজেট"), h("button", { class: "btn small", type: "button", on: { click: editWidgets } }, ids.length ? "সাজান" : "+ উইজেট যোগ")),
+    h("div", { class: "wsec-head" }, h("h2", null, "উইজেট"), h("button", { class: "icon-btn sm", type: "button", "aria-label": ids.length ? "উইজেট সাজান" : "উইজেট যোগ", on: { click: editWidgets } }, icon(ids.length ? "settings" : "plus", 17))),
     ids.length ? h("div", { class: "wgrid" }, ids.map((id) => widgetNode(ctx, id))) : h("p", { class: "small muted" }, "সরঞ্জাম থেকে কাজ, কাউন্টডাউন, কার্ড রিভিউ ইত্যাদি এখানে রাখতে পারেন।"));
 }
 
@@ -1440,34 +1441,38 @@ function settingsScreen() {
   cols.append(left, right);
   wrap.append(cols);
 
-  left.append(profileCard());
+  left.append(sect("আমার"), profileCard());
 
   // ---- routines: one compact row each, the edit form opens inside the row
   const rc = h("section", { class: "card set-card" },
     h("div", { class: "spread" },
-      h("div", null, h("h2", null, "আমার রুটিন"), h("p", { class: "small muted", style: "margin-top:2px" }, state.routines.length ? "ট্যাপ করলে নাম, সময় ও লক্ষ্য বদলানো যায়।" : "এখনো কোনো রুটিন নেই।")),
+      h("div", null, cardHead("today", "আমার রুটিন", state.routines.length ? "ট্যাপ করে বদলান" : "এখনো কোনো রুটিন নেই")),
       h("button", { class: "btn primary", type: "button", on: { click: () => addRoutineModal() } }, "+ যোগ করুন")),
     h("div", { class: "rlist" }, state.routines.map((r) => routineRow(r))));
   left.append(rc);
 
   // ---- look
-  left.append(h("section", { class: "card set-card" },
-    h("h2", null, "চেহারা"),
+  left.append(sect("অ্যাপ"), h("section", { class: "card set-card" },
+    cardHead("sun", "চেহারা"),
     seg([["auto", "স্বয়ংক্রিয়"], ["light", "দিন"], ["dark", "রাত"]], getTheme(), (id) => { setTheme(id); render(); }, "থিম"),
-    h("p", { class: "tiny muted", style: "margin-top:8px" }, "স্বয়ংক্রিয় হলে ফোনের সেটিং অনুযায়ী বদলাবে।")));
+    h("p", { class: "tiny muted", style: "margin-top:8px" }, "স্বয়ংক্রিয়: ফোনের সেটিং অনুযায়ী")));
 
   left.append(notifPrefsCard());
 
   // ---- rules
-  right.append(rulesCard());
+  right.append(sect("পড়ার নিয়ম"), rulesCard());
 
   // ---- data
-  right.append(cloudCard());
+  right.append(sect("ডেটা"), cloudCard());
   right.append(backupCard());
   const trash = trashCard(); if (trash) right.append(trash);
   right.append(aboutCard());
   return wrap;
 }
+
+/** Settings helpers: group label, and a card heading with a tinted icon. */
+const sect = (t) => h("h3", { class: "set-sect" }, t);
+const cardHead = (ic, title, sub) => h("div", { class: "card-head" }, h("span", { class: "ch-ic", "aria-hidden": "true" }, icon(ic, 18)), h("div", null, h("h2", null, title), sub ? h("p", { class: "tiny muted" }, sub) : null));
 
 function profileCard() {
   const st = state.settings;
@@ -1478,10 +1483,9 @@ function profileCard() {
   const save = () => { commit(() => { st.name = name.value.trim().slice(0, 40); st.goalText = goal.value.trim().slice(0, 80); }); };
   const avatar = h("div", { class: "avatar", "aria-hidden": "true" }, (shown || "স").slice(0, 1));
   return h("section", { class: "card set-card profile" },
-    h("div", { class: "prof-head" }, avatar, h("div", null, h("h2", null, "আমার প্রোফাইল"), h("p", { class: "small muted", style: "margin:2px 0 0" }, shown ? `${shown}${st.goalText ? " · " + st.goalText : ""}` : "নাম দিলে অ্যাপ নাম ধরে ডাকবে"))),
-    h("label", { class: "field" }, "নাম", name), h("label", { class: "field" }, "লক্ষ্য (ঐচ্ছিক)", goal),
-    h("div", { class: "row", style: "margin-top:10px" }, h("button", { class: "btn primary", type: "button", on: { click: () => { save(); toast("প্রোফাইল সংরক্ষিত"); } } }, "সংরক্ষণ")),
-    h("p", { class: "tiny muted", style: "margin-top:8px" }, g ? "নাম না দিলে Google অ্যাকাউন্টের নামের প্রথম অংশ ব্যবহার হবে।" : "লগইন করলে এই নাম সব ডিভাইসে একই থাকবে।"));
+    h("div", { class: "prof-head" }, avatar, h("div", { class: "prof-who" }, h("b", null, shown || "আপনার নাম"), h("span", { class: "small muted" }, st.goalText || "লক্ষ্য যোগ করুন"))),
+    h("div", { class: "inline", style: "margin-top:12px" }, h("label", { class: "field" }, "নাম", name), h("label", { class: "field" }, "লক্ষ্য", goal)),
+    h("div", { class: "row", style: "margin-top:10px" }, h("button", { class: "btn primary", type: "button", on: { click: () => { save(); toast("সংরক্ষিত"); } } }, "সংরক্ষণ")));
 }
 
 function notifPrefsCard() {
@@ -1492,14 +1496,13 @@ function notifPrefsCard() {
     }) } });
     return h("label", { class: "check-row nrow" }, cb, h("span", null, h("b", null, N.KINDS[kind]), h("span", { class: "tiny muted", style: "display:block" }, hint)));
   };
-  return h("section", { class: "card set-card" }, h("h2", null, "বার্তা"),
-    h("p", { class: "small muted" }, "অ্যাপের ভেতরে ঘণ্টা আইকনে বার্তা আসে। ইন্টারনেট লাগে না, দিনে তিনটার বেশি আসে না।"),
+  return h("section", { class: "card set-card" }, cardHead("bell", "বার্তা", "ঘণ্টা আইকনে আসে, দিনে ৩টার বেশি নয়"),
     row("usage", "দিনে ৩০ মিনিট, ১ ঘণ্টা আর ২ ঘণ্টা ব্যবহার হলে"),
     row("tasks", "আজ বা দেরি হয়ে যাওয়া কাজ থাকলে"),
     row("countdown", "৩০, ১৪, ৭, ৩, ১ দিন বাকি থাকলে"),
     row("study", "পিছিয়ে পড়লে, আজ না পড়লে, টানা দিনের মাইলফলকে"),
     row("backup", "৭ দিনের বেশি ব্যাকআপ না নিলে"),
-    h("p", { class: "tiny muted", style: "margin-top:8px" }, `আজ অ্যাপে ছিলেন প্রায় ${toBn(N.usageToday(localStorage, now()))} মিনিট (এই ডিভাইসে)।`));
+    h("p", { class: "tiny muted", style: "margin-top:10px" }, `আজ এই ডিভাইসে প্রায় ${toBn(N.usageToday(localStorage, now()))} মিনিট`));
 }
 
 function rulesCard() {
@@ -1512,7 +1515,7 @@ function rulesCard() {
   const target = h("input", { class: "input", type: "number", min: "1", max: "200", inputMode: "numeric", placeholder: "যেমন ১৪০", value: st.targetScore ?? "" });
   return h("section", { class: "card set-card" },
     h("details", { class: "set-more" },
-      h("summary", null, h("span", null, h("strong", null, "পড়া ও মূল্যায়নের নিয়ম"), h("span", { class: "small muted", style: "display:block" }, "কখন স্কোর কম বা ভালো ধরা হবে, রিভিশন, লক্ষ্য নম্বর"))),
+      h("summary", null, h("span", { class: "ch-ic", "aria-hidden": "true" }, icon("analysis", 18)), h("span", { class: "grow" }, h("strong", null, "মূল্যায়নের নিয়ম"), h("span", { class: "small muted", style: "display:block" }, "স্কোর, রিভিশন, লক্ষ্য নম্বর"))),
       h("div", { class: "set-form" },
         h("div", { class: "form-grp" }, "স্কোর"),
         h("div", { class: "inline" },
@@ -1662,13 +1665,13 @@ function cloudCard() {
   const when = (t) => { const m = Math.round((now() - t) / 60000); return m < 1 ? "এইমাত্র" : m < 60 ? `${toBn(m)} মিনিট আগে` : `${toBn(Math.round(m / 60))} ঘণ্টা আগে`; };
   const paint = (st) => {
     clear(box);
-    box.append(h("h2", null, "অ্যাকাউন্ট ও সিঙ্ক"));
-    box.append(h("a", { class: "tiny muted", href: "privacy.html", style: "display:block;margin-bottom:6px" }, "গোপনীয়তা নীতি"));
+    box.append(cardHead("user", "অ্যাকাউন্ট ও সিঙ্ক"));
     if (!st.email) {
       box.append(
-        h("p", { class: "small muted" }, "এখন লগইন ছাড়া চলছে, ডেটা শুধু এই ফোনে। লগইন করলে ডেটা আপনার অ্যাকাউন্টে জমা থাকবে, ফোন-কম্পিউটার যেকোনো জায়গায় একই ডেটা পাবেন।"),
+        h("p", { class: "small muted" }, "লগইন ছাড়া ডেটা শুধু এই ডিভাইসে থাকে। লগইন করলে সব ডিভাইসে একই ডেটা পাবেন।"),
         h("div", { class: "row wrap", style: "margin-top:10px" }, h("button", { class: "btn primary", type: "button", on: { click: () => Cloud.signIn() } }, "Google দিয়ে লগইন")),
-        st.error ? h("p", { class: "small cloud-err" }, st.error) : null);
+        ...(st.error ? [h("p", { class: "small cloud-err" }, st.error)] : []),
+        h("a", { class: "tiny muted", href: "privacy.html", style: "display:block;margin-top:10px" }, "গোপনীয়তা নীতি"));
       return;
     }
     const line = st.status === "syncing" ? "সিঙ্ক চলছে…" : st.status === "ok" ? `সিঙ্ক হয়েছে · ${when(st.at)}` : st.status === "offline" ? "অফলাইন · অনলাইন হলে সিঙ্ক হবে" : "সিঙ্ক হয়নি";
@@ -1728,10 +1731,9 @@ function backupCard() {
     S.touchAll(state);               // a restore must beat older copies in the cloud
     persist(); render(); toast("ডাটা ফিরে এসেছে");
   } } });
-  return h("div", { class: "card" },
-    h("h2", null, "ব্যাকআপ"),
-    h("p", { class: "small muted" }, "লগইন না থাকলে ডাটা শুধু এই ব্রাউজারে থাকে, ক্যাশ মুছলে বা ফোন বদলালে হারাবে। লগইন থাকলেও মাঝেমধ্যে ব্যাকআপ ফাইল রাখা নিরাপদ।"),
-    h("p", { class: "small", style: "margin:8px 0" }, last ? `শেষ ব্যাকআপ: ${fmtDate(dayKey(last))}` : "এখনো ব্যাকআপ নেওয়া হয়নি"),
+  return h("div", { class: "card set-card" },
+    cardHead("download", "ব্যাকআপ", "ডেটা হারালে ফেরানোর ফাইল"),
+    h("p", { class: "small", style: "margin:2px 0 10px" }, last ? `শেষ ব্যাকআপ: ${fmtDate(dayKey(last))}` : "এখনো ব্যাকআপ নেওয়া হয়নি"),
     h("div", { class: "row wrap" },
       h("button", { class: "btn primary", type: "button", on: { click: doExport } }, "ব্যাকআপ নিন"),
       h("button", { class: "btn", type: "button", on: { click: () => file.click() } }, "ব্যাকআপ থেকে ফেরান"),
@@ -1741,9 +1743,8 @@ function backupCard() {
 function trashCard() {
   const list = S.trashedExams(state);
   if (!list.length) return null;
-  return h("div", { class: "card" },
-    h("h2", null, `ট্র্যাশ (${toBn(list.length)})`),
-    h("p", { class: "small muted" }, "৩০ দিন পর নিজে থেকে মুছে যাবে।"),
+  return h("div", { class: "card set-card" },
+    cardHead("trash", `ট্র্যাশ (${toBn(list.length)})`, "৩০ দিন পর মুছে যাবে"),
     h("ul", { class: "rows" }, list.map((e) => h("li", { class: "trow" },
       h("div", { class: "grow" }, h("div", { class: "tname" }, e.name), h("div", { class: "tsub" }, `${routineById(e.routineId)?.name || ""} · মুছেছেন ${rel(e.deletedAt)}`)),
       h("button", { class: "btn", type: "button", on: { click: () => commit(() => S.restoreExam(state, e.id)) } }, "ফেরান")))));
@@ -1754,8 +1755,8 @@ function aboutCard() {
   if (navigator.storage?.persisted) {
     navigator.storage.persisted().then((p) => { status.textContent = p ? "হ্যাঁ, ব্রাউজার ডাটা স্থায়ী রাখবে" : "না, ব্রাউজার জায়গা কম পড়লে মুছতে পারে (ব্যাকআপ রাখুন)"; }).catch(() => { status.textContent = "জানা যায়নি"; });
   } else status.textContent = "এই ব্রাউজারে সমর্থন নেই";
-  return h("div", { class: "card" },
-    h("h2", null, "অ্যাপ সম্পর্কে"),
+  return h("div", { class: "card set-card" },
+    cardHead("info", "অ্যাপ সম্পর্কে"),
     h("p", { class: "small" }, h("strong", null, "স্থায়ী সংরক্ষণ: "), status),
     h("p", { class: "tiny muted", style: "margin-top:8px" }, "ফোনে হোম স্ক্রিনে যোগ করলে (ব্রাউজার মেনু → Add to Home screen) অ্যাপের মতো খুলবে, ইন্টারনেট ছাড়াও চলবে।"));
 }

@@ -508,7 +508,7 @@ function flashPanel(c) {
 
 /* ---------- overview ---------- */
 
-const mini = (c, id, title, ...kids) => h("section", { class: "card mini" }, h("button", { class: "mini-head", type: "button", on: { click: () => c.go("tools/" + id) } }, h("h2", null, title), h("span", { class: "muted small" }, "খুলুন ›")), ...kids);
+const mini = (c, id, title, ...kids) => h("section", { class: "card mini" }, h("button", { class: "mini-head", type: "button", "aria-label": title + " খুলুন", on: { click: () => c.go("tools/" + id) } }, h("span", { class: "mini-ic", style: tint(id), "aria-hidden": "true" }, icon(id, 14)), h("h2", null, title), h("span", { class: "mini-go", "aria-hidden": "true" }, "›")), ...kids);
 
 /** Small cards for the tools overview and the home page widgets. */
 const WIDGET_BUILD = {

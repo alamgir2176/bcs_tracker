@@ -161,6 +161,10 @@ const ICONS = {
   cup: [["path", { d: "M5 8h11v6a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5V8zM16 9.5h1.5a2.5 2.5 0 0 1 0 5H16M8 3.5v2M12 3.5v2" }]],
   leaf: [["path", { d: "M5 19c0-8 5-13 14-14 0 9-5 14-13 14zM5 19l7-7" }]],
   bolt: [["path", { d: "M13 2.5L4.5 13.5H11L10 21.5l8.5-11H12L13 2.5z" }]],
+  cloud: [["path", { d: "M7 18a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 9.5 4 4 0 0 1 17.5 18H7z" }]],
+  download: [["path", { d: "M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14" }]],
+  info: [["circle", { cx: 12, cy: 12, r: 9 }], ["path", { d: "M12 11v5.5M12 7.5v.01" }]],
+  trash: [["path", { d: "M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6" }]],
   bed: [["path", { d: "M3 18V6M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5" }], ["circle", { cx: 7, cy: 11.5, r: 1.5 }]],
 };
 export function icon(name, size = 22) {
