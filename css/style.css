@@ -986,3 +986,44 @@ button.cal-item:hover { background: var(--grey-soft); }
 .acct .acct-h:first-child { margin-top: 0; }
 .profile .acct.cloud { border-top: 0; margin-top: 0; padding-top: 0; }
 .seg-i { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+
+/* dictionary + habits */
+.dict [hidden] { display: none !important; }
+.dict-list { display: grid; gap: 6px; margin-top: 10px; }
+.dict-hit { display: flex; align-items: baseline; gap: 8px; width: 100%; text-align: left; padding: 11px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); }
+.dict-hit b { font-size: 16px; }
+.dict-hit.online { align-items: center; color: var(--accent); border-style: dashed; }
+.dict-detail { margin-top: 10px; }
+.dict-word { display: flex; align-items: baseline; gap: 10px; }
+.dict-word b { font-size: 24px; }
+.dict-bn { font-size: 18px; margin: 4px 0 8px; }
+.dict-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 8px 0; }
+.dict-row > i { font-style: normal; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); }
+.dict-row > i.ant { background: #fbe9e6; color: #b3402c; }
+.dict-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.dict-chips .chip-btn { padding: 4px 10px; font-size: 14px; }
+.dict-net { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.dict-net:empty { display: none; }
+.dict-mean { margin: 8px 0; }
+.dict-def { margin: 6px 0 0 2px; font-size: 15px; line-height: 1.5; }
+.fc-row i.def { font-style: normal; font-weight: 700; margin-right: 6px; }
+.hb-head { display: flex; align-items: center; justify-content: space-between; }
+.hb-big { font-size: 28px; }
+.hb-row { margin-top: 10px; }
+.hb-top { display: flex; align-items: center; gap: 10px; }
+.hb-main { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 0; color: var(--ink); }
+.hb-main .grow { display: grid; gap: 2px; min-width: 0; }
+.hb-check { width: 46px; height: 46px; border-radius: 50%; border: 2px solid var(--line); background: var(--card); color: transparent; display: grid; place-items: center; padding: 0; flex: none; }
+.hb-check.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.hb-row.done .plan-ic { background: var(--accent-soft); color: var(--accent); }
+.hb-dots { display: flex; justify-content: space-between; margin-top: 12px; padding: 0 2px; }
+.hb-dot { display: grid; justify-items: center; gap: 3px; background: none; border: 0; padding: 4px 6px; color: var(--muted); }
+.hb-dot i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); display: block; }
+.hb-dot.on i { background: var(--accent); border-color: var(--accent); }
+.hb-dot.now small { color: var(--ink); font-weight: 700; }
+.hb-dot small { font-size: 11px; }
+.hb-w { display: flex; align-items: center; gap: 10px; }
+.hb-box { width: 20px; height: 20px; border-radius: 6px; border: 2px solid var(--line); display: grid; place-items: center; color: var(--accent-ink); flex: none; }
+.hb-w.done .hb-box { background: var(--accent); border-color: var(--accent); }
+.hb-w.done { color: var(--muted); }
+.dict-def .fc-ex { display: block; margin-top: 2px; }

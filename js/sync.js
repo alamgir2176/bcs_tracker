@@ -7,7 +7,7 @@
 // Reads are a list of timestamps per topic: merging is a union, an undo leaves a tombstone for that one timestamp.
 
 const DAY = 864e5;
-const COLL = { routines: "routine", exams: "exam", attempts: "attempt", tests: "test", tasks: "task", countdowns: "cd", notes: "note", roadmaps: "road", sessions: "sess", decks: "deck", cards: "card", events: "ev", plans: "blk" };
+const COLL = { routines: "routine", exams: "exam", attempts: "attempt", tests: "test", tasks: "task", countdowns: "cd", notes: "note", roadmaps: "road", sessions: "sess", decks: "deck", cards: "card", events: "ev", plans: "blk", habits: "hab" };
 const KV = ["today", "skipped"];          // per-routine objects: last writer wins
 const TOMB_KEEP = 120 * DAY;
 

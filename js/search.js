@@ -43,7 +43,7 @@ export const PAGES = [
   ["analysis", "বিশ্লেষণ", "বিশ্লেষণ analysis ফল পড়া রুটিনের তুলনা হিটম্যাপ"], ["settings", "সেটিংস ও প্রোফাইল", "সেটিংস প্রোফাইল নাম লক্ষ্য অ্যাকাউন্ট সিঙ্ক লগআউট লগইন ব্যাকআপ থিম রাত দিন বার্তা নিয়ম রুটিন settings backup logout"],
   ["tools", "সরঞ্জাম", "সরঞ্জাম টুলস tools"], ["tools/cal", "ক্যালেন্ডার", "ক্যালেন্ডার ছুটি তারিখ calendar"], ["tools/plan", "দিনের ছক", "দিনের ছক রুটিন সময় plan schedule"],
   ["tools/tasks", "কাজ", "কাজ টু-ডু task todo"], ["tools/countdown", "কাউন্টডাউন", "কাউন্টডাউন উল্টো গণনা countdown"], ["tools/road", "রোডম্যাপ", "রোডম্যাপ ধাপ roadmap"],
-  ["tools/notes", "নোট", "নোট notes"], ["tools/flash", "ফ্ল্যাশকার্ড", "ফ্ল্যাশকার্ড কার্ড শব্দ GRE flashcard"], ["tools/timer", "টাইমার", "টাইমার পোমোডোরো ঘড়ি timer"],
+  ["tools/notes", "নোট", "নোট notes"], ["tools/flash", "ফ্ল্যাশকার্ড", "ফ্ল্যাশকার্ড কার্ড শব্দ GRE flashcard"], ["tools/dict", "অভিধান", "অভিধান ডিকশনারি শব্দ অর্থ সমার্থক বিপরীত dictionary meaning synonym antonym"], ["tools/habit", "অভ্যাস", "অভ্যাস হ্যাবিট ধারাবাহিকতা habit streak"], ["tools/timer", "টাইমার", "টাইমার পোমোডোরো ঘড়ি timer"],
 ].map(([to, title, words]) => ({ to, title, words }));
 
 /**
@@ -58,7 +58,7 @@ export function searchEverything(state, tree, query, { holidays = [] } = {}) {
   const subj = (id) => (subjectInfo(id) || {}).name || "";
   const S = (id, title) => ({ id, title, items: [] });
   const sec = { pages: S("pages", "পেইজ ও সেটিং"), routines: S("routines", "রুটিন"), exams: S("exams", "পরীক্ষা"), topics: S("topics", "টপিক"), nodes: S("nodes", "সিলেবাসের নোড"),
-    tasks: S("tasks", "কাজ"), cards: S("cards", "ফ্ল্যাশকার্ড"), notes: S("notes", "নোট"), road: S("road", "রোডম্যাপ"), cd: S("cd", "কাউন্টডাউন"), cal: S("cal", "ইভেন্ট ও ছুটি"), plan: S("plan", "দিনের ছক") };
+    habit: S("habit", "অভ্যাস"), tasks: S("tasks", "কাজ"), cards: S("cards", "ফ্ল্যাশকার্ড"), notes: S("notes", "নোট"), road: S("road", "রোডম্যাপ"), cd: S("cd", "কাউন্টডাউন"), cal: S("cal", "ইভেন্ট ও ছুটি"), plan: S("plan", "দিনের ছক") };
 
   for (const p of PAGES) if (hit(`${p.title} ${p.words}`, tokens)) sec.pages.items.push({ title: p.title, sub: "", to: p.to });
   for (const r of state.routines || []) if (hit(r.name, tokens)) sec.routines.items.push({ title: r.name, sub: r.archived ? "আর্কাইভ" : "", to: { routine: r.id } });
@@ -68,6 +68,7 @@ export function searchEverything(state, tree, query, { holidays = [] } = {}) {
   }
   for (const [sid, sb] of Object.entries((tree && tree.subjects) || {})) for (const mac of sb.macros) for (const mi of mac.micros)
     if (hit(`${mi.name} ${mac.name} ${subj(sid)}`, tokens)) sec.nodes.items.push({ title: mi.name, sub: `${subj(sid)} › ${mac.name}`, to: { node: mi.id, subject: sid } });
+  for (const b of state.habits || []) if (hit(b.title, tokens)) sec.habit.items.push({ title: b.title, sub: "", to: "tools/habit" });
   for (const t of state.tasks || []) if (hit(t.title, tokens)) sec.tasks.items.push({ title: t.title, sub: t.due || "", tag: t.done ? "শেষ" : "", to: "tools/tasks" });
   for (const c of state.cards || []) if (hit(`${c.front} ${c.back}`, tokens)) sec.cards.items.push({ title: c.front, sub: String(c.back).split("\n")[0], to: "tools/flash" });
   for (const n of state.notes || []) if (hit(`${n.title} ${n.body}`, tokens)) {

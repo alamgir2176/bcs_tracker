@@ -5,9 +5,9 @@
 import { dayKey, addDays, uid, DAY } from "./logic.js";
 import { VOCAB } from "./vocab333.js";
 
-export const LIMITS = { decks: 200, cards: 2500, cardChars: 400, tasks: 3000, countdowns: 300, notes: 1000, roadmaps: 200, sessions: 8000, steps: 300, noteChars: 20000, title: 300 };
+export const LIMITS = { decks: 200, cards: 2500, cardChars: 400, tasks: 3000, countdowns: 300, notes: 1000, roadmaps: 200, habits: 100, sessions: 8000, steps: 300, noteChars: 20000, title: 300 };
 const clip = (s, n) => String(s ?? "").slice(0, n);
-const COLLS = ["tasks", "countdowns", "notes", "roadmaps", "sessions", "decks", "cards", "events", "plans"];
+const COLLS = ["tasks", "countdowns", "notes", "roadmaps", "sessions", "decks", "cards", "events", "plans", "habits"];
 
 export function ensureCollections(state) {
   for (const k of COLLS) if (!Array.isArray(state[k])) state[k] = [];

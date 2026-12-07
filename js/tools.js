@@ -7,9 +7,11 @@ import { toBn, fmtDate, dayKey } from "./logic.js";
 import * as T from "./tools-data.js";
 import { calendarPanel, scheduleWidget } from "./cal.js";
 import { planPanel, planWidget } from "./plan.js";
+import { habitPanel, habitWidget } from "./habit.js";
+import { dictPanel } from "./dict.js";
 
 export const TOOL_TABS = [
-  ["glance", "এক নজরে"], ["cal", "ক্যালেন্ডার"], ["plan", "দিনের ছক"], ["tasks", "কাজ"], ["countdown", "কাউন্টডাউন"], ["road", "রোডম্যাপ"], ["notes", "নোট"], ["flash", "ফ্ল্যাশকার্ড"], ["timer", "টাইমার"],
+  ["glance", "এক নজরে"], ["cal", "ক্যালেন্ডার"], ["plan", "দিনের ছক"], ["tasks", "কাজ"], ["countdown", "কাউন্টডাউন"], ["road", "রোডম্যাপ"], ["notes", "নোট"], ["flash", "ফ্ল্যাশকার্ড"], ["dict", "অভিধান"], ["habit", "অভ্যাস"], ["timer", "টাইমার"],
 ];
 export const TOOL_NAME = "সরঞ্জাম";
 
@@ -482,7 +484,7 @@ function backNode(text) {
   if (lines.length < 2) return h("span", { class: "fc-text" }, text);
   const [head, ...rest] = lines;
   return h("span", { class: "fc-back" }, h("b", { class: "fc-mean" }, head),
-    ...rest.map((l) => { const m = /^(সমার্থক|বিপরীত):\s*(.*)$/.exec(l); return m ? h("span", { class: "fc-row" }, h("i", { class: m[1] === "সমার্থক" ? "syn" : "ant" }, m[1]), m[2]) : h("em", { class: "fc-ex" }, l); }));
+    ...rest.map((l) => { const m = /^(সমার্থক|বিপরীত|সংজ্ঞা):\s*(.*)$/.exec(l); return m ? h("span", { class: "fc-row" }, h("i", { class: m[1] === "সমার্থক" ? "syn" : m[1] === "বিপরীত" ? "ant" : "def" }, m[1]), m[2]) : h("em", { class: "fc-ex" }, l); }));
 }
 
 function flashPanel(c) {
@@ -513,6 +515,7 @@ const mini = (c, id, title, ...kids) => h("section", { class: "card mini" }, h("
 /** Small cards for the tools overview and the home page widgets. */
 const WIDGET_BUILD = {
   cal(c) { return scheduleWidget(c, mini); },
+  habit(c) { return habitWidget(c, mini); },
   plan(c) { return planWidget(c, mini, (f) => liveFns.push(f)); },
   tasks(c) {
     const today = dayKey(Date.now()), due = T.dueNow(c.state);
@@ -543,18 +546,18 @@ const WIDGET_BUILD = {
     return mini(c, "timer", "টাইমার", h("div", { class: "tm-today" }, h("b", null, T.fmtMins(T.studyByDay(c.state, 1)[0].mins, toBn)), h("span", { class: "muted small" }, "আজ পড়েছেন")));
   },
 };
-export const WIDGETS = [["cal", "আজকের সূচি"], ["plan", "এখন কী"], ["tasks", "আজকের কাজ"], ["countdown", "কাউন্টডাউন"], ["flash", "ফ্ল্যাশকার্ড রিভিউ"], ["road", "রোডম্যাপ"], ["notes", "নোট"], ["timer", "পড়ার সময়"]];
+export const WIDGETS = [["cal", "আজকের সূচি"], ["plan", "এখন কী"], ["tasks", "আজকের কাজ"], ["countdown", "কাউন্টডাউন"], ["habit", "অভ্যাস"], ["flash", "ফ্ল্যাশকার্ড রিভিউ"], ["road", "রোডম্যাপ"], ["notes", "নোট"], ["timer", "পড়ার সময়"]];
 export const DEFAULT_WIDGETS = ["cal", "tasks", "countdown"];
 export function widgetNode(c, id) { const f = WIDGET_BUILD[id]; return f ? f(c) : null; }
 
 function glancePanel(c) {
-  return h("div", { class: "masonry" }, ...["cal", "plan", "tasks", "countdown", "flash", "road", "notes", "timer"].map((id) => WIDGET_BUILD[id](c)));
+  return h("div", { class: "masonry" }, ...["cal", "plan", "habit", "tasks", "countdown", "flash", "road", "notes", "timer"].map((id) => WIDGET_BUILD[id](c)));
 }
 
 /* ---------- page ---------- */
 
 /** Launcher tiles: [id, emoji, tint]. Names come from TOOL_TABS. */
-const TILE = { glance: "#0f766e,#0a4f49", cal: "#3b7bd4,#25509a", plan: "#7466d6,#4d3fae", tasks: "#35a06a,#1f704a", countdown: "#e0932a,#b86d12", road: "#16a0b5,#0b6c80", notes: "#d2a21f,#a07600", flash: "#cc4a85,#963060", timer: "#dc5a47,#aa3a2b" };
+const TILE = { glance: "#0f766e,#0a4f49", cal: "#3b7bd4,#25509a", plan: "#7466d6,#4d3fae", tasks: "#35a06a,#1f704a", countdown: "#e0932a,#b86d12", road: "#16a0b5,#0b6c80", notes: "#d2a21f,#a07600", flash: "#cc4a85,#963060", timer: "#dc5a47,#aa3a2b", dict: "#8a6a4a,#5c4128", habit: "#6fae3a,#44741c" };
 const tint = (id) => `background:linear-gradient(145deg,${TILE[id]})`;
 const toolName = (id) => (TOOL_TABS.find(([x]) => x === id) || [])[1] || id;
 
@@ -597,7 +600,7 @@ export function toolsScreen(c) {
   wrap.append(h("div", { class: "tool-bar" },
     h("button", { class: "icon-btn", type: "button", "aria-label": TOOL_NAME, on: { click: () => { c.ui.fs = null; c.go("tools"); } } }, "‹"),
     h("span", { class: "tool-title" }, h("span", { class: "tool-ic", style: tint(cur) }, icon(cur, 17)), toolName(cur))));
-  const panels = { glance: glancePanel, cal: calendarPanel, plan: (c) => planPanel(c, (f) => liveFns.push(f)), flash: flashPanel, tasks: tasksPanel, countdown: countdownPanel, road: roadPanel, notes: notesPanel, timer: timerPanel };
+  const panels = { glance: glancePanel, cal: calendarPanel, plan: (c) => planPanel(c, (f) => liveFns.push(f)), flash: flashPanel, dict: dictPanel, habit: habitPanel, tasks: tasksPanel, countdown: countdownPanel, road: roadPanel, notes: notesPanel, timer: timerPanel };
   try { wrap.append(panels[cur](c)); } catch (e) { console.error(e); wrap.append(h("div", { class: "card" }, h("p", { class: "small muted" }, "এই অংশ এখন দেখানো যাচ্ছে না। পেইজ রিফ্রেশ করে দেখুন।"))); }
   return wrap;
 }

@@ -28,6 +28,7 @@ export function emptyState(now = Date.now()) {
     decks: [],
     cards: [],
     events: [],
+    habits: [],
     plans: [],
     today: {},
     skipped: {},
@@ -46,7 +47,7 @@ const str = (x, n = 2000) => typeof x === "string" && x.length <= n;
 export function checkShape(s) {
   if (!isObj(s) || s.v !== 1) return "ডেটার সংস্করণ মেলেনি";
   if (!Array.isArray(s.routines) || !Array.isArray(s.exams) || !isObj(s.reads)) return "ডেটার গঠন ঠিক নেই";
-  for (const k of ["attempts", "tests", "tasks", "countdowns", "notes", "roadmaps", "sessions", "decks", "cards", "events", "plans"]) if (s[k] != null && !Array.isArray(s[k])) return "ডেটার গঠন ঠিক নেই";
+  for (const k of ["attempts", "tests", "tasks", "countdowns", "notes", "roadmaps", "sessions", "decks", "cards", "events", "plans", "habits"]) if (s[k] != null && !Array.isArray(s[k])) return "ডেটার গঠন ঠিক নেই";
   for (const k of ["today", "skipped", "settings"]) if (s[k] != null && !isObj(s[k])) return "ডেটার গঠন ঠিক নেই";
   if (s.routines.length > 200 || s.exams.length > 20000) return "ডেটা অস্বাভাবিক রকম বড়";
   for (const r of s.routines) if (!isObj(r) || !str(r.id, 200) || !str(r.name ?? "", 500) || (r.startDate != null && !/^\d{4}-\d{2}-\d{2}$/.test(r.startDate))) return "রুটিনের তথ্য ঠিক নেই";
@@ -57,7 +58,7 @@ export function checkShape(s) {
   for (const v of Object.values(s.reads)) if (!Array.isArray(v) || v.length > 1000 || !v.every((x) => Number.isFinite(x))) return "পড়ার তথ্য ঠিক নেই";
   for (const a of s.attempts || []) if (!isObj(a) || !str(a.id, 200) || !str(a.examId, 200) || !Number.isFinite(a.at)) return "ফলের তথ্য ঠিক নেই";
   for (const t of s.tests || []) if (!isObj(t) || !str(t.id, 200) || !Number.isFinite(t.at)) return "টেস্টের তথ্য ঠিক নেই";
-  for (const [k, max] of [["tasks", T.LIMITS.tasks], ["countdowns", T.LIMITS.countdowns], ["notes", T.LIMITS.notes], ["roadmaps", T.LIMITS.roadmaps], ["sessions", T.LIMITS.sessions], ["decks", T.LIMITS.decks], ["cards", T.LIMITS.cards], ["events", 3000], ["plans", 400]]) {
+  for (const [k, max] of [["tasks", T.LIMITS.tasks], ["countdowns", T.LIMITS.countdowns], ["notes", T.LIMITS.notes], ["roadmaps", T.LIMITS.roadmaps], ["sessions", T.LIMITS.sessions], ["decks", T.LIMITS.decks], ["cards", T.LIMITS.cards], ["events", 3000], ["plans", 400], ["habits", 100]]) {
     const list = s[k] || [];
     if (list.length > max) return "সরঞ্জামের ডেটা অস্বাভাবিক রকম বড়";
     for (const x of list) if (!isObj(x) || !str(x.id, 200)) return "সরঞ্জামের তথ্য ঠিক নেই";

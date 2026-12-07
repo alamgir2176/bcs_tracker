@@ -1,0 +1,72 @@
+// "অভিধান" tab. Local words work offline; an online lookup adds English definitions, synonyms, antonyms and a machine Bangla hint.
+import { h, icon, toast } from "./ui.js";
+import * as D from "./dict-data.js";
+
+const CK = "sopanika-dict-cache";
+function cacheGet(w) { try { return (JSON.parse(localStorage.getItem(CK) || "{}"))[w] || null; } catch { return null; } }
+function cachePut(w, v) { try { const o = JSON.parse(localStorage.getItem(CK) || "{}"); o[w] = v; const k = Object.keys(o); for (const x of k.slice(0, Math.max(0, k.length - 150))) delete o[x]; localStorage.setItem(CK, JSON.stringify(o)); } catch { /* storage unavailable */ } }
+
+export function dictPanel(c) {
+  const root = h("div", { class: "dict" });
+  const entries = D.localEntries(c.state);
+  const input = h("input", { class: "input", type: "search", placeholder: "ইংরেজি বা বাংলা শব্দ লিখুন", "aria-label": "শব্দ খুঁজুন", autocomplete: "off", autocapitalize: "none", spellcheck: "false", value: c.ui.dictQ || "" });
+  const list = h("div", { class: "dict-list" }), detail = h("div", { class: "dict-detail" });
+  const chips = (arr) => arr.length ? h("span", { class: "dict-chips" }, ...arr.map((w) => h("button", { type: "button", class: "chip-btn", on: { click: () => { input.value = w; run(); } } }, w))) : null;
+
+  async function open(word, local) {
+    list.replaceChildren(); c.ui.dictQ = word;
+    const key = word.toLowerCase();
+    const card = h("div", { class: "card dict-card" }), net = h("div", { class: "dict-net" });
+    const bnIn = h("input", { class: "input", value: local?.bn || "", placeholder: "বাংলা অর্থ (নিজে লিখতে পারেন)", maxLength: 80, "aria-label": "বাংলা অর্থ" });
+    const data = { word, pos: local?.pos || "", def: local?.def || "", syn: [...(local?.syn || [])], ant: [...(local?.ant || [])], ex: local?.ex || "" };
+    const saveRow = h("div", { class: "row", style: "margin-top:10px" });
+    const paintSave = () => saveRow.replaceChildren(D.hasCard(c.state, word) ? h("span", { class: "pill accent" }, "ফ্ল্যাশকার্ডে আছে") :
+      h("button", { class: "btn primary", type: "button", on: { click: () => { c.commit(() => { D.saveWord(c.state, { ...data, bn: bnIn.value }); }); toast("আমার শব্দে রাখা হলো"); } } }, "ফ্ল্যাশকার্ডে রাখুন"));
+    card.append(h("div", { class: "dict-word" }, h("b", null, word), local?.pos ? h("span", { class: "tiny muted" }, local.pos) : null),
+      local ? h("div", { class: "dict-bn" }, local.bn) : null,
+      local?.syn.length ? h("div", { class: "dict-row" }, h("i", { class: "syn" }, "সমার্থক"), chips(local.syn)) : null,
+      local?.ant.length ? h("div", { class: "dict-row" }, h("i", { class: "ant" }, "বিপরীত"), chips(local.ant)) : null,
+      local?.ex ? h("em", { class: "fc-ex" }, `“${local.ex}”`) : null, net);
+    if (!local) card.append(h("div", { class: "tiny muted", style: "margin-top:8px" }, "বাংলা অর্থ (সংশোধন করে নিন):"), bnIn); else card.append(bnIn); bnIn.hidden = !!local;
+    card.append(saveRow);
+    detail.replaceChildren(card); paintSave();
+    if (!D.isLatinWord(word)) return;
+    const cached = cacheGet(key);
+    const apply = (en, bn) => {
+      net.replaceChildren();
+      if (!en) net.append(h("p", { class: "small muted" }, "অনলাইন অভিধানে এই শব্দ পাওয়া যায়নি।"));
+      else {
+        if (en.phonetic) net.append(h("div", { class: "tiny muted" }, en.phonetic));
+        for (const m of en.meanings) net.append(h("div", { class: "dict-mean" }, h("span", { class: "pill" }, m.pos), ...m.defs.map((d) => h("div", { class: "dict-def" }, d.def, d.ex ? h("em", { class: "fc-ex" }, `“${d.ex}”`) : null))));
+        const s = en.syn.filter((x) => !data.syn.includes(x)), a = en.ant.filter((x) => !data.ant.includes(x));
+        if (s.length) net.append(h("div", { class: "dict-row" }, h("i", { class: "syn" }, "সমার্থক"), chips(s)));
+        if (a.length) net.append(h("div", { class: "dict-row" }, h("i", { class: "ant" }, "বিপরীত"), chips(a)));
+        data.def ||= en.meanings[0].defs[0].def; data.pos ||= en.meanings[0].pos; data.ex ||= en.meanings[0].defs.find((d) => d.ex)?.ex || "";
+        data.syn = [...new Set([...data.syn, ...en.syn])].slice(0, 8); data.ant = [...new Set([...data.ant, ...en.ant])].slice(0, 8);
+      }
+      if (!local && bn) { bnIn.value ||= bn; bnIn.hidden = false; net.append(h("p", { class: "tiny muted" }, "বাংলা অর্থ যন্ত্র-অনুবাদ: ভুল থাকতে পারে, যাচাই করে নিন।")); }
+    };
+    if (cached) { apply(cached.en, cached.bn); return; }
+    net.append(h("p", { class: "small muted" }, "অনলাইনে সংজ্ঞা আনা হচ্ছে…"));
+    try {
+      const [en, bn] = await Promise.all([D.fetchOnline(word), local ? "" : D.fetchBn(word).catch(() => "")]);
+      cachePut(key, { en, bn }); if (c.ui.dictQ === word) apply(en, bn);
+    } catch {
+      net.replaceChildren(h("p", { class: "small muted" }, "ইন্টারনেট নেই বা সংযোগ হয়নি। অনলাইন অংশ পাওয়া যায়নি।"), h("button", { class: "btn small", type: "button", on: { click: () => open(word, local) } }, "আবার চেষ্টা"));
+      bnIn.hidden = false;
+    }
+  }
+
+  function run() {
+    const q = input.value.trim(); c.ui.dictQ = q; detail.replaceChildren();
+    if (!q) { list.replaceChildren(h("p", { class: "small muted" }, `${c.state.cards.filter((x) => x.deck === D.MY_DECK).length ? "আপনার সংরক্ষিত শব্দসহ " : ""}${entries.length}টা শব্দ অফলাইনে আছে। অন্য ইংরেজি শব্দ লিখলে অনলাইনে খোঁজা যাবে।`)); return; }
+    const found = D.searchLocal(entries, q), rows = found.map((e) => h("button", { class: "dict-hit", type: "button", on: { click: () => { input.value = e.word; open(e.word, e); } } }, h("b", null, e.word), h("span", { class: "tiny muted" }, e.pos), h("span", { class: "muted small grow" }, e.bn)));
+    if (D.isLatinWord(q) && !found.some((e) => e.word.toLowerCase() === q.toLowerCase())) rows.push(h("button", { class: "dict-hit online", type: "button", on: { click: () => open(q, null) } }, icon("search", 16), h("span", { class: "grow" }, `“${q}” অনলাইনে খুঁজুন`), h("span", { class: "tiny muted" }, "সংজ্ঞা · সমার্থক")));
+    list.replaceChildren(...(rows.length ? rows : [h("p", { class: "small muted" }, "অফলাইনে মেলেনি। ইংরেজি শব্দ হলে লিখে অনলাইনে খুঁজুন।")]));
+  }
+  input.addEventListener("input", run);
+  input.addEventListener("keydown", (e) => { if (e.key !== "Enter") return; const q = input.value.trim(), f = D.searchLocal(entries, q); const ex = f.find((x) => x.word.toLowerCase() === q.toLowerCase()); if (ex) open(ex.word, ex); else if (D.isLatinWord(q)) open(q, null); else if (f[0]) open(f[0].word, f[0]); });
+  root.append(h("div", { class: "card" }, input), list, detail);
+  run();
+  return root;
+}
