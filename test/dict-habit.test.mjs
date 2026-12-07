@@ -43,6 +43,9 @@ test("dictionary: online parsing and failures", async () => {
   assert.equal(D.parseGt(gt), "ক্ষণস্থায়ী, অচিরস্থায়ী");
   assert.equal(await D.fetchBn("x", async (u) => (u.includes("googleapis") ? { ok: true, json: async () => gt } : { ok: false })), "ক্ষণস্থায়ী, অচিরস্থায়ী");
 });
+test("synonym lists drop notes and long phrases", () => {
+  assert.deepEqual(D.tidy(["it", "he or she", "these other third-person pronouns (see \"Combined forms\")", "atomic number 2", "it", "x".repeat(30)]), ["it", "he or she"]);
+});
 test("habits: toggle, streak, best, rate, no future days", () => {
   const s = { habits: [] };
   const hb = H.addHabit(s, { title: "শব্দ", icon: "nope" }, at("2026-12-01"));

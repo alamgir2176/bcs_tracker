@@ -76,6 +76,9 @@ export function parseWiktionary(json) {
   return meanings.length ? { word: "", phonetic: "", meanings, syn: [], ant: [] } : null;
 }
 
+/** Keep short, word-like entries only (Wiktionary mixes in notes like "see Combined forms"); at most 8. */
+export const tidy = (list) => [...new Set(list.map((x) => String(x).trim()).filter((x) => x && x.length <= 22 && x.split(/\s+/).length <= 2 && !/[()"=\d]/.test(x)))].slice(0, 8);
+
 async function get(url, f) {
   const r = await f(url);
   if (r.status === 404) return null;
@@ -96,8 +99,8 @@ export async function fetchOnline(word, f = fetch) {
   const ok = (x) => (x.status === "fulfilled" ? x.value : null);
   const en = parseOnline(ok(a)) || parseWiktionary(ok(b)) || { word: "", phonetic: "", meanings: [], syn: [], ant: [] };
   const words = (x) => (Array.isArray(ok(x)) ? ok(x).map((y) => String(y.word || "")).filter(Boolean) : []);
-  en.syn = [...new Set([...en.syn, ...words(s)])].slice(0, 12);
-  en.ant = [...new Set([...en.ant, ...words(n)])].slice(0, 12);
+  en.syn = tidy([...en.syn, ...words(s)]);
+  en.ant = tidy([...en.ant, ...words(n)]);
   return en.meanings.length || en.syn.length || en.ant.length ? en : null;
 }
 
@@ -113,7 +116,7 @@ export function parseGt(j) {
 
 /** Machine translation, only a hint the person can edit: Google's free endpoint first (several meanings), MyMemory as backup. */
 export async function fetchBn(word, f = fetch) {
-  const q = encodeURIComponent(word.trim());
+  const q = encodeURIComponent(word.trim().toLowerCase());
   try { const r = await f(API_GT + q); if (r.ok) { const t = parseGt(await r.json()); if (t) return t; } } catch { /* try the backup */ }
   const r = await f(API_BN + q);
   if (!r.ok) throw new Error("http " + r.status);

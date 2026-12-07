@@ -1029,3 +1029,6 @@ button.cal-item:hover { background: var(--grey-soft); }
 .dict-def .fc-ex { display: block; margin-top: 2px; }
 .dict-ph { color: var(--muted); font-size: 15px; }
 .dict-say { margin-left: auto; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; padding: 0; align-self: center; }
+.dict-chips { min-width: 0; max-width: 100%; }
+.dict-chips .chip-btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: left; }
+.dict-def, .dict-card { overflow-wrap: anywhere; min-width: 0; }
