@@ -30,6 +30,11 @@ test("dictionary: online parsing and failures", async () => {
   const p = D.parseOnline(json);
   assert.deepEqual([p.word, p.syn, p.ant, p.meanings[0].defs[0].def], ["abate", ["ease"], ["grow"], "to lessen"]);
   assert.equal(D.parseOnline([]), null);
+  // one source down, others answer: still a result
+  const mix = async (u) => { if (u.includes("dictionaryapi")) throw new TypeError("blocked"); if (u.includes("wiktionary")) return { ok: true, status: 200, json: async () => ({ en: [{ partOfSpeech: "Noun", definitions: [{ definition: "a <b>gentle</b> wind", examples: ["<i>A zephyr.</i>"] }] }] }) }; return { ok: true, status: 200, json: async () => (u.includes("rel_syn") ? [{ word: "breeze" }] : []) }; };
+  const m = await D.fetchOnline("zephyr", mix);
+  assert.deepEqual([m.meanings[0].defs[0].def, m.meanings[0].defs[0].ex, m.syn], ["a gentle wind", "A zephyr.", ["breeze"]]);
+  await assert.rejects(D.fetchOnline("x", async () => { throw new TypeError("blocked"); }));
   assert.equal(await D.fetchOnline("zzzz", async () => ({ status: 404, ok: false })), null);
   await assert.rejects(D.fetchOnline("x", async () => ({ status: 500, ok: false })));
   assert.equal(await D.fetchBn("abate", async () => ({ ok: true, json: async () => ({ responseStatus: 200, responseData: { translatedText: "হ্রাস পাওয়া" } }) })), "হ্রাস পাওয়া");

@@ -6,6 +6,8 @@ import { dayKey } from "./logic.js";
 
 export const MY_DECK = "my-words";
 export const API_EN = "https://api.dictionaryapi.dev/api/v2/entries/en/";
+export const API_WK = "https://en.wiktionary.org/api/rest_v1/page/definition/";
+export const API_DM = "https://api.datamuse.com/words?max=10&";
 export const API_BN = "https://api.mymemory.translated.net/get?langpair=en|bn&q=";
 export const isLatinWord = (q) => /^[A-Za-z][A-Za-z' -]{0,39}$/.test(String(q).trim());
 
@@ -63,11 +65,35 @@ export function parseOnline(json) {
   return { word: String(json[0].word || ""), phonetic, meanings, syn: [...syn].slice(0, 12), ant: [...ant].slice(0, 12) };
 }
 
-export async function fetchOnline(word, f = fetch) {
-  const r = await f(API_EN + encodeURIComponent(word.trim().toLowerCase()));
+const strip = (s) => String(s ?? "").replace(/<[^>]*>/g, "").replace(/&(amp|quot|lt|gt|#39);/g, (m, k) => ({ amp: "&", quot: '"', lt: "<", gt: ">", "#39": "'" }[k])).replace(/\s+/g, " ").trim();
+
+/** Wiktionary REST JSON → same shape as parseOnline (no synonyms there). */
+export function parseWiktionary(json) {
+  const en = json?.en;
+  if (!Array.isArray(en)) return null;
+  const meanings = en.slice(0, 5).map((m) => ({ pos: String(m.partOfSpeech || "").toLowerCase(), defs: (m.definitions || []).slice(0, 3).map((d) => ({ def: strip(d.definition), ex: strip((d.examples || [])[0]) })).filter((d) => d.def) })).filter((m) => m.defs.length);
+  return meanings.length ? { word: "", phonetic: "", meanings, syn: [], ant: [] } : null;
+}
+
+async function get(url, f) {
+  const r = await f(url);
   if (r.status === 404) return null;
   if (!r.ok) throw new Error("http " + r.status);
-  return parseOnline(await r.json());
+  return r.json();
+}
+
+/** Four independent free sources, so one being down does not lose the rest: definitions (dictionaryapi.dev, else Wiktionary)
+ *  and synonyms/antonyms (also Datamuse). Returns null when nothing knows the word; throws only when every source failed. */
+export async function fetchOnline(word, f = fetch) {
+  const w = encodeURIComponent(word.trim().toLowerCase());
+  const [a, b, s, n] = await Promise.allSettled([get(API_EN + w, f), get(API_WK + w, f), get(API_DM + "rel_syn=" + w, f), get(API_DM + "rel_ant=" + w, f)]);
+  if ([a, b, s, n].every((x) => x.status === "rejected")) throw new Error("offline");
+  const ok = (x) => (x.status === "fulfilled" ? x.value : null);
+  const en = parseOnline(ok(a)) || parseWiktionary(ok(b)) || { word: "", phonetic: "", meanings: [], syn: [], ant: [] };
+  const words = (x) => (Array.isArray(ok(x)) ? ok(x).map((y) => String(y.word || "")).filter(Boolean) : []);
+  en.syn = [...new Set([...en.syn, ...words(s)])].slice(0, 12);
+  en.ant = [...new Set([...en.ant, ...words(n)])].slice(0, 12);
+  return en.meanings.length || en.syn.length || en.ant.length ? en : null;
 }
 
 /** Machine translation: only a hint, the person can edit it before saving. */

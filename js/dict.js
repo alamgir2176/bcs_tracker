@@ -22,11 +22,11 @@ export function dictPanel(c) {
     const saveRow = h("div", { class: "row", style: "margin-top:10px" });
     const paintSave = () => saveRow.replaceChildren(D.hasCard(c.state, word) ? h("span", { class: "pill accent" }, "ফ্ল্যাশকার্ডে আছে") :
       h("button", { class: "btn primary", type: "button", on: { click: () => { c.commit(() => { D.saveWord(c.state, { ...data, bn: bnIn.value }); }); toast("আমার শব্দে রাখা হলো"); } } }, "ফ্ল্যাশকার্ডে রাখুন"));
-    card.append(h("div", { class: "dict-word" }, h("b", null, word), local?.pos ? h("span", { class: "tiny muted" }, local.pos) : null),
+    card.append(...[h("div", { class: "dict-word" }, h("b", null, word), local?.pos ? h("span", { class: "tiny muted" }, local.pos) : null),
       local ? h("div", { class: "dict-bn" }, local.bn) : null,
       local?.syn.length ? h("div", { class: "dict-row" }, h("i", { class: "syn" }, "সমার্থক"), chips(local.syn)) : null,
       local?.ant.length ? h("div", { class: "dict-row" }, h("i", { class: "ant" }, "বিপরীত"), chips(local.ant)) : null,
-      local?.ex ? h("em", { class: "fc-ex" }, `“${local.ex}”`) : null, net);
+      local?.ex ? h("em", { class: "fc-ex" }, `“${local.ex}”`) : null, net].filter(Boolean));
     if (!local) card.append(h("div", { class: "tiny muted", style: "margin-top:8px" }, "বাংলা অর্থ (সংশোধন করে নিন):"), bnIn); else card.append(bnIn); bnIn.hidden = !!local;
     card.append(saveRow);
     detail.replaceChildren(card); paintSave();
@@ -34,14 +34,15 @@ export function dictPanel(c) {
     const cached = cacheGet(key);
     const apply = (en, bn) => {
       net.replaceChildren();
-      if (!en) net.append(h("p", { class: "small muted" }, "অনলাইন অভিধানে এই শব্দ পাওয়া যায়নি।"));
+      if (!en) net.append(h("p", { class: "small muted" }, "অনলাইন অভিধানে এই শব্দ পাওয়া যায়নি। বানান দেখুন।"));
       else {
         if (en.phonetic) net.append(h("div", { class: "tiny muted" }, en.phonetic));
         for (const m of en.meanings) net.append(h("div", { class: "dict-mean" }, h("span", { class: "pill" }, m.pos), ...m.defs.map((d) => h("div", { class: "dict-def" }, d.def, d.ex ? h("em", { class: "fc-ex" }, `“${d.ex}”`) : null))));
         const s = en.syn.filter((x) => !data.syn.includes(x)), a = en.ant.filter((x) => !data.ant.includes(x));
         if (s.length) net.append(h("div", { class: "dict-row" }, h("i", { class: "syn" }, "সমার্থক"), chips(s)));
         if (a.length) net.append(h("div", { class: "dict-row" }, h("i", { class: "ant" }, "বিপরীত"), chips(a)));
-        data.def ||= en.meanings[0].defs[0].def; data.pos ||= en.meanings[0].pos; data.ex ||= en.meanings[0].defs.find((d) => d.ex)?.ex || "";
+        const m0 = en.meanings[0];
+        if (m0) { data.def ||= m0.defs[0].def; data.pos ||= m0.pos; data.ex ||= m0.defs.find((d) => d.ex)?.ex || ""; }
         data.syn = [...new Set([...data.syn, ...en.syn])].slice(0, 8); data.ant = [...new Set([...data.ant, ...en.ant])].slice(0, 8);
       }
       if (!local && bn) { bnIn.value ||= bn; bnIn.hidden = false; net.append(h("p", { class: "tiny muted" }, "বাংলা অর্থ যন্ত্র-অনুবাদ: ভুল থাকতে পারে, যাচাই করে নিন।")); }
@@ -52,7 +53,7 @@ export function dictPanel(c) {
       const [en, bn] = await Promise.all([D.fetchOnline(word), local ? "" : D.fetchBn(word).catch(() => "")]);
       cachePut(key, { en, bn }); if (c.ui.dictQ === word) apply(en, bn);
     } catch {
-      net.replaceChildren(h("p", { class: "small muted" }, "ইন্টারনেট নেই বা সংযোগ হয়নি। অনলাইন অংশ পাওয়া যায়নি।"), h("button", { class: "btn small", type: "button", on: { click: () => open(word, local) } }, "আবার চেষ্টা"));
+      net.replaceChildren(h("p", { class: "small muted" }, "অনলাইন অভিধানের সাথে সংযোগ হয়নি (ইন্টারনেট নেই, বা সাময়িক সমস্যা)।"), h("button", { class: "btn small", type: "button", on: { click: () => open(word, local) } }, "আবার চেষ্টা"));
       bnIn.hidden = false;
     }
   }
@@ -66,7 +67,9 @@ export function dictPanel(c) {
   }
   input.addEventListener("input", run);
   input.addEventListener("keydown", (e) => { if (e.key !== "Enter") return; const q = input.value.trim(), f = D.searchLocal(entries, q); const ex = f.find((x) => x.word.toLowerCase() === q.toLowerCase()); if (ex) open(ex.word, ex); else if (D.isLatinWord(q)) open(q, null); else if (f[0]) open(f[0].word, f[0]); });
-  root.append(h("div", { class: "card" }, input), list, detail);
+  const clearBtn = h("button", { class: "btn ghost small", type: "button", on: { click: () => { try { localStorage.removeItem(CK); } catch { /* none */ } toast("খোঁজা শব্দের ক্যাশ মুছেছে"); } } }, "ক্যাশ মুছুন");
+  root.append(h("div", { class: "card" }, input), list, detail,
+    h("p", { class: "tiny muted", style: "margin-top:14px" }, "যা খুঁজবেন তা শুধু এই ফোনে থাকে, আপনার ক্লাউড ডেটায় যায় না। ক্লাউডে (সিঙ্ক) শুধু সেটাই যায়, যা আপনি “ফ্ল্যাশকার্ডে রাখুন” চেপে রাখবেন। ", clearBtn));
   run();
   return root;
 }
