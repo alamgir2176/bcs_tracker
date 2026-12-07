@@ -71,7 +71,7 @@ export function dictPanel(c) {
       const probe = await diagnose();
       const blocked = violations.length > 0;
       net.replaceChildren(h("p", { class: "small muted" }, blocked ? "অ্যাপের নিরাপত্তা নীতি অনলাইন অভিধান আটকেছে। অ্যাপটি পুরোপুরি বন্ধ করে আবার খুলুন (দরকার হলে ব্রাউজারের ট্যাব রিফ্রেশ করুন)।" : "অনলাইন অভিধানের সাথে সংযোগ হয়নি (ইন্টারনেট নেই, বা সাময়িক সমস্যা)।"),
-        h("p", { class: "tiny muted" }, probe + (blocked ? " · আটকানো: " + violations.slice(0, 2).join(", ") : "")), h("button", { class: "btn small", type: "button", on: { click: () => open(word, local) } }, "আবার চেষ্টা"));
+        h("p", { class: "tiny muted" }, probe + (blocked ? " · আটকানো: " + violations.slice(0, 2).join(", ") : "")), blocked ? h("button", { class: "btn primary small", type: "button", on: { click: () => location.reload() } }, "অ্যাপ রিলোড করুন") : h("button", { class: "btn small", type: "button", on: { click: () => open(word, local) } }, "আবার চেষ্টা"));
       bnIn.hidden = false;
     }
   }
