@@ -5,7 +5,8 @@ import { openResultForm } from "./forms.js";
 import { subjectInfo, BLUEPRINT } from "./blueprint.js";
 import * as D from "./dash.js";
 import * as H from "./heat.js";
-import { searchAll, normalize } from "./search.js";
+import { searchAll, searchEverything, normalize } from "./search.js";
+import { HOLIDAYS } from "./holidays.js";
 import * as Cloud from "./cloud.js";
 import * as N from "./notify.js";
 import { toolsScreen, todayToolsCard, studyTimeCard, widgetNode, WIDGETS, DEFAULT_WIDGETS, TOOL_NAME } from "./tools.js";
@@ -272,22 +273,30 @@ function searchBtn(compact) {
 }
 
 function openSearch() {
-  const input = h("input", { class: "input", type: "text", inputMode: "search", placeholder: "পরীক্ষা, টপিক বা বিষয় খুঁজুন…", "aria-label": "খুঁজুন", autocomplete: "off", enterKeyHint: "search" });
+  const input = h("input", { class: "input", type: "text", inputMode: "search", placeholder: "খুঁজুন: টপিক, শব্দ, নোট, কাজ, সেটিং…", "aria-label": "খুঁজুন", autocomplete: "off", enterKeyHint: "search" });
   const out = h("div", { class: "search-out", role: "listbox" });
   let close = () => {};
-  const row = (title, sub, onClick, tag) => h("button", { class: "search-row", type: "button", role: "option", on: { click: () => { close(); onClick(); } } },
-    h("span", { class: "sr-main" }, title), h("span", { class: "tiny muted" }, sub), tag ? h("span", { class: "pill" }, tag) : null);
+  const expanded = new Set();
+  const open = (to) => {
+    close();
+    if (typeof to === "string") go(to);
+    else if (to.routine) { ui.routineId = to.routine; go("home"); }
+    else if (to.node) { ui.heat.subject = to.subject; ui.heat.micro = to.node; ui.ana = "overview"; go("analysis"); }
+  };
+  const row = (it) => h("button", { class: "search-row", type: "button", role: "option", on: { click: () => open(it.to) } },
+    h("span", { class: "sr-main" }, it.title), it.sub ? h("span", { class: "tiny muted" }, it.sub) : null,
+    it.read !== undefined ? h("span", { class: "pill" }, it.read ? `${toBn(it.read)} বার` : "পড়া হয়নি") : it.tag ? h("span", { class: "pill" }, it.tag) : null);
   const draw = () => {
     clear(out);
     const q = input.value;
-    if (!q.trim()) { out.append(h("p", { class: "small muted" }, "যেমন: “নিউটন”, “পরীক্ষা ১২”, “ক্লাউড”। একাধিক শব্দ দিলে সবগুলো থাকা টপিক আসবে।")); return; }
-    const r = searchAll(state, SYLLABUS, q, { limit: 8 });
-    if (!r.total) { out.append(h("p", { class: "small muted" }, "কিছু পাওয়া যায়নি। অন্য শব্দ বা ছোট শব্দ দিয়ে দেখুন।")); return; }
-    const sec = (title, list, more) => list.length ? h("section", null, h("div", { class: "search-h" }, title), ...list, more ? h("div", { class: "tiny muted" }, `আরও ${toBn(more)}টা আছে, শব্দ আরেকটু নির্দিষ্ট করুন`) : null) : null;
-    out.append(...[
-      sec("পরীক্ষা", r.exams.map((e) => row(e.name, e.routine, () => go("exam/" + encodeURIComponent(e.id)))), r.more.exams),
-      sec("টপিক", r.topics.map((t) => row(t.name, `${t.exam} · ${t.routine}`, () => go("exam/" + encodeURIComponent(t.examId)), t.reads ? `${toBn(t.reads)} বার` : "পড়া হয়নি")), r.more.topics),
-      sec("সিলেবাসের নোড", r.nodes.map((n) => row(n.name, `${n.subject} › ${n.macro}`, () => { ui.heat.subject = n.subjectId; ui.heat.micro = n.id; ui.ana = "overview"; go("analysis"); })), r.more.nodes)].filter(Boolean));
+    if (!q.trim()) { out.append(h("p", { class: "small muted" }, "পরীক্ষা, টপিক, ফ্ল্যাশকার্ডের শব্দ, নোট, কাজ বা সেটিং খুঁজুন। একাধিক শব্দ দিলে সবগুলো থাকা ফল আসবে।")); return; }
+    const r = searchEverything(state, SYLLABUS, q, { holidays: HOLIDAYS });
+    if (!r.total) { out.append(h("p", { class: "small muted" }, "কিছু পাওয়া যায়নি। ছোট বা অন্য শব্দ দিয়ে দেখুন।")); return; }
+    out.append(h("p", { class: "tiny muted" }, `${toBn(r.total)}টা ফল`), ...r.sections.map((s) => {
+      const all = expanded.has(s.id), items = all ? s.items : s.items.slice(0, 5);
+      return h("section", null, h("div", { class: "search-h" }, `${s.title} · ${toBn(s.items.length)}`), ...items.map(row),
+        s.items.length > 5 ? h("button", { class: "btn small ghost", type: "button", on: { click: () => { all ? expanded.delete(s.id) : expanded.add(s.id); draw(); } } }, all ? "কম দেখান" : `আরও ${toBn(s.items.length - 5)}টা দেখান`) : null);
+    }));
   };
   input.addEventListener("input", draw);
   close = openModal((c) => { close = c; return h("div", { class: "search-box" }, input, out); });
@@ -295,26 +304,19 @@ function openSearch() {
   setTimeout(() => input.focus(), 30);
 }
 
-function themeBtn(compact) {
-  const t = getTheme();
-  const b = h("button", { class: "theme-btn", type: "button", title: `থিম: ${THEME_LABEL[t]} (বদলাতে ট্যাপ করুন)`, "aria-label": `থিম: ${THEME_LABEL[t]}`,
-    on: { click: () => { setTheme(nextTheme()); render(); } } }, icon(t === "dark" ? "moon" : t === "light" ? "sun" : "auto"), compact ? null : THEME_LABEL[t]);
-  return b;
-}
-
 function toolsBtn() {
   return h("button", { class: "theme-btn tools-btn", type: "button", title: TOOL_NAME, "aria-label": TOOL_NAME, on: { click: () => go("tools") } }, icon("tools"));
 }
 
 function brandBar() {
-  return h("header", { class: "brandbar" }, logo(26), h("span", { class: "brand-name" }, BRAND.name), searchBtn(true), toolsBtn(), bellBtn(true), themeBtn(true));
+  return h("header", { class: "brandbar" }, logo(26), h("span", { class: "brand-name" }, BRAND.name), searchBtn(true), toolsBtn(), bellBtn(true));
 }
 
 function tabbar(current) {
   const tabs = [["home", "হোম"], ["today", "আজ"], ["exams", "পরীক্ষা"], ["analysis", "বিশ্লেষণ"], ["settings", "সেটিংস"]];
   return h("nav", { class: "tabbar", "aria-label": "প্রধান মেনু" },
     h("div", { class: "rail-brand" }, logo(40), h("div", null, h("div", { class: "brand-name" }, BRAND.name), h("div", { class: "brand-tag" }, BRAND.tagline))),
-    h("div", { class: "rail-actions" }, searchBtn(true), bellBtn(true), themeBtn(true)),
+    h("div", { class: "rail-actions" }, searchBtn(true), bellBtn(true)),
     h("div", { class: "tabbar-in" },
       tabs.map(([id, label]) =>
         h("button", { class: "tab", type: "button", "aria-current": id === current ? "page" : null, on: { click: () => go(id) } },
@@ -437,12 +439,6 @@ function todayHero(rs) {
       bars.map((b, i) => h("div", { class: "stair" + (b.today ? " today" : "") + (b.n ? "" : " empty") }, h("i", { style: `height:${b.n ? Math.max(30, Math.round((b.n / max) * 100)) : 16 + i * 6}%` }), h("b", null, b.wd)))));
 }
 
-function quickStats() {
-  const streak = readStreakDays(), mins = studyByDay(state, 1)[0].mins, due = totalDue(state);
-  const tile = (ic, n, label, to) => h("button", { class: "qs", type: "button", on: { click: () => go(to) } }, h("span", { class: "qs-top" }, h("span", { class: "qs-ic", "aria-hidden": "true" }, icon(ic, 15)), h("b", null, n)), h("span", { class: "qs-l" }, label));
-  return h("div", { class: "qstats" }, tile("bolt", toBn(streak), "দিন টানা", "analysis"), tile("timer", mins ? fmtMins(mins, toBn).replace(" মিনিট", "মি.").replace(" ঘণ্টা ", "ঘ. ") : "০", "আজ পড়ার সময়", "tools/timer"), tile("flash", toBn(due), "কার্ড রিভিউ", "tools/flash"));
-}
-
 function widgetsSection() {
   const ids = (state.settings.homeWidgets || DEFAULT_WIDGETS).filter((id) => WIDGETS.some(([w]) => w === id));
   const ctx = toolsCtx();
@@ -500,8 +496,7 @@ function homeScreen() {
   const wrap = h("div", { class: "page-home" });
   wrap.append(h("div", { class: "hello" },
     h("div", null, h("h1", { class: "hello-hi" }, N.greeting(myName(), now())),
-      h("div", { class: "dateline small muted" }, new Date(now()).toLocaleDateString("bn-BD", { weekday: "long", day: "numeric", month: "long" }) + (state.settings.goalText ? " · " + state.settings.goalText : ""))),
-    h("button", { class: "btn", type: "button", on: { click: () => openResultForm(appApi, {}) } }, "+ ফল জমা")));
+      h("div", { class: "dateline small muted" }, new Date(now()).toLocaleDateString("bn-BD", { weekday: "long", day: "numeric", month: "long" }) + (state.settings.goalText ? " · " + state.settings.goalText : "")))));
   if (S.needsBackup(state)) {
     wrap.append(h("div", { class: "banner" },
       h("div", null, "৭ দিনের বেশি হলো ব্যাকআপ নেওয়া হয়নি।"),
@@ -514,7 +509,7 @@ function homeScreen() {
   const idx = buildIndex();
   const side = h("div", { class: "col" });
   const main = h("div", { class: "col" });
-  main.append(todayHero(rs), quickStats(), widgetsSection());
+  main.append(todayHero(rs), widgetsSection());
   if (rs.length === 1) main.append(homeCard(rs[0], idx));
   else main.append(h("div", { class: "hlist" }, rs.map((r) => homeRow(r))));
   const ins = L.insights(state).slice(0, 2);
@@ -1441,7 +1436,7 @@ function settingsScreen() {
   cols.append(left, right);
   wrap.append(cols);
 
-  left.append(sect("আমার"), profileCard());
+  left.append(sect("প্রোফাইল"), profileCard());
 
   // ---- routines: one compact row each, the edit form opens inside the row
   const rc = h("section", { class: "card set-card" },
@@ -1454,7 +1449,7 @@ function settingsScreen() {
   // ---- look
   left.append(sect("অ্যাপ"), h("section", { class: "card set-card" },
     cardHead("sun", "চেহারা"),
-    seg([["auto", "স্বয়ংক্রিয়"], ["light", "দিন"], ["dark", "রাত"]], getTheme(), (id) => { setTheme(id); render(); }, "থিম"),
+    seg([["auto", h("span", { class: "seg-i" }, icon("auto", 16), "স্বয়ংক্রিয়")], ["light", h("span", { class: "seg-i" }, icon("sun", 16), "দিন")], ["dark", h("span", { class: "seg-i" }, icon("moon", 16), "রাত")]], getTheme(), (id) => { setTheme(id); render(); }, "থিম"),
     h("p", { class: "tiny muted", style: "margin-top:8px" }, "স্বয়ংক্রিয়: ফোনের সেটিং অনুযায়ী")));
 
   left.append(notifPrefsCard());
@@ -1462,9 +1457,7 @@ function settingsScreen() {
   // ---- rules
   right.append(sect("পড়ার নিয়ম"), rulesCard());
 
-  // ---- data
-  right.append(sect("ডেটা"), cloudCard());
-  right.append(backupCard());
+  // ---- data (account, sync and backup now live in the profile card)
   const trash = trashCard(); if (trash) right.append(trash);
   right.append(aboutCard());
   return wrap;
@@ -1485,7 +1478,9 @@ function profileCard() {
   return h("section", { class: "card set-card profile" },
     h("div", { class: "prof-head" }, avatar, h("div", { class: "prof-who" }, h("b", null, shown || "আপনার নাম"), h("span", { class: "small muted" }, st.goalText || "লক্ষ্য যোগ করুন"))),
     h("div", { class: "inline", style: "margin-top:12px" }, h("label", { class: "field" }, "নাম", name), h("label", { class: "field" }, "লক্ষ্য", goal)),
-    h("div", { class: "row", style: "margin-top:10px" }, h("button", { class: "btn primary", type: "button", on: { click: () => { save(); toast("সংরক্ষিত"); } } }, "সংরক্ষণ")));
+    h("div", { class: "row", style: "margin-top:10px" }, h("button", { class: "btn primary", type: "button", on: { click: () => { save(); toast("সংরক্ষিত"); } } }, "সংরক্ষণ")),
+    h("div", { class: "acct-h" }, icon("cloud", 16), "অ্যাকাউন্ট ও সিঙ্ক"), cloudCard(),
+    backupCard());
 }
 
 function notifPrefsCard() {
@@ -1661,11 +1656,10 @@ function doExport() {
 }
 
 function cloudCard() {
-  const box = h("section", { class: "card set-card cloud" });
+  const box = h("div", { class: "acct cloud" });
   const when = (t) => { const m = Math.round((now() - t) / 60000); return m < 1 ? "এইমাত্র" : m < 60 ? `${toBn(m)} মিনিট আগে` : `${toBn(Math.round(m / 60))} ঘণ্টা আগে`; };
   const paint = (st) => {
     clear(box);
-    box.append(cardHead("user", "অ্যাকাউন্ট ও সিঙ্ক"));
     if (!st.email) {
       box.append(
         h("p", { class: "small muted" }, "লগইন ছাড়া ডেটা শুধু এই ডিভাইসে থাকে। লগইন করলে সব ডিভাইসে একই ডেটা পাবেন।"),
@@ -1731,8 +1725,8 @@ function backupCard() {
     S.touchAll(state);               // a restore must beat older copies in the cloud
     persist(); render(); toast("ডাটা ফিরে এসেছে");
   } } });
-  return h("div", { class: "card set-card" },
-    cardHead("download", "ব্যাকআপ", "ডেটা হারালে ফেরানোর ফাইল"),
+  return h("div", { class: "acct" },
+    h("div", { class: "acct-h" }, icon("download", 16), "ব্যাকআপ"),
     h("p", { class: "small", style: "margin:2px 0 10px" }, last ? `শেষ ব্যাকআপ: ${fmtDate(dayKey(last))}` : "এখনো ব্যাকআপ নেওয়া হয়নি"),
     h("div", { class: "row wrap" },
       h("button", { class: "btn primary", type: "button", on: { click: doExport } }, "ব্যাকআপ নিন"),

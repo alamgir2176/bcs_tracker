@@ -977,3 +977,12 @@ button.cal-item:hover { background: var(--grey-soft); }
 .nrow > input[type="checkbox"]:checked::after { transform: translateX(18px); }
 .nrow > input[type="checkbox"]:focus-visible { outline: 2px solid var(--marigold); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .nrow > input[type="checkbox"], .nrow > input[type="checkbox"]::after { transition: none; } }
+
+/* profile = account + sync + backup in one card */
+.acct { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 14px; }
+.acct-h { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; margin: 18px 0 10px; color: var(--ink); }
+.acct-h .ico { color: var(--accent); }
+.profile > .acct-h { border-top: 1px solid var(--line); padding-top: 16px; margin-top: 18px; }
+.acct .acct-h:first-child { margin-top: 0; }
+.profile .acct.cloud { border-top: 0; margin-top: 0; padding-top: 0; }
+.seg-i { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
