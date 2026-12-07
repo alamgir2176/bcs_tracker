@@ -77,7 +77,7 @@ export function parseWiktionary(json) {
 }
 
 /** Keep short, word-like entries only (Wiktionary mixes in notes like "see Combined forms"); at most 8. */
-export const tidy = (list) => [...new Set(list.map((x) => String(x).trim()).filter((x) => x && x.length <= 22 && x.split(/\s+/).length <= 2 && !/[()"=\d]/.test(x)))].slice(0, 8);
+export const tidy = (list) => [...new Set(list.map((x) => String(x).trim()).filter((x) => x && x.length <= 22 && x.split(/\s+/).length <= 3 && !/[()"=\d]/.test(x)))].slice(0, 8);
 
 async function get(url, f) {
   const r = await f(url);
