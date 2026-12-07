@@ -13,7 +13,12 @@ export function dictPanel(c) {
   const list = h("div", { class: "dict-list" }), detail = h("div", { class: "dict-detail" });
   const chips = (arr) => arr.length ? h("span", { class: "dict-chips" }, ...arr.map((w) => h("button", { type: "button", class: "chip-btn", on: { click: () => { input.value = w; run(); } } }, w))) : null;
 
+  const violations = [];
+  const onViolation = (ev) => { if (violations.length < 5) violations.push(String(ev.blockedURI || "").slice(0, 50)); };
+  document.addEventListener("securitypolicyviolation", onViolation);
+
   async function open(word, local) {
+    violations.length = 0;
     list.replaceChildren(); c.ui.dictQ = word;
     const key = word.toLowerCase();
     const card = h("div", { class: "card dict-card" }), net = h("div", { class: "dict-net" });
@@ -52,8 +57,10 @@ export function dictPanel(c) {
     try {
       const [en, bn] = await Promise.all([D.fetchOnline(word), local ? "" : D.fetchBn(word).catch(() => "")]);
       cachePut(key, { en, bn }); if (c.ui.dictQ === word) apply(en, bn);
-    } catch {
-      net.replaceChildren(h("p", { class: "small muted" }, "অনলাইন অভিধানের সাথে সংযোগ হয়নি (ইন্টারনেট নেই, বা সাময়িক সমস্যা)।"), h("button", { class: "btn small", type: "button", on: { click: () => open(word, local) } }, "আবার চেষ্টা"));
+    } catch (e) {
+      const blocked = violations.length > 0;
+      net.replaceChildren(h("p", { class: "small muted" }, blocked ? "অ্যাপের নিরাপত্তা নীতি অনলাইন অভিধান আটকেছে। অ্যাপটি পুরোপুরি বন্ধ করে আবার খুলুন (দরকার হলে ব্রাউজারের ট্যাব রিফ্রেশ করুন)।" : "অনলাইন অভিধানের সাথে সংযোগ হয়নি (ইন্টারনেট নেই, বা সাময়িক সমস্যা)।"),
+        h("p", { class: "tiny muted" }, (blocked ? violations.slice(0, 2).join(" · ") : (e.details || []).join(" · ")) || String(e.message)), h("button", { class: "btn small", type: "button", on: { click: () => open(word, local) } }, "আবার চেষ্টা"));
       bnIn.hidden = false;
     }
   }

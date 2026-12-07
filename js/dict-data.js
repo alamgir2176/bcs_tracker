@@ -87,7 +87,11 @@ async function get(url, f) {
 export async function fetchOnline(word, f = fetch) {
   const w = encodeURIComponent(word.trim().toLowerCase());
   const [a, b, s, n] = await Promise.allSettled([get(API_EN + w, f), get(API_WK + w, f), get(API_DM + "rel_syn=" + w, f), get(API_DM + "rel_ant=" + w, f)]);
-  if ([a, b, s, n].every((x) => x.status === "rejected")) throw new Error("offline");
+  if ([a, b, s, n].every((x) => x.status === "rejected")) {
+    const err = new Error("offline");
+    err.details = [["অভিধান", a], ["উইকশনারি", b], ["সমার্থক", s], ["বিপরীত", n]].map(([k, x]) => `${k}: ${String(x.reason?.message || x.reason).slice(0, 60)}`);
+    throw err;
+  }
   const ok = (x) => (x.status === "fulfilled" ? x.value : null);
   const en = parseOnline(ok(a)) || parseWiktionary(ok(b)) || { word: "", phonetic: "", meanings: [], syn: [], ant: [] };
   const words = (x) => (Array.isArray(ok(x)) ? ok(x).map((y) => String(y.word || "")).filter(Boolean) : []);
