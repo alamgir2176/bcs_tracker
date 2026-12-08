@@ -1056,3 +1056,16 @@ button.cal-item:hover { background: var(--grey-soft); }
 .qa-cell.has { color: var(--ink); background: var(--accent-soft); }
 .qa-cell.na { opacity: .45; }
 .qa-cell.rec { border-color: var(--accent); }
+.qa-qwrap { padding: 0 14px 6px; }
+.qa-c { border-top: 1px solid var(--line); padding: 8px 0; }
+.qa-c summary { display: flex; align-items: baseline; gap: 8px; cursor: pointer; list-style: none; font-weight: 600; font-size: 15px; }
+.qa-c summary::-webkit-details-marker { display: none; }
+.qa-c summary .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.qa-star { font-size: 11px; letter-spacing: 1px; color: #c2570c; flex: none; }
+.qa-star.s1 { color: var(--muted); }
+.qa-qs { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 8px; }
+.qa-qs li { font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.qa-qt { display: block; }
+.qa-ans { color: var(--accent); }
+.qa-ans::before { content: "উত্তর: "; font-weight: 600; color: var(--muted); }
+.qa-also { margin: 10px 0 2px; padding: 8px 10px; border-radius: 10px; background: var(--accent-soft); line-height: 1.5; overflow-wrap: anywhere; }

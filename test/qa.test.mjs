@@ -26,3 +26,18 @@ test("ranking, recent window and special-paper gaps", () => {
   const r = rank(bd, "recent");
   assert.ok(r[0].recent >= r[r.length - 1].recent);
 });
+
+import { BANK } from "../js/qbank.js";
+test("question bank matches the book's counts and the count tables' topic names", () => {
+  const want = { "en-gr": [314, 34], "en-lit": [179, 23] };
+  for (const [sid, [qs, s3]] of Object.entries(want)) {
+    const concepts = Object.values(BANK[sid]).flat();
+    assert.equal(concepts.reduce((n, c) => n + c.i.length, 0), qs, sid + " questions");
+    assert.equal(concepts.filter((c) => c.s === 3).length, s3, sid + " three-star concepts");
+    const names = new Set(SUBJECTS.find((s) => s.id === sid).topics.map((t) => t.n));
+    for (const t of Object.keys(BANK[sid])) assert.ok(names.has(t), "topic " + t);
+    for (const c of concepts) for (const [q, a, b] of c.i) { assert.ok(q && a && /BCS|th|st|nd|rd/.test(b + "th"), q); assert.ok(!/BCS\)/.test(q + a)); }
+    // each topic's questions equal its count-table total
+    for (const t of SUBJECTS.find((s) => s.id === sid).topics) assert.equal((BANK[sid][t.n] || []).reduce((n, c) => n + c.i.length, 0), t.t, sid + " " + t.n);
+  }
+});
