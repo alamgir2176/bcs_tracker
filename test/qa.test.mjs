@@ -41,3 +41,17 @@ test("question bank matches the book's counts and the count tables' topic names"
     for (const t of SUBJECTS.find((s) => s.id === sid).topics) assert.equal((BANK[sid][t.n] || []).reduce((n, c) => n + c.i.length, 0), t.t, sid + " " + t.n);
   }
 });
+
+import { BANK as BANK2 } from "../js/qbank2.js";
+test("গণিত, মানসিক দক্ষতা, নৈতিকতা: প্রতিটি টপিক ও প্রতিটি বিসিএস-ঘরের প্রশ্ন সংখ্যা ছকের সঙ্গে মেলে", () => {
+  for (const sid of ["math", "mental", "moral"]) {
+    const sub = SUBJECTS.find((s) => s.id === sid);
+    assert.equal(Object.values(BANK2[sid]).flat().reduce((n, c) => n + c.i.length, 0), sub.total, sid);
+    for (const t of sub.topics) {
+      const per = PAPERS.map(() => 0);
+      for (const c of BANK2[sid][t.n] || []) for (const [q, a, b] of c.i) { assert.ok(q && a, q); const j = PAPERS.findIndex((p) => parseInt(p) === parseInt(b)); assert.ok(j >= 0, b); per[j]++; }
+      assert.deepEqual(per, t.v.map((x) => x || 0), sid + " " + t.n);
+    }
+    for (const k of Object.keys(BANK2[sid])) assert.ok(sub.topics.some((t) => t.n === k), k);
+  }
+});

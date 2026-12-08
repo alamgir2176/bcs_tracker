@@ -4,8 +4,8 @@ import { toBn } from "./logic.js";
 import { rank, recentIdx, askedPapers, RECENT } from "./qa-calc.js";
 
 const STAR = { 3: "★★★", 2: "★★", 1: "★" };
-let bankP = null;
-const loadBank = () => (bankP ||= import("./qbank.js").then((m) => m.BANK).catch((e) => { bankP = null; throw e; }));
+const bankP = {};
+const loadBank = (sid) => { const f = sid.startsWith("en-") ? "./qbank.js" : "./qbank2.js"; return (bankP[f] ||= import(f).then((m) => m.BANK).catch((e) => { delete bankP[f]; throw e; })); };
 
 const conceptNodes = (cs) => cs.map((c) => h("details", { class: "qa-c" },
   h("summary", null, h("span", { class: "qa-star s" + c.s }, STAR[c.s] || "★"), h("span", { class: "grow" }, c.c || "একবার এসেছে এমন প্রশ্ন"), h("span", { class: "tiny muted" }, `${toBn(c.i.length)}টি`)),
@@ -16,7 +16,7 @@ const conceptNodes = (cs) => cs.map((c) => h("details", { class: "qa-c" },
 function questionBox(sid, r, D, st, repaint, restore) {
   const body = h("div", { class: "qa-q" }, h("p", { class: "small muted" }, "প্রশ্ন আনা হচ্ছে…"));
   const sw = h("div", { class: "seg", role: "tablist", "aria-label": "প্রশ্ন দেখার ধরন" }, ...[["bcs", "পরীক্ষা অনুযায়ী"], ["concept", "ধারণা অনুযায়ী"]].map(([k, l]) => h("button", { type: "button", role: "tab", "aria-selected": String((st.view || "bcs") === k), on: { click: () => { st.view = k; repaint(); } } }, l)));
-  loadBank().then((B) => {
+  loadBank(sid).then((B) => {
     const cs = B[sid]?.[r.n] || [];
     if (st.view === "concept") { body.replaceChildren(h("div", { class: "qa-bh" }, `সব ${toBn(D.PAPERS.length)}টি পরীক্ষার প্রশ্ন, ধারণা অনুযায়ী`), ...conceptNodes(cs)); restore(); return; }
     const ci = st.cell && st.cell.topic === r.n ? st.cell.i : null;
@@ -29,7 +29,7 @@ function questionBox(sid, r, D, st, repaint, restore) {
   }).catch(() => body.replaceChildren(h("p", { class: "small muted" }, "প্রশ্ন লোড হয়নি। অ্যাপ আবার খুলে চেষ্টা করুন।")));
   return h("div", { class: "qa-qwrap" }, sw, body);
 }
-const HAS_Q = new Set(["en-gr", "en-lit"]);
+const HAS_Q = new Set(["en-gr", "en-lit", "math", "mental", "moral"]);
 
 /** The element that actually scrolls (page or an inner container), so a repaint can put the view back where it was. */
 function scroller(el) {
@@ -70,7 +70,7 @@ export function qaPanel(c) {
           })) : null,
           open && HAS_Q.has(sub.id) ? questionBox(sub.id, r, D, st, () => paint(D), restore) : null);
       })),
-      h("p", { class: "tiny muted", style: "margin-top:14px" }, "সূত্র: P2A Topic-wise Question Count (৩৫তম–৫০তম বিসিএস)। * চিহ্নিত পরীক্ষা বিশেষ বিসিএস, শুধু সাধারণ অংশ; “·” মানে ওই পরীক্ষায় বিষয়টি ছিল না, “–” মানে প্রশ্ন আসেনি। প্রশ্ন-উত্তর আপাতত শুধু English Grammar ও English Literature-এ আছে (P2A Last Minute Suggestion থেকে)। টপিকের ভাগ বইয়ের নিজস্ব, আপনার রুটিনের টপিকের সঙ্গে হুবহু না-ও মিলতে পারে।"));
+      h("p", { class: "tiny muted", style: "margin-top:14px" }, "সূত্র: P2A Topic-wise Question Count (৩৫তম–৫০তম বিসিএস)। * চিহ্নিত পরীক্ষা বিশেষ বিসিএস, শুধু সাধারণ অংশ; “·” মানে ওই পরীক্ষায় বিষয়টি ছিল না, “–” মানে প্রশ্ন আসেনি। প্রশ্ন-উত্তর আপাতত English Grammar, English Literature, গাণিতক যুক্তি, মানসিক দক্ষতা ও নৈতিকতা-মূল্যবোধ-সুশাসনে আছে (P2A Last Minute Suggestion থেকে)। টপিকের ভাগ বইয়ের নিজস্ব, আপনার রুটিনের টপিকের সঙ্গে হুবহু না-ও মিলতে পারে।"));
     root.querySelector(".qa-subs .on")?.scrollIntoView?.({ inline: "center", block: "nearest" });
     restore(); requestAnimationFrame(restore);
   }
