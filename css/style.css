@@ -1069,3 +1069,11 @@ button.cal-item:hover { background: var(--grey-soft); }
 .qa-ans { color: var(--accent); }
 .qa-ans::before { content: "উত্তর: "; font-weight: 600; color: var(--muted); }
 .qa-also { margin: 10px 0 2px; padding: 8px 10px; border-radius: 10px; background: var(--accent-soft); line-height: 1.5; overflow-wrap: anywhere; }
+button.qa-cell { background: var(--card); font: inherit; cursor: pointer; min-height: 52px; }
+button.qa-cell.has { background: var(--accent-soft); }
+.qa-cell.sel { background: var(--accent) !important; color: var(--accent-ink) !important; border-color: var(--accent); }
+.qa-cell.sel small { color: inherit; }
+.qa-qwrap .seg { margin: 4px 0 8px; }
+.qa-bh { font-weight: 700; margin: 6px 0 2px; }
+.qa-from { display: block; margin-top: 2px; }
+.qa-grid { padding-bottom: 8px; }

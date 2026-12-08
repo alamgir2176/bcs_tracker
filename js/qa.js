@@ -7,22 +7,31 @@ const STAR = { 3: "★★★", 2: "★★", 1: "★" };
 let bankP = null;
 const loadBank = () => (bankP ||= import("./qbank.js").then((m) => m.BANK).catch((e) => { bankP = null; throw e; }));
 
-/** Concepts of one topic with their past questions: tap a concept to open it. */
-function questionList(sid, topic) {
-  const box = h("div", { class: "qa-q" }, h("p", { class: "small muted" }, "প্রশ্ন আনা হচ্ছে…"));
+const conceptNodes = (cs) => cs.map((c) => h("details", { class: "qa-c" },
+  h("summary", null, h("span", { class: "qa-star s" + c.s }, STAR[c.s] || "★"), h("span", { class: "grow" }, c.c || "একবার এসেছে এমন প্রশ্ন"), h("span", { class: "tiny muted" }, `${toBn(c.i.length)}টি`)),
+  h("ol", { class: "qa-qs" }, ...c.i.map(([q, a, b]) => h("li", null, h("span", { class: "qa-qt" }, q), h("b", { class: "qa-ans" }, a), h("span", { class: "tiny muted" }, ` ${b} BCS`)))),
+  c.r ? h("p", { class: "tiny qa-also" }, h("b", null, "Also read: "), c.r) : null));
+
+/** Questions of one topic: by the exam picked in the grid (default), or grouped by concept. */
+function questionBox(sid, r, D, st, repaint) {
+  const body = h("div", { class: "qa-q" }, h("p", { class: "small muted" }, "প্রশ্ন আনা হচ্ছে…"));
+  const sw = h("div", { class: "seg", role: "tablist", "aria-label": "প্রশ্ন দেখার ধরন" }, ...[["bcs", "পরীক্ষা অনুযায়ী"], ["concept", "ধারণা অনুযায়ী"]].map(([k, l]) => h("button", { type: "button", role: "tab", "aria-selected": String((st.view || "bcs") === k), on: { click: () => { st.view = k; repaint(); } } }, l)));
   loadBank().then((B) => {
-    const cs = B[sid]?.[topic] || [];
-    box.replaceChildren(...cs.map((c, k) => h("details", { class: "qa-c", open: k === 0 && cs.length === 1 ? "" : null },
-      h("summary", null, h("span", { class: "qa-star s" + c.s }, STAR[c.s] || "★"), h("span", { class: "grow" }, c.c || "একবার এসেছে এমন প্রশ্ন"), h("span", { class: "tiny muted" }, `${toBn(c.i.length)}টি`)),
-      h("ol", { class: "qa-qs" }, ...c.i.map(([q, a, b]) => h("li", null, h("span", { class: "qa-qt" }, q), h("b", { class: "qa-ans" }, a), h("span", { class: "tiny muted" }, ` ${b} BCS`)))),
-      c.r ? h("p", { class: "tiny qa-also" }, h("b", null, "Also read: "), c.r) : null)));
-  }).catch(() => box.replaceChildren(h("p", { class: "small muted" }, "প্রশ্ন লোড হয়নি। অ্যাপ আবার খুলে চেষ্টা করুন।")));
-  return box;
+    const cs = B[sid]?.[r.n] || [];
+    if (st.view === "concept") { body.replaceChildren(...conceptNodes(cs)); return; }
+    const ci = st.cell && st.cell.topic === r.n ? st.cell.i : null;
+    if (ci == null) { body.replaceChildren(h("p", { class: "small muted" }, "উপরের ছকে কোনো পরীক্ষার সংখ্যায় চাপুন, ওই পরীক্ষার প্রশ্ন নিচে আসবে।")); return; }
+    const want = parseInt(D.PAPERS[ci]), list = cs.flatMap((c) => c.i.filter((x) => parseInt(x[2]) === want).map((x) => ({ x, c })));
+    body.replaceChildren(
+      h("div", { class: "qa-bh" }, `${toBn(want)}তম বিসিএস${D.PAPERS[ci].includes("*") ? " (বিশেষ)" : ""}: ${toBn(list.length)}টি প্রশ্ন`),
+      h("ol", { class: "qa-qs" }, ...list.map(({ x: [q, a], c }) => h("li", null, h("span", { class: "qa-qt" }, q), h("b", { class: "qa-ans" }, a), c.c ? h("span", { class: "tiny muted qa-from" }, "ধারণা: " + c.c) : null))));
+  }).catch(() => body.replaceChildren(h("p", { class: "small muted" }, "প্রশ্ন লোড হয়নি। অ্যাপ আবার খুলে চেষ্টা করুন।")));
+  return h("div", { class: "qa-qwrap" }, sw, body);
 }
 const HAS_Q = new Set(["en-gr", "en-lit"]);
 
 export function qaPanel(c) {
-  const st = (c.ui.qa ||= { sub: "bn-gr", sort: "total", open: null });
+  const st = (c.ui.qa ||= { sub: "bn-gr", sort: "total", open: null, cell: null, view: "bcs" });
   const root = h("div", { class: "qa" });
   import("./qdata.js").then((D) => paint(D)).catch(() => root.replaceChildren(h("div", { class: "card" }, h("p", { class: "small muted" }, "ডেটা লোড হয়নি। অ্যাপ আবার খুলে চেষ্টা করুন।"))));
 
@@ -44,8 +53,14 @@ export function qaPanel(c) {
             h("span", { class: "qa-num" }, toBn(r.t)),
             h("span", { class: "qa-bar" }, h("i", { style: `width:${(r.t / max) * 100}%` })),
             h("span", { class: "tiny muted qa-sub" }, r.never ? "এই ছকে কোনো প্রশ্ন আসেনি" : `শেষ ${toBn(RECENT)}টিতে ${toBn(r.recent)}`, r.rising ? h("b", { class: "qa-up" }, " সাম্প্রতিক বাড়ছে") : null)),
-          open && HAS_Q.has(sub.id) ? h("div", { class: "qa-qwrap" }, questionList(sub.id, r.n)) : null,
-          open ? h("div", { class: "qa-grid", role: "list" }, ...D.PAPERS.map((p, i) => h("span", { class: "qa-cell" + (r.v[i] == null ? " na" : r.v[i] ? " has" : "") + (idx.includes(i) ? " rec" : ""), role: "listitem", "aria-label": `${p}তম বিসিএস` }, h("small", null, toBn(p)), h("b", null, r.v[i] == null ? "·" : r.v[i] ? toBn(r.v[i]) : "–")))) : null);
+          open ? h("div", { class: "qa-grid", role: "list" }, ...D.PAPERS.map((p, i) => {
+            const cnt = r.v[i], ok = HAS_Q.has(sub.id) && cnt > 0, sel = st.cell && st.cell.topic === r.n && st.cell.i === i;
+            const kids = [h("small", null, toBn(p)), h("b", null, cnt == null ? "·" : cnt ? toBn(cnt) : "–")];
+            const cls = "qa-cell" + (cnt == null ? " na" : cnt ? " has" : "") + (idx.includes(i) ? " rec" : "") + (sel ? " sel" : "");
+            return ok ? h("button", { class: cls, type: "button", "aria-pressed": String(!!sel), "aria-label": `${p}তম বিসিএস, ${cnt}টি প্রশ্ন`, on: { click: () => { st.cell = { topic: r.n, i }; st.view = "bcs"; paint(D); } } }, ...kids)
+              : h("span", { class: cls, role: "listitem", "aria-label": `${p}তম বিসিএস` }, ...kids);
+          })) : null,
+          open && HAS_Q.has(sub.id) ? questionBox(sub.id, r, D, st, () => paint(D)) : null);
       })),
       h("p", { class: "tiny muted", style: "margin-top:14px" }, "সূত্র: P2A Topic-wise Question Count (৩৫তম–৫০তম বিসিএস)। * চিহ্নিত পরীক্ষা বিশেষ বিসিএস, শুধু সাধারণ অংশ; “·” মানে ওই পরীক্ষায় বিষয়টি ছিল না, “–” মানে প্রশ্ন আসেনি। প্রশ্ন-উত্তর আপাতত শুধু English Grammar ও English Literature-এ আছে (P2A Last Minute Suggestion থেকে)। টপিকের ভাগ বইয়ের নিজস্ব, আপনার রুটিনের টপিকের সঙ্গে হুবহু না-ও মিলতে পারে।"));
     root.querySelector(".qa-subs .on")?.scrollIntoView?.({ inline: "center", block: "nearest" });
