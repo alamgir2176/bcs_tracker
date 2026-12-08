@@ -9,9 +9,10 @@ import { calendarPanel, scheduleWidget } from "./cal.js";
 import { planPanel, planWidget } from "./plan.js";
 import { habitPanel, habitWidget } from "./habit.js";
 import { dictPanel } from "./dict.js";
+import { qaPanel } from "./qa.js";
 
 export const TOOL_TABS = [
-  ["glance", "এক নজরে"], ["cal", "ক্যালেন্ডার"], ["plan", "দিনের ছক"], ["tasks", "কাজ"], ["countdown", "কাউন্টডাউন"], ["road", "রোডম্যাপ"], ["notes", "নোট"], ["flash", "ফ্ল্যাশকার্ড"], ["dict", "অভিধান"], ["habit", "অভ্যাস"], ["timer", "টাইমার"],
+  ["glance", "এক নজরে"], ["cal", "ক্যালেন্ডার"], ["plan", "দিনের ছক"], ["tasks", "কাজ"], ["countdown", "কাউন্টডাউন"], ["road", "রোডম্যাপ"], ["notes", "নোট"], ["flash", "ফ্ল্যাশকার্ড"], ["dict", "অভিধান"], ["habit", "অভ্যাস"], ["qa", "প্রশ্ন বিশ্লেষণ"], ["timer", "টাইমার"],
 ];
 export const TOOL_NAME = "সরঞ্জাম";
 
@@ -557,7 +558,7 @@ function glancePanel(c) {
 /* ---------- page ---------- */
 
 /** Launcher tiles: [id, emoji, tint]. Names come from TOOL_TABS. */
-const TILE = { glance: "#0f766e,#0a4f49", cal: "#3b7bd4,#25509a", plan: "#7466d6,#4d3fae", tasks: "#35a06a,#1f704a", countdown: "#e0932a,#b86d12", road: "#16a0b5,#0b6c80", notes: "#d2a21f,#a07600", flash: "#cc4a85,#963060", timer: "#dc5a47,#aa3a2b", dict: "#8a6a4a,#5c4128", habit: "#6fae3a,#44741c" };
+const TILE = { glance: "#0f766e,#0a4f49", cal: "#3b7bd4,#25509a", plan: "#7466d6,#4d3fae", tasks: "#35a06a,#1f704a", countdown: "#e0932a,#b86d12", road: "#16a0b5,#0b6c80", notes: "#d2a21f,#a07600", flash: "#cc4a85,#963060", timer: "#dc5a47,#aa3a2b", dict: "#8a6a4a,#5c4128", habit: "#6fae3a,#44741c", qa: "#4a86c8,#2b5a8e" };
 const tint = (id) => `background:linear-gradient(145deg,${TILE[id]})`;
 const toolName = (id) => (TOOL_TABS.find(([x]) => x === id) || [])[1] || id;
 
@@ -600,7 +601,7 @@ export function toolsScreen(c) {
   wrap.append(h("div", { class: "tool-bar" },
     h("button", { class: "icon-btn", type: "button", "aria-label": TOOL_NAME, on: { click: () => { c.ui.fs = null; c.go("tools"); } } }, "‹"),
     h("span", { class: "tool-title" }, h("span", { class: "tool-ic", style: tint(cur) }, icon(cur, 17)), toolName(cur))));
-  const panels = { glance: glancePanel, cal: calendarPanel, plan: (c) => planPanel(c, (f) => liveFns.push(f)), flash: flashPanel, dict: dictPanel, habit: habitPanel, tasks: tasksPanel, countdown: countdownPanel, road: roadPanel, notes: notesPanel, timer: timerPanel };
+  const panels = { glance: glancePanel, cal: calendarPanel, plan: (c) => planPanel(c, (f) => liveFns.push(f)), flash: flashPanel, dict: dictPanel, habit: habitPanel, qa: qaPanel, tasks: tasksPanel, countdown: countdownPanel, road: roadPanel, notes: notesPanel, timer: timerPanel };
   try { wrap.append(panels[cur](c)); } catch (e) { console.error(e); wrap.append(h("div", { class: "card" }, h("p", { class: "small muted" }, "এই অংশ এখন দেখানো যাচ্ছে না। পেইজ রিফ্রেশ করে দেখুন।"))); }
   return wrap;
 }

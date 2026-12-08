@@ -43,7 +43,7 @@ export const PAGES = [
   ["analysis", "বিশ্লেষণ", "বিশ্লেষণ analysis ফল পড়া রুটিনের তুলনা হিটম্যাপ"], ["settings", "সেটিংস ও প্রোফাইল", "সেটিংস প্রোফাইল নাম লক্ষ্য অ্যাকাউন্ট সিঙ্ক লগআউট লগইন ব্যাকআপ থিম রাত দিন বার্তা নিয়ম রুটিন settings backup logout"],
   ["tools", "সরঞ্জাম", "সরঞ্জাম টুলস tools"], ["tools/cal", "ক্যালেন্ডার", "ক্যালেন্ডার ছুটি তারিখ calendar"], ["tools/plan", "দিনের ছক", "দিনের ছক রুটিন সময় plan schedule"],
   ["tools/tasks", "কাজ", "কাজ টু-ডু task todo"], ["tools/countdown", "কাউন্টডাউন", "কাউন্টডাউন উল্টো গণনা countdown"], ["tools/road", "রোডম্যাপ", "রোডম্যাপ ধাপ roadmap"],
-  ["tools/notes", "নোট", "নোট notes"], ["tools/flash", "ফ্ল্যাশকার্ড", "ফ্ল্যাশকার্ড কার্ড শব্দ GRE flashcard"], ["tools/dict", "অভিধান", "অভিধান ডিকশনারি শব্দ অর্থ সমার্থক বিপরীত dictionary meaning synonym antonym"], ["tools/habit", "অভ্যাস", "অভ্যাস হ্যাবিট ধারাবাহিকতা habit streak"], ["tools/timer", "টাইমার", "টাইমার পোমোডোরো ঘড়ি timer"],
+  ["tools/notes", "নোট", "নোট notes"], ["tools/flash", "ফ্ল্যাশকার্ড", "ফ্ল্যাশকার্ড কার্ড শব্দ GRE flashcard"], ["tools/dict", "অভিধান", "অভিধান ডিকশনারি শব্দ অর্থ সমার্থক বিপরীত dictionary meaning synonym antonym"], ["tools/qa", "প্রশ্ন বিশ্লেষণ", "প্রশ্ন বিশ্লেষণ বিসিএস প্রশ্ন কোন টপিক থেকে কত প্রশ্ন গুরুত্বপূর্ণ টপিক question count analysis"], ["tools/habit", "অভ্যাস", "অভ্যাস হ্যাবিট ধারাবাহিকতা habit streak"], ["tools/timer", "টাইমার", "টাইমার পোমোডোরো ঘড়ি timer"],
 ].map(([to, title, words]) => ({ to, title, words }));
 
 /**
