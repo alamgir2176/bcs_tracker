@@ -1077,3 +1077,11 @@ button.qa-cell.has { background: var(--accent-soft); }
 .qa-bh { font-weight: 700; margin: 6px 0 2px; }
 .qa-from { display: block; margin-top: 2px; }
 .qa-grid { padding-bottom: 8px; }
+
+/* note editor: nearly full screen, the text area takes the free height */
+dialog.modal.modal-note { width: min(760px, calc(100vw - 12px)); height: calc(100dvh - 16px); max-height: none; }
+.modal-note .modal-in { height: 100%; max-height: none; display: flex; flex-direction: column; }
+.modal-note .modal-in > div { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.modal-note textarea.note-body { flex: 1; min-height: 40dvh; resize: none; }
+.modal-note .modal-actions { margin-top: 10px; }
+.qa-b { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 700; white-space: nowrap; }

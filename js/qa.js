@@ -9,26 +9,33 @@ const loadBank = () => (bankP ||= import("./qbank.js").then((m) => m.BANK).catch
 
 const conceptNodes = (cs) => cs.map((c) => h("details", { class: "qa-c" },
   h("summary", null, h("span", { class: "qa-star s" + c.s }, STAR[c.s] || "★"), h("span", { class: "grow" }, c.c || "একবার এসেছে এমন প্রশ্ন"), h("span", { class: "tiny muted" }, `${toBn(c.i.length)}টি`)),
-  h("ol", { class: "qa-qs" }, ...c.i.map(([q, a, b]) => h("li", null, h("span", { class: "qa-qt" }, q), h("b", { class: "qa-ans" }, a), h("span", { class: "tiny muted" }, ` ${b} BCS`)))),
+  h("ol", { class: "qa-qs" }, ...c.i.map(([q, a, b]) => h("li", null, h("span", { class: "qa-qt" }, q), h("b", { class: "qa-ans" }, a), h("span", { class: "qa-b" }, `${b} BCS`)))),
   c.r ? h("p", { class: "tiny qa-also" }, h("b", null, "Also read: "), c.r) : null));
 
 /** Questions of one topic: by the exam picked in the grid (default), or grouped by concept. */
-function questionBox(sid, r, D, st, repaint) {
+function questionBox(sid, r, D, st, repaint, restore) {
   const body = h("div", { class: "qa-q" }, h("p", { class: "small muted" }, "প্রশ্ন আনা হচ্ছে…"));
   const sw = h("div", { class: "seg", role: "tablist", "aria-label": "প্রশ্ন দেখার ধরন" }, ...[["bcs", "পরীক্ষা অনুযায়ী"], ["concept", "ধারণা অনুযায়ী"]].map(([k, l]) => h("button", { type: "button", role: "tab", "aria-selected": String((st.view || "bcs") === k), on: { click: () => { st.view = k; repaint(); } } }, l)));
   loadBank().then((B) => {
     const cs = B[sid]?.[r.n] || [];
-    if (st.view === "concept") { body.replaceChildren(...conceptNodes(cs)); return; }
+    if (st.view === "concept") { body.replaceChildren(h("div", { class: "qa-bh" }, `সব ${toBn(D.PAPERS.length)}টি পরীক্ষার প্রশ্ন, ধারণা অনুযায়ী`), ...conceptNodes(cs)); restore(); return; }
     const ci = st.cell && st.cell.topic === r.n ? st.cell.i : null;
-    if (ci == null) { body.replaceChildren(h("p", { class: "small muted" }, "উপরের ছকে কোনো পরীক্ষার সংখ্যায় চাপুন, ওই পরীক্ষার প্রশ্ন নিচে আসবে।")); return; }
+    if (ci == null) { body.replaceChildren(h("p", { class: "small muted" }, "উপরের ছকে কোনো পরীক্ষার সংখ্যায় চাপুন, ওই পরীক্ষার প্রশ্ন নিচে আসবে।")); restore(); return; }
     const want = parseInt(D.PAPERS[ci]), list = cs.flatMap((c) => c.i.filter((x) => parseInt(x[2]) === want).map((x) => ({ x, c })));
     body.replaceChildren(
       h("div", { class: "qa-bh" }, `${toBn(want)}তম বিসিএস${D.PAPERS[ci].includes("*") ? " (বিশেষ)" : ""}: ${toBn(list.length)}টি প্রশ্ন`),
       h("ol", { class: "qa-qs" }, ...list.map(({ x: [q, a], c }) => h("li", null, h("span", { class: "qa-qt" }, q), h("b", { class: "qa-ans" }, a), c.c ? h("span", { class: "tiny muted qa-from" }, "ধারণা: " + c.c) : null))));
+    restore();
   }).catch(() => body.replaceChildren(h("p", { class: "small muted" }, "প্রশ্ন লোড হয়নি। অ্যাপ আবার খুলে চেষ্টা করুন।")));
   return h("div", { class: "qa-qwrap" }, sw, body);
 }
 const HAS_Q = new Set(["en-gr", "en-lit"]);
+
+/** The element that actually scrolls (page or an inner container), so a repaint can put the view back where it was. */
+function scroller(el) {
+  for (let e = el.parentElement; e; e = e.parentElement) { const o = getComputedStyle(e).overflowY; if ((o === "auto" || o === "scroll") && e.scrollHeight > e.clientHeight) return e; }
+  return document.scrollingElement || document.documentElement;
+}
 
 export function qaPanel(c) {
   const st = (c.ui.qa ||= { sub: "bn-gr", sort: "total", open: null, cell: null, view: "bcs" });
@@ -36,6 +43,7 @@ export function qaPanel(c) {
   import("./qdata.js").then((D) => paint(D)).catch(() => root.replaceChildren(h("div", { class: "card" }, h("p", { class: "small muted" }, "ডেটা লোড হয়নি। অ্যাপ আবার খুলে চেষ্টা করুন।"))));
 
   function paint(D) {
+    const sc = scroller(root), y = sc.scrollTop, restore = () => { sc.scrollTop = y; };
     const sub = D.SUBJECTS.find((s) => s.id === st.sub) || D.SUBJECTS[0];
     const rows = rank(sub, st.sort), max = Math.max(1, ...rows.map((r) => r.t)), idx = recentIdx(sub);
     const n = askedPapers(sub);
@@ -56,14 +64,15 @@ export function qaPanel(c) {
           open ? h("div", { class: "qa-grid", role: "list" }, ...D.PAPERS.map((p, i) => {
             const cnt = r.v[i], ok = HAS_Q.has(sub.id) && cnt > 0, sel = st.cell && st.cell.topic === r.n && st.cell.i === i;
             const kids = [h("small", null, toBn(p)), h("b", null, cnt == null ? "·" : cnt ? toBn(cnt) : "–")];
-            const cls = "qa-cell" + (cnt == null ? " na" : cnt ? " has" : "") + (idx.includes(i) ? " rec" : "") + (sel ? " sel" : "");
+            const cls = "qa-cell" + (cnt == null ? " na" : cnt ? " has" : "") + (idx.includes(i) ? " rec" : "") + (sel && st.view !== "concept" ? " sel" : "");
             return ok ? h("button", { class: cls, type: "button", "aria-pressed": String(!!sel), "aria-label": `${p}তম বিসিএস, ${cnt}টি প্রশ্ন`, on: { click: () => { st.cell = { topic: r.n, i }; st.view = "bcs"; paint(D); } } }, ...kids)
               : h("span", { class: cls, role: "listitem", "aria-label": `${p}তম বিসিএস` }, ...kids);
           })) : null,
-          open && HAS_Q.has(sub.id) ? questionBox(sub.id, r, D, st, () => paint(D)) : null);
+          open && HAS_Q.has(sub.id) ? questionBox(sub.id, r, D, st, () => paint(D), restore) : null);
       })),
       h("p", { class: "tiny muted", style: "margin-top:14px" }, "সূত্র: P2A Topic-wise Question Count (৩৫তম–৫০তম বিসিএস)। * চিহ্নিত পরীক্ষা বিশেষ বিসিএস, শুধু সাধারণ অংশ; “·” মানে ওই পরীক্ষায় বিষয়টি ছিল না, “–” মানে প্রশ্ন আসেনি। প্রশ্ন-উত্তর আপাতত শুধু English Grammar ও English Literature-এ আছে (P2A Last Minute Suggestion থেকে)। টপিকের ভাগ বইয়ের নিজস্ব, আপনার রুটিনের টপিকের সঙ্গে হুবহু না-ও মিলতে পারে।"));
     root.querySelector(".qa-subs .on")?.scrollIntoView?.({ inline: "center", block: "nearest" });
+    restore(); requestAnimationFrame(restore);
   }
   return root;
 }

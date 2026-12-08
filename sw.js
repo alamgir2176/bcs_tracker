@@ -1,5 +1,5 @@
 // Offline cache. Bump VERSION whenever any file changes so phones pick up the new copy.
-const VERSION = "v53";
+const VERSION = "v54";
 const CACHE = "bcs-tracker-" + VERSION;
 const FILES = [
   "./",

@@ -179,7 +179,8 @@ function openNote(c, id) {
   const later = () => { status.textContent = "লেখা হচ্ছে…"; clearTimeout(timer); timer = setTimeout(write, 500); };
   title.addEventListener("input", later); body.addEventListener("input", later); pin.addEventListener("change", write);
   const dlg = document.getElementById("modal");
-  dlg.addEventListener("close", () => { clearTimeout(timer); write(); c.render(); }, { once: true });
+  dlg.classList.add("modal-note");   // a note gets (almost) the whole screen
+  dlg.addEventListener("close", () => { clearTimeout(timer); write(); dlg.classList.remove("modal-note"); c.render(); }, { once: true });
   openModal((close) => h("div", null, title, body,
     h("div", { class: "spread", style: "margin-top:8px" }, h("label", { class: "check-row", style: "margin:0" }, pin, "উপরে রাখুন"), status),
     h("div", { class: "modal-actions" },
