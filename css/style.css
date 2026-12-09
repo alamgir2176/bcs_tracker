@@ -1097,3 +1097,7 @@ dialog.modal.modal-note { width: min(760px, calc(100vw - 12px)); height: calc(10
   .fcs > .row { margin-top: 12px; }
   .fcs > .row .btn { width: 100%; padding: 16px; font-size: 17px; }
 }
+
+.brand-link { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }
+.brandbar .brand-link { display: flex; align-items: center; gap: 8px; }
+.tool-title-btn { background: none; border: 0; padding: 4px 0; font: inherit; color: inherit; cursor: pointer; }

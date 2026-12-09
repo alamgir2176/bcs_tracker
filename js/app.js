@@ -305,13 +305,13 @@ function openSearch() {
 }
 
 function brandBar() {
-  return h("header", { class: "brandbar" }, logo(26), h("span", { class: "brand-name" }, BRAND.name), searchBtn(true), bellBtn(true));
+  return h("header", { class: "brandbar" }, h("button", { class: "brand-link", type: "button", "aria-label": BRAND.name + " — হোমে যান", on: { click: () => go("home") } }, logo(26), h("span", { class: "brand-name" }, BRAND.name)), searchBtn(true), bellBtn(true));
 }
 
 function tabbar(current) {
   const tabs = [["home", "হোম"], ["exams", "পরীক্ষা"], ["tools", TOOL_NAME], ["analysis", "বিশ্লেষণ"], ["settings", "সেটিংস"]];
   return h("nav", { class: "tabbar", "aria-label": "প্রধান মেনু" },
-    h("div", { class: "rail-brand" }, logo(40), h("div", null, h("div", { class: "brand-name" }, BRAND.name), h("div", { class: "brand-tag" }, BRAND.tagline))),
+    h("button", { class: "rail-brand brand-link", type: "button", "aria-label": BRAND.name + " — হোমে যান", on: { click: () => go("home") } }, logo(40), h("div", null, h("div", { class: "brand-name" }, BRAND.name), h("div", { class: "brand-tag" }, BRAND.tagline))),
     h("div", { class: "rail-actions" }, searchBtn(true), bellBtn(true)),
     h("div", { class: "tabbar-in" },
       tabs.map(([id, label]) =>

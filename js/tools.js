@@ -600,8 +600,7 @@ export function toolsScreen(c) {
   if (!TOOL_TABS.some(([id]) => id === c.tool)) { wrap.append(h("div", { class: "topbar" }, h("h1", null, TOOL_NAME)), launcher(c)); return wrap; }
   const cur = c.tool;
   wrap.append(h("div", { class: "tool-bar" },
-    h("button", { class: "icon-btn", type: "button", "aria-label": TOOL_NAME, on: { click: () => { c.ui.fs = null; c.go("tools"); } } }, "‹"),
-    h("span", { class: "tool-title" }, h("span", { class: "tool-ic", style: tint(cur) }, icon(cur, 17)), toolName(cur))));
+    h("button", { class: "tool-title tool-title-btn", type: "button", "aria-label": toolName(cur) + " — সরঞ্জামের তালিকায় ফিরুন", on: { click: () => { c.ui.fs = null; c.go("tools"); } } }, h("span", { class: "tool-ic", style: tint(cur) }, icon(cur, 17)), toolName(cur))));
   const panels = { glance: glancePanel, cal: calendarPanel, plan: (c) => planPanel(c, (f) => liveFns.push(f)), flash: flashPanel, dict: dictPanel, habit: habitPanel, qa: qaPanel, tasks: tasksPanel, countdown: countdownPanel, road: roadPanel, notes: notesPanel, timer: timerPanel };
   try { wrap.append(panels[cur](c)); } catch (e) { console.error(e); wrap.append(h("div", { class: "card" }, h("p", { class: "small muted" }, "এই অংশ এখন দেখানো যাচ্ছে না। পেইজ রিফ্রেশ করে দেখুন।"))); }
   return wrap;
