@@ -200,7 +200,7 @@ function render() {
   else if (r.tab === "analysis") page.append(analysisScreen());
   else if (r.tab === "tools") page.append(toolsScreen(toolsCtx({ tool: r.tool })));
   else page.append(settingsScreen());
-  app.append(brandBar(), page, tabbar(r.examId ? "exams" : r.tab));
+  app.append(brandBar(), page, tabbar(r.examId ? "exams" : r.tab === "today" ? "home" : r.tab));
   runNotify();
 }
 
@@ -304,25 +304,19 @@ function openSearch() {
   setTimeout(() => input.focus(), 30);
 }
 
-function toolsBtn() {
-  return h("button", { class: "theme-btn tools-btn", type: "button", title: TOOL_NAME, "aria-label": TOOL_NAME, on: { click: () => go("tools") } }, icon("tools"));
-}
-
 function brandBar() {
-  return h("header", { class: "brandbar" }, logo(26), h("span", { class: "brand-name" }, BRAND.name), searchBtn(true), toolsBtn(), bellBtn(true));
+  return h("header", { class: "brandbar" }, logo(26), h("span", { class: "brand-name" }, BRAND.name), searchBtn(true), bellBtn(true));
 }
 
 function tabbar(current) {
-  const tabs = [["home", "হোম"], ["today", "আজ"], ["exams", "পরীক্ষা"], ["analysis", "বিশ্লেষণ"], ["settings", "সেটিংস"]];
+  const tabs = [["home", "হোম"], ["exams", "পরীক্ষা"], ["tools", TOOL_NAME], ["analysis", "বিশ্লেষণ"], ["settings", "সেটিংস"]];
   return h("nav", { class: "tabbar", "aria-label": "প্রধান মেনু" },
     h("div", { class: "rail-brand" }, logo(40), h("div", null, h("div", { class: "brand-name" }, BRAND.name), h("div", { class: "brand-tag" }, BRAND.tagline))),
     h("div", { class: "rail-actions" }, searchBtn(true), bellBtn(true)),
     h("div", { class: "tabbar-in" },
       tabs.map(([id, label]) =>
         h("button", { class: "tab", type: "button", "aria-current": id === current ? "page" : null, on: { click: () => go(id) } },
-          icon(id), h("span", { class: "tab-label" }, label))),
-      h("button", { class: "tab tab-tools", type: "button", "aria-current": current === "tools" ? "page" : null, on: { click: () => go("tools") } },
-        icon("tools"), h("span", { class: "tab-label" }, TOOL_NAME))));
+          icon(id), h("span", { class: "tab-label" }, label)))));
 }
 
 function routineChips() {

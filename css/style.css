@@ -693,8 +693,6 @@ dialog.modal::backdrop { background: rgba(0, 0, 0, .45); }
 .app:has(.gate) { padding-left: 0 !important; padding-right: 0 !important; max-width: none; }
 
 /* ---------- সরঞ্জাম (tools) ---------- */
-.tab-tools { display: none; }
-@media (min-width: 768px) { .tab-tools { display: flex; } .tools-btn { display: none; } }
 .add-row { align-items: stretch; flex-wrap: nowrap; }
 .add-row .input { margin-top: 0; }
 @media (max-width: 520px) { .add-row.wrap { flex-wrap: wrap; } .add-row.wrap > .grow { flex-basis: 100%; } }
@@ -1085,3 +1083,17 @@ dialog.modal.modal-note { width: min(760px, calc(100vw - 12px)); height: calc(10
 .modal-note textarea.note-body { flex: 1; min-height: 40dvh; resize: none; }
 .modal-note .modal-actions { margin-top: 10px; }
 .qa-b { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 700; white-space: nowrap; }
+
+/* flashcard session: on a phone the card takes the whole screen, grades sit at the bottom within thumb reach */
+@media (max-width: 767px) {
+  .card.fcs:not(.fc-done) { display: flex; flex-direction: column; min-height: calc(100dvh - 215px); }
+  .fcs .fc-face { flex: 1; min-height: 0; padding: 22px 18px; }
+  .fcs .fc-text { font-size: 30px; }
+  .fcs .fc-mean { font-size: 28px; }
+  .fcs .fc-row { font-size: 18px; }
+  .fcs .fc-ex { font-size: 17px; }
+  .fcs .fc-g { padding: 16px 6px; }
+  .fcs .fc-grades { margin-top: 12px; }
+  .fcs > .row { margin-top: 12px; }
+  .fcs > .row .btn { width: 100%; padding: 16px; font-size: 17px; }
+}
