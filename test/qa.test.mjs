@@ -42,16 +42,15 @@ test("question bank matches the book's counts and the count tables' topic names"
   }
 });
 
-import { BANK as BANK2 } from "../js/qbank2.js";
-test("গণিত, মানসিক দক্ষতা, নৈতিকতা: প্রতিটি টপিক ও প্রতিটি বিসিএস-ঘরের প্রশ্ন সংখ্যা ছকের সঙ্গে মেলে", () => {
-  for (const sid of ["math", "mental", "moral"]) {
-    const sub = SUBJECTS.find((s) => s.id === sid);
-    assert.equal(Object.values(BANK2[sid]).flat().reduce((n, c) => n + c.i.length, 0), sub.total, sid);
+test("বাংলা-ইংরেজি বাদে সব বিষয়: প্রতিটি টপিক ও প্রতিটি বিসিএস-ঘরের প্রশ্ন সংখ্যা ছকের সঙ্গে মেলে", async () => {
+  for (const sub of SUBJECTS.filter((s) => !s.id.startsWith("en-"))) {
+    const { BANK: B } = await import(`../js/qb-${sub.id}.js`);
+    assert.equal(Object.values(B).flat().reduce((n, c) => n + c.i.length, 0), sub.total, sub.id);
     for (const t of sub.topics) {
       const per = PAPERS.map(() => 0);
-      for (const c of BANK2[sid][t.n] || []) for (const [q, a, b] of c.i) { assert.ok(q && a, q); const j = PAPERS.findIndex((p) => parseInt(p) === parseInt(b)); assert.ok(j >= 0, b); per[j]++; }
-      assert.deepEqual(per, t.v.map((x) => x || 0), sid + " " + t.n);
+      for (const c of B[t.n] || []) for (const [q, a, b] of c.i) { assert.ok(q && a, q); assert.ok(!/[\u0980-\u09ff]ffi|◌|Ǫ/.test(q + a), q); const j = PAPERS.findIndex((p) => parseInt(p) === parseInt(b)); assert.ok(j >= 0, b); per[j]++; }
+      assert.deepEqual(per, t.v.map((x) => x || 0), sub.id + " " + t.n);
     }
-    for (const k of Object.keys(BANK2[sid])) assert.ok(sub.topics.some((t) => t.n === k), k);
+    for (const k of Object.keys(B)) assert.ok(sub.topics.some((t) => t.n === k), k);
   }
 });
