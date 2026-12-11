@@ -65,6 +65,7 @@ function seedFlash(state, now) {
 /** Add a ready-made deck (from deck-data.js). Fixed ids, so adding it on two devices still ends in one copy. Returns the number of cards added. */
 export function addPresetDeck(state, preset, now = Date.now()) {
   ensureCollections(state);
+  if (preset.replaces) removeDeck(state, preset.replaces); // older version of the same deck (its cards had pictures that did not show)
   if (!state.decks.some((d) => d.id === preset.id)) { if (state.decks.length >= LIMITS.decks) return 0; state.decks.push({ id: preset.id, title: preset.title, createdAt: now }); }
   const have = new Set(state.cards.map((c) => c.id)), t = dayKey(now);
   let n = 0;

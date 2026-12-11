@@ -66,5 +66,8 @@ test("তৈরি ডেক: দুবার যোগ করলে কার�
     assert.equal(addPresetDeck(st, d), 0);
   }
   assert.equal(st.decks.length, DECKS.length);
+  const old = { decks: [{ id: "seed-bcs-words" }], cards: [{ id: "seed-bcs-words-0", deck: "seed-bcs-words" }], settings: {} };
+  addPresetDeck(old, DECKS[0]);
+  assert.ok(!old.decks.some((d) => d.id === "seed-bcs-words") && !old.cards.some((c) => c.deck === "seed-bcs-words"));
   assert.equal(new Set(st.cards.map((c) => c.id)).size, st.cards.length);
 });
