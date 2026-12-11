@@ -1743,9 +1743,24 @@ function aboutCard() {
   if (navigator.storage?.persisted) {
     navigator.storage.persisted().then((p) => { status.textContent = p ? "হ্যাঁ, ব্রাউজার ডাটা স্থায়ী রাখবে" : "না, ব্রাউজার জায়গা কম পড়লে মুছতে পারে (ব্যাকআপ রাখুন)"; }).catch(() => { status.textContent = "জানা যায়নি"; });
   } else status.textContent = "এই ব্রাউজারে সমর্থন নেই";
+  const ver = h("span", null, "যাচাই করা হচ্ছে…");
+  (async () => {
+    try {
+      const mine = ((await caches.keys()).filter((k) => k.startsWith("bcs-tracker-")).sort().pop() || "").replace("bcs-tracker-", "");
+      const latest = /VERSION = "(v\d+)"/.exec(await (await fetch("sw.js", { cache: "no-store" })).text())?.[1];
+      ver.textContent = `এই ফোনে ${mine || "?"} · সর্বশেষ ${latest || "?"}` + (mine && latest && mine !== latest ? " (নতুন সংস্করণ আছে)" : "");
+    } catch { ver.textContent = "জানা গেল না"; }
+  })();
+  const refresh = async () => {
+    try { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); for (const k of await caches.keys()) await caches.delete(k); } catch { /* reload anyway */ }
+    location.reload();
+  };
   return h("div", { class: "card set-card" },
     cardHead("info", "অ্যাপ সম্পর্কে"),
     h("p", { class: "small" }, h("strong", null, "স্থায়ী সংরক্ষণ: "), status),
+    h("p", { class: "small", style: "margin-top:6px" }, h("strong", null, "অ্যাপের সংস্করণ: "), ver),
+    h("div", { style: "margin-top:8px" }, h("button", { class: "btn", type: "button", on: { click: refresh } }, "অ্যাপ হালনাগাদ করুন")),
+    h("p", { class: "tiny muted" }, "আপনার ডেটা মোছে না; শুধু ফোনে রাখা অ্যাপের কপি নতুন করে নামায়।"),
     h("p", { class: "tiny muted", style: "margin-top:8px" }, "ফোনে হোম স্ক্রিনে যোগ করলে (ব্রাউজার মেনু → Add to Home screen) অ্যাপের মতো খুলবে, ইন্টারনেট ছাড়াও চলবে।"));
 }
 
