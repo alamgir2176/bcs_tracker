@@ -54,3 +54,17 @@ test("বাংলা-ইংরেজি বাদে সব বিষয়: �
     for (const k of Object.keys(B)) assert.ok(sub.topics.some((t) => t.n === k), k);
   }
 });
+
+import { DECKS } from "../js/deck-data.js";
+import { addPresetDeck } from "../js/tools-data.js";
+test("তৈরি ডেক: দুবার যোগ করলে কার্ড দ্বিগুণ হয় না, প্রতিটি কার্ডের সীমা ঠিক", () => {
+  const st = { decks: [], cards: [], settings: {} };
+  for (const d of DECKS) {
+    assert.ok(d.cards.length > 50);
+    for (const [f, b] of d.cards) { assert.ok(f && b && f.length <= 400 && b.length <= 400, f); }
+    const n = addPresetDeck(st, d); assert.equal(n, d.cards.length);
+    assert.equal(addPresetDeck(st, d), 0);
+  }
+  assert.equal(st.decks.length, DECKS.length);
+  assert.equal(new Set(st.cards.map((c) => c.id)).size, st.cards.length);
+});

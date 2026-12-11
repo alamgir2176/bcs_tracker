@@ -486,7 +486,22 @@ function backNode(text) {
   if (lines.length < 2) return h("span", { class: "fc-text" }, text);
   const [head, ...rest] = lines;
   return h("span", { class: "fc-back" }, h("b", { class: "fc-mean" }, head),
-    ...rest.map((l) => { const m = /^(সমার্থক|বিপরীত|সংজ্ঞা):\s*(.*)$/.exec(l); return m ? h("span", { class: "fc-row" }, h("i", { class: m[1] === "সমার্থক" ? "syn" : m[1] === "বিপরীত" ? "ant" : "def" }, m[1]), m[2]) : h("em", { class: "fc-ex" }, l); }));
+    ...rest.map((l) => { const m = /^(সমার্থক|বিপরীত|সংজ্ঞা):\s*(.*)$/.exec(l); return m ? h("span", { class: "fc-row" }, h("i", { class: m[1] === "সমার্থক" ? "syn" : m[1] === "বিপরীত" ? "ant" : "def" }, m[1]), m[2]) : /^(ℹ️|✅|💡|“)/.test(l) ? h("em", { class: "fc-ex" }, l) : h("span", { class: "fc-row fc-line" }, l); }));
+}
+
+/** Ready-made decks (words that came in BCS, math formulas); nothing is stored until the person taps "যোগ করুন". */
+function presetBox(c) {
+  const box = h("section", { class: "card", style: "margin-top:12px" }, h("h2", null, "তৈরি ডেক"), h("p", { class: "small muted" }, "লোড হচ্ছে…"));
+  import("./deck-data.js").then(({ DECKS }) => {
+    box.replaceChildren(h("h2", null, "তৈরি ডেক"), h("p", { class: "tiny muted", style: "margin-bottom:8px" }, "যোগ করলে কার্ডগুলো আপনার ডেকে আসবে ও আপনার একাউন্টে সিঙ্ক হবে। না চাইলে ডেক মুছে ফেলা যায়।"),
+      ...DECKS.map((d) => {
+        const has = c.state.decks.some((x) => x.id === d.id);
+        return h("div", { class: "row", style: "align-items:center;gap:10px;margin-top:8px" },
+          h("div", { class: "grow" }, h("b", null, d.title), h("div", { class: "tiny muted" }, d.note)),
+          h("button", { class: "btn" + (has ? " ghost" : " primary"), type: "button", disabled: has, on: { click: () => { c.commit(() => T.addPresetDeck(c.state, d)); } } }, has ? "আছে ✓" : "যোগ করুন"));
+      }));
+  }).catch(() => box.replaceChildren(h("p", { class: "small muted" }, "তৈরি ডেক লোড হয়নি।")));
+  return box;
 }
 
 function flashPanel(c) {
@@ -507,6 +522,7 @@ function flashPanel(c) {
           h("button", { class: "btn", type: "button", disabled: !st.total, on: { click: () => startSession(c, d, "practice") } }, "প্র্যাকটিস"),
           h("button", { class: "btn ghost", type: "button", on: { click: () => { c.ui.fs = { manage: d.id }; c.render(); } } }, "কার্ড")));
     })) : h("div", { class: "card empty" }, "কোনো ডেক নেই। একটা ডেক বানিয়ে কার্ড যোগ করুন।"),
+    presetBox(c),
     h("p", { class: "tiny muted", style: "margin-top:12px" }, "রিভিউ: কার্ড মনে রাখার ওপর ভিত্তি করে পরের দিন ঠিক হয় (১, ৩, ৭, ১৬… দিন)। প্র্যাকটিস: সব কার্ড একবার ঘুরে দেখা, সময়সূচি বদলায় না। অফলাইনেও চলে।"));
 }
 

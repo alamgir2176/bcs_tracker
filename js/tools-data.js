@@ -62,6 +62,20 @@ function seedFlash(state, now) {
   return true;
 }
 
+/** Add a ready-made deck (from deck-data.js). Fixed ids, so adding it on two devices still ends in one copy. Returns the number of cards added. */
+export function addPresetDeck(state, preset, now = Date.now()) {
+  ensureCollections(state);
+  if (!state.decks.some((d) => d.id === preset.id)) { if (state.decks.length >= LIMITS.decks) return 0; state.decks.push({ id: preset.id, title: preset.title, createdAt: now }); }
+  const have = new Set(state.cards.map((c) => c.id)), t = dayKey(now);
+  let n = 0;
+  preset.cards.forEach(([front, back], i) => {
+    const id = preset.id + "-" + i;
+    if (have.has(id) || state.cards.length >= LIMITS.cards) return;
+    state.cards.push({ id, deck: preset.id, front: clip(front, LIMITS.cardChars), back: clip(back, LIMITS.cardChars), box: 0, due: t, reps: 0, lapses: 0, createdAt: now + i }); n++;
+  });
+  return n;
+}
+
 /* ---------- tasks ---------- */
 
 export function addTask(state, { title, due = null, prio = 0 }, now = Date.now()) {

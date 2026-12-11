@@ -1101,3 +1101,6 @@ dialog.modal.modal-note { width: min(760px, calc(100vw - 12px)); height: calc(10
 .brand-link { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }
 .brandbar .brand-link { display: flex; align-items: center; gap: 8px; }
 .tool-title-btn { background: none; border: 0; padding: 4px 0; font: inherit; color: inherit; cursor: pointer; }
+
+.fc-line { font-size: 19px; font-weight: 600; line-height: 1.45; white-space: pre-wrap; }
+@media (max-width: 767px) { .fcs .fc-line { font-size: 20px; } }
