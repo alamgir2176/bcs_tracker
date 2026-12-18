@@ -10,6 +10,7 @@ import { HOLIDAYS } from "./holidays.js";
 import * as Cloud from "./cloud.js";
 import * as N from "./notify.js";
 import { toolsScreen, todayToolsCard, studyTimeCard, widgetNode, WIDGETS, DEFAULT_WIDGETS, TOOL_NAME } from "./tools.js";
+import { bookScreen } from "./book.js";
 import { clockNode } from "./cal.js";
 import { studyByDay, totalDue, fmtMins } from "./tools-data.js";
 
@@ -125,6 +126,7 @@ function route() {
     try { id = decodeURIComponent(hash.slice(5)); } catch { /* a mangled link: fall through to the exams list */ }
     return { tab: "exams", examId: id || null };
   }
+  if (hash === "print") return { tab: "print", examId: null };
   if (hash === "tools" || hash.startsWith("tools/")) return { tab: "tools", tool: hash.slice(6) || "home", examId: null };
   if (["home", "today", "exams", "analysis", "settings"].includes(hash)) return { tab: hash, examId: null };
   return { tab: "home", examId: null };
@@ -189,6 +191,7 @@ function render() {
     return;
   }
   if (S.seedTools(state)) persist();
+  if (r.tab === "print") { app.append(bookScreen({ ui, go })); window.scrollTo(0, 0); return; }
   const page = h("main", { class: "page page-" + (r.examId ? "exam" : r.tab) });
   if (r.examId) {
     const exam = state.exams.find((e) => e.id === r.examId && !e.deletedAt);

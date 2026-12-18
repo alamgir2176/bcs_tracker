@@ -1104,3 +1104,65 @@ dialog.modal.modal-note { width: min(760px, calc(100vw - 12px)); height: calc(10
 
 .fc-line { font-size: 19px; font-weight: 600; line-height: 1.45; white-space: pre-wrap; }
 @media (max-width: 767px) { .fcs .fc-line { font-size: 20px; } }
+
+/* ---- প্রিন্ট বই (#print): পর্দায় নিয়ন্ত্রণ, প্রিন্টে শুধু বই ---- */
+.qa-printcard { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+.page-print { max-width: 760px; margin: 0 auto; padding: 14px 14px 40px; }
+.bk-ui { display: grid; gap: 12px; }
+.bk-ui-h { display: flex; align-items: center; gap: 10px; }
+.bk-subs { flex-wrap: wrap; overflow: visible; }
+.bk-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.bk-go { width: 100%; padding: 12px; font-size: 16px; }
+.bk-help summary { cursor: pointer; font-size: 14px; color: var(--muted); }
+.bk-help ol { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 4px; }
+/* বই নিজে পর্দায় দেখা যায় না, শুধু মাপা হয়; প্রিন্টে স্বাভাবিক */
+.book { position: absolute; left: -10000px; top: 0; width: 188mm; background: #fff; color: #1b1f24; font-size: 9.6pt; line-height: 1.5; font-family: var(--font); }
+.book.bk-s-s { font-size: 8.8pt; } .book.bk-s-l { font-size: 10.6pt; }
+.book h1, .book h2, .book h3, .book h4, .book h5, .book p, .book ol, .book ul { margin: 0; }
+.bk-cover { break-after: page; display: flex; flex-direction: column; gap: 6mm; }
+.bk-cover-in { background: #0b4f49; color: #fff; padding: 16mm 14mm 9mm; margin: 0 -2mm; border-radius: 0 0 6mm 6mm; }
+.bk-brand { font-size: 1.05em; letter-spacing: .02em; opacity: .85; margin-bottom: 8mm !important; }
+.bk-cover h1 { font-size: 34pt; line-height: 1.15; font-weight: 800; }
+.bk-sub-t { margin-top: 6mm !important; font-size: 1.2em; opacity: .92; }
+.bk-cover-n { margin-top: 7mm !important; padding-top: 3mm; border-top: 1px solid rgba(255,255,255,.35); font-size: 1.15em; }
+.bk-cover-n b { font-size: 1.5em; }
+.bk-cover h5 { font-size: 1.1em; color: #0b4f49; margin-bottom: 2.5mm; padding-bottom: 1.5mm; border-bottom: 2px solid #0b4f49; }
+.bk-toc table { width: 100%; border-collapse: collapse; }
+.bk-toc td { padding: .9mm 0; border-bottom: 1px solid #dfe5e3; }
+.bk-toc .num, .bk-tt .num { text-align: right; white-space: nowrap; padding-left: 4mm; color: #4b5563; }
+.bk-how ul { padding-left: 5mm; display: grid; gap: 1.6mm; }
+.bk-note { margin-top: 0 !important; font-size: .88em; color: #4b5563; border-left: 3px solid #c2570c; padding: 1.5mm 3mm; background: #fdf3ea; }
+.bk-st { color: #c2570c; letter-spacing: .5px; font-size: .9em; }
+.bk-sub { break-before: page; }
+.bk-sh { display: flex; align-items: center; gap: 6mm; background: #0b4f49; color: #fff; padding: 6mm 7mm; border-radius: 3mm; margin-bottom: 5mm; }
+.bk-sh-t { flex: 1; } .bk-sh h2 { font-size: 21pt; font-weight: 800; line-height: 1.2; } .bk-sh p { margin-top: 1mm !important; opacity: .9; }
+.bk-sh-m { text-align: center; border: 1.5px solid rgba(255,255,255,.7); border-radius: 3mm; padding: 2mm 5mm; } .bk-sh-m b { display: block; font-size: 22pt; line-height: 1.1; } .bk-sh-m span { font-size: .85em; }
+.bk-tt { width: 100%; border-collapse: collapse; margin-bottom: 6mm; font-size: .95em; break-inside: auto; }
+.bk-tt caption { text-align: left; font-weight: 700; color: #0b4f49; padding-bottom: 1.5mm; }
+.bk-tt th { text-align: left; font-weight: 700; background: #e3f0ee; padding: 1.3mm 2.5mm; }
+.bk-tt th.num { text-align: right; }
+.bk-tt td { padding: 1mm 2.5mm; border-bottom: 1px solid #e4e8e7; }
+.bk-tt tbody tr:nth-child(even) td { background: #f6f9f8; }
+.bk-tt tr { break-inside: avoid; }
+.bk-cols { column-gap: 7mm; column-rule: 1px solid #e1e6e5; }
+.bk-c2 .bk-cols { column-count: 2; }
+.bk-th { column-span: all; display: flex; align-items: baseline; gap: 4mm; font-size: 12.5pt; font-weight: 800; color: #0b4f49; border-left: 1.6mm solid #0f766e; background: #e8f3f1; padding: 1.6mm 3mm; margin: 5mm 0 2.5mm; break-after: avoid; }
+.bk-th small { font-size: .72em; font-weight: 600; color: #4b5563; white-space: nowrap; }
+.bk-c { margin-bottom: 3.2mm; } .bk-c:not(.long) { break-inside: avoid; }
+.bk-c h4 { font-size: 1em; font-weight: 700; color: #0b4f49; margin-bottom: 1mm; break-after: avoid; }
+.bk-c ol { list-style: bengali; padding-left: 6.4mm; }
+.bk-q { padding-left: 1mm; margin-bottom: .9mm; break-inside: avoid; }
+.bk-q::marker { color: #6b7280; font-size: .85em; }
+.bk-q b { color: #9a3d06; font-weight: 700; }
+.bk-q b::before { content: "— "; color: #9ca3af; font-weight: 400; }
+.bk-q small { color: #6b7280; font-size: .78em; white-space: nowrap; }
+.bk-also { margin-top: 1.2mm !important; font-size: .88em; background: #f3f5f4; border-radius: 1.5mm; padding: 1mm 2mm; color: #374151; }
+.bk-miss { font-size: .9em; color: #6b7280; }
+@page { size: A4; margin: 11mm 11mm 13mm; }
+@media print {
+  html, body { background: #fff !important; }
+  .no-print, .tabbar, .brandbar, .rail-brand { display: none !important; }
+  .page-print { max-width: none !important; margin: 0 !important; padding: 0 !important; }
+  .book { position: static; width: auto; left: auto; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .bk-cover-in, .bk-sh, .bk-th, .bk-tt th, .bk-note { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
